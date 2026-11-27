@@ -31,13 +31,17 @@ kreate {
             }
 
             rfc(3986) {
-                note = "URI: the redis and rediss addresses kredis-environment reads, parsed through UriReference of Kore."
+                note = "URI: the authority of the redis and rediss URLs kredis-environment reads, with a strict " +
+                    "parser that accepts no query, fragment or path beyond the database."
             }
             rfc(6066) {
                 note = "TLS extensions: the server name every TLS connection of kredis sends and verifies."
             }
             rfc(8259) {
                 note = "JSON: the JSON codec of kredis-serialization and the JSON documents it stores in Redis."
+            }
+            rfc(7386) {
+                note = "JSON Merge Patch: the patches kredis-serialization sends with JSON.MERGE."
             }
             rfc(8446) {
                 note = "TLS 1.3: the version every connection of kredis negotiates through krypt-tls."
