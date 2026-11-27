@@ -108,7 +108,7 @@ public class ClusterConfiguration internal constructor(builder: ClusterBuilder) 
         if (named.size !in 1..ClusterBuilder.MAX_SEEDS) {
             fail(::seeds, "must name 1 to ${ClusterBuilder.MAX_SEEDS} seeds", ViolationCodes.MISSING_SEEDS)
         }
-        each(::declaredSeeds, named) { (host, port) ->
+        each(::declaredSeeds, declaredSeeds) { (host, port) ->
             if (host == null || port == Port.MIN) fail(INVALID_SEED, ViolationCodes.INVALID_SEED)
         }
         if (seeds.distinct().size != seeds.size) {

@@ -21,6 +21,9 @@ package com.davils.kredis.cluster.internal
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.flatMap
+import com.davils.kore.core.outcome.map
+import com.davils.kore.core.outcome.onFailure
+import com.davils.kore.core.outcome.onSuccess
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Safety
@@ -61,13 +64,8 @@ internal class ReadOnlyConnection(private val client: Client) : AutoCloseable {
         client.dedicated().flatMap { connection -> switched(connection) }
 
     private suspend fun switched(connection: DedicatedConnection): Outcome<DedicatedConnection, ClientFailure> {
-        val answered = timed(connection, READONLY)
-        if (answered is Outcome.Failure) {
-            connection.close()
-            return answered
-        }
-        current.exchange(connection)?.close()
-        return Outcome.Success(connection)
+        val answered = timed(connection, READONLY).onFailure { connection.close() }
+        return answered.map { connection }.onSuccess { opened -> current.exchange(opened)?.close() }
     }
 
     private suspend fun <R> timed(connection: DedicatedConnection, command: Command<R>): Outcome<R, ClientFailure> {

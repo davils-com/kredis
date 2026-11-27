@@ -22,14 +22,13 @@ import java.util.concurrent.ConcurrentHashMap
 internal class Peers(private val connector: PeerConnector) : AutoCloseable {
     private val open = ConcurrentHashMap<ServerAddress, Peer>()
 
-    val size: Int get() = open.size
-
     fun at(address: ServerAddress): Peer = open.computeIfAbsent(address) { missing -> connector.connect(missing) }
 
     fun retain(known: Set<ServerAddress>) {
         val stale = open.filterKeys { address -> address !in known }
         stale.forEach { (address, peer) ->
-            if (open.remove(address, peer)) peer.close()
+            open.remove(address, peer)
+            peer.close()
         }
     }
 

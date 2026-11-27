@@ -46,7 +46,7 @@ public class AddressTable internal constructor(builder: AddressMapBuilder) : Add
     override fun map(address: ServerAddress): ServerAddress = entries[address] ?: address
 
     override fun ValidationScope.validate() {
-        each(::mappings, declared) { entry ->
+        each(::mappings, mappings) { entry ->
             if (addressOf(entry.fromHost, entry.fromPort) == null) {
                 fail("must map $VALID_ADDRESS", ViolationCodes.INVALID_ADDRESS_MAP)
             }

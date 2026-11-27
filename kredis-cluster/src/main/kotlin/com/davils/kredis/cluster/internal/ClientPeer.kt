@@ -60,8 +60,6 @@ internal class ClientPeer(override val address: ServerAddress, override val clie
         client.close()
     }
 
-    override fun toString(): String = "ClientPeer($address)"
-
     private companion object {
         private val ASKING: Command<Unit> = command("ASKING", Decoders.ok, Safety.Idempotent)
 
