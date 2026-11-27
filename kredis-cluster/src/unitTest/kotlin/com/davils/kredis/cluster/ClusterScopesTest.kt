@@ -31,6 +31,7 @@ import com.davils.kredis.cluster.fixture.LOW_KEY
 import com.davils.kredis.cluster.fixture.clusterOf
 import com.davils.kredis.cluster.fixture.connectorOf
 import com.davils.kredis.cluster.fixture.get
+import com.davils.kredis.cluster.fixture.keys
 import com.davils.kredis.cluster.fixture.ping
 import com.davils.kredis.cluster.fixture.served
 import com.davils.kredis.cluster.fixture.serverCode
@@ -154,6 +155,25 @@ class ClusterScopesTest : FunSpec({
             fake.stop(A)
 
             cluster.exclusive(LOW) { } shouldBe Outcome.Failure(FakePeer.DOWN)
+        }
+    }
+    context("a blocking command").config(coroutineTestScope = true) {
+        test("runs on the primary of the slot of its keys, and on any primary without keys") {
+            val cluster = clusterOf(connectorOf(FakeCluster(HALVES)))
+
+            cluster.block(BlockingCommand(get(LOW_KEY), 1.seconds)) shouldBe served(A)
+            cluster.block(BlockingCommand(get(HIGH_KEY), null)) shouldBe served(B)
+            cluster.block(BlockingCommand(ping, null)).failureOrNull() shouldBe null
+        }
+
+        test("is refused across slots and fails without a node that serves its slot") {
+            val fake = FakeCluster(listOf(FakeShard(LOWER, A)))
+            val cluster = clusterOf(connectorOf(fake))
+
+            cluster.block(BlockingCommand(keys(LOW_KEY, HIGH_KEY), null)) shouldBe Outcome.Failure(CROSS_SLOT)
+            cluster.block(BlockingCommand(get(HIGH_KEY), null)).serverCode() shouldBe ErrorCode.ClusterDown
+            fake.stop(A)
+            cluster.block(BlockingCommand(get(LOW_KEY), null)) shouldBe Outcome.Failure(FakePeer.DOWN)
         }
     }
 })

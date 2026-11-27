@@ -126,6 +126,7 @@ class ClusterIntegrationTest : FunSpec({
                 written?.result shouldBe Outcome.Success(Unit)
                 cluster.execute(get(second)) shouldBe Outcome.Success(VALUE)
                 popped shouldBe Outcome.Success(Outcome.Success(null))
+                cluster.block(popped("{account}.queue", 1.seconds)) shouldBe Outcome.Success(null)
             }
         }
 

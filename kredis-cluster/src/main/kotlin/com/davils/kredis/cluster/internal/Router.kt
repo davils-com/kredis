@@ -20,8 +20,10 @@ package com.davils.kredis.cluster.internal
 
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.flatMap
 import com.davils.kore.core.outcome.onFailure
 import com.davils.kredis.cluster.ClusterConfiguration
+import com.davils.kredis.core.command.BlockingCommand
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Safety
 import com.davils.kredis.core.endpoint.ServerAddress
@@ -67,6 +69,23 @@ internal class Router(
 
             Placement.Spread -> crossSlot()
         }
+
+    suspend fun <R> blocked(command: BlockingCommand<R>): Outcome<R, ClientFailure> =
+        when (val placement = Placement.of(command.command)) {
+            Placement.Anywhere -> blockedOn(anyPrimary(), command)
+            is Placement.At -> blockedIn(placement.slot, command)
+            Placement.Spread -> crossSlot()
+        }
+
+    private suspend fun <R> blockedIn(slot: Int, command: BlockingCommand<R>): Outcome<R, ClientFailure> {
+        val route = routeOf(slot) ?: return Outcome.Failure(UNSERVED)
+        return blockedOn(route.primary, command)
+    }
+
+    private suspend fun <R> blockedOn(address: ServerAddress, command: BlockingCommand<R>): Outcome<R, ClientFailure> {
+        val leased = peers.at(address).exclusive { scope -> scope.block(command) }
+        return leased.flatMap { result -> result }.onFailure(::observed)
+    }
 
     fun crossSlot(): Outcome<Nothing, ClientFailure> {
         telemetry.crossSlot()

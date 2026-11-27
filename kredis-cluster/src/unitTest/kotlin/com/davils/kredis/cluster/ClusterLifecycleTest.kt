@@ -40,6 +40,7 @@ import com.davils.kredis.cluster.fixture.connectorOf
 import com.davils.kredis.cluster.fixture.get
 import com.davils.kredis.cluster.fixture.ping
 import com.davils.kredis.cluster.fixture.serverCode
+import com.davils.kredis.core.command.BlockingCommand
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
@@ -92,6 +93,7 @@ class ClusterLifecycleTest : FunSpec({
             cluster.execute(ping) shouldBe closed
             cluster.refresh() shouldBe closed
             cluster.pipeline { queue(ping) } shouldBe closed
+            cluster.block(BlockingCommand(ping, null)) shouldBe closed
             cluster.transaction(Key.of(HIGH_KEY)) { } shouldBe closed
             cluster.exclusive(Key.of(HIGH_KEY)) { } shouldBe closed
             cluster.nodeFor(HIGH_SLOT) shouldBe closed

@@ -38,8 +38,9 @@ import com.davils.kredis.cluster.topology.Topology
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.Limits
 import com.davils.kredis.core.Ticker
+import com.davils.kredis.core.command.BlockingCommand
+import com.davils.kredis.core.command.BlockingCommands
 import com.davils.kredis.core.command.Command
-import com.davils.kredis.core.command.Commands
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.execution.Pipeline
 import com.davils.kredis.core.failure.ClientFailure
@@ -85,7 +86,7 @@ public class Cluster internal constructor(
     connector: PeerConnector,
     parent: CoroutineScope,
     dispatcher: CoroutineDispatcher,
-) : Commands, HealthIndicator, AutoCloseable {
+) : BlockingCommands, HealthIndicator, AutoCloseable {
     private val job = SupervisorJob(parent.coroutineContext[Job])
 
     private val scope = CoroutineScope(parent.coroutineContext + job + dispatcher)
@@ -157,6 +158,21 @@ public class Cluster internal constructor(
      */
     override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> = admitted {
         router.execute(command)
+    }
+
+    /**
+     * Runs the blocking [command] on a connection of the pool of the primary that serves the slot of its keys, a
+     * command without keys on any primary, as [exclusive] lends it, and hands back its result. A command whose keys
+     * span several slots is refused with [UnsupportedReason.CrossSlot]. It is neither tried again nor redirected; a
+     * `MOVED` refreshes the topology for the next call.
+     *
+     * @param R the type of the decoded reply.
+     * @param command the command.
+     * @return the decoded reply, or why no connection of the node could be borrowed or the command failed.
+     * @since 1.0.0
+     */
+    override suspend fun <R> block(command: BlockingCommand<R>): Outcome<R, ClientFailure> = admitted {
+        router.blocked(command)
     }
 
     /**
