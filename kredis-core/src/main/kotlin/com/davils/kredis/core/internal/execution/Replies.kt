@@ -27,12 +27,10 @@ import com.davils.kredis.core.reply.DecodeResult
 import com.davils.kredis.core.reply.Reply
 
 internal object Replies {
-    private val silent = Diagnostics(isEnabled = false)
-
     suspend fun <R> single(
         connection: Connection,
         command: Command<R>,
-        diagnostics: Diagnostics = silent,
+        diagnostics: Diagnostics,
     ): Outcome<R, ClientFailure> {
         val reply = connection.single(Frame.of(command))
         return decoded(command, reply, diagnostics)
@@ -41,23 +39,29 @@ internal object Replies {
     fun <R> decoded(
         command: Command<R>,
         reply: Outcome<Reply, ClientFailure>,
-        diagnostics: Diagnostics = silent,
+        diagnostics: Diagnostics,
     ): Outcome<R, ClientFailure> = when (reply) {
         is Outcome.Success -> decoded(command, reply.value, diagnostics)
         is Outcome.Failure -> reply
     }
 
-    fun <R> decoded(command: Command<R>, reply: Reply, diagnostics: Diagnostics = silent): Outcome<R, ClientFailure> {
+    fun <R> decoded(command: Command<R>, reply: Reply, diagnostics: Diagnostics): Outcome<R, ClientFailure> {
         if (reply is Reply.Error) return Outcome.Failure(serverFailure(reply, diagnostics))
         val decoded = contained { command.decoder.decode(reply) }
-        return when (val result = decoded.getOrNull()) {
-            is DecodeResult.Decoded -> Outcome.Success(result.value)
-            is DecodeResult.Rejected -> failed(command, result.reason, diagnostics)
-            null -> failed(command, reasonOf(decoded.exceptionOrNull()), diagnostics)
-        }
+        return decoded.fold(
+            onSuccess = { result -> settled(command, result, diagnostics) },
+            onFailure = { thrown -> failed(command, thrown.toString(), diagnostics) },
+        )
     }
 
-    private fun reasonOf(thrown: Throwable?): String = thrown?.toString().orEmpty()
+    private fun <R> settled(
+        command: Command<R>,
+        result: DecodeResult<R>,
+        diagnostics: Diagnostics,
+    ): Outcome<R, ClientFailure> = when (result) {
+        is DecodeResult.Decoded -> Outcome.Success(result.value)
+        is DecodeResult.Rejected -> failed(command, result.reason, diagnostics)
+    }
 
     fun serverFailure(error: Reply.Error, diagnostics: Diagnostics): ClientFailure.Server =
         ClientFailure.Server(code = error.code, diagnostic = diagnostics.of(error.text), detail = error.text)
