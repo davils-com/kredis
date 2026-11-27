@@ -21,9 +21,13 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.string
+import io.kotest.property.checkAll
 
 private const val LONG_LABEL: Int = 64
 private const val LABELS: Int = 127
+private val ALLOWED: Set<Char> = ('a'..'z').toSet() + ('0'..'9').toSet() + setOf('-', '_', '.')
 
 class HostTest : FunSpec({
     context("a host") {
@@ -34,9 +38,17 @@ class HostTest : FunSpec({
         }
 
         test("refuses everything else") {
-            listOf("", "a b", "-a", "a-", "a..b", "a".repeat(LONG_LABEL), "${"a.".repeat(LABELS)}aa", "a\nb", "a:6379")
-                .forEach { text -> Host.parseOrNull(text) shouldBe null }
+            val long = listOf("a".repeat(LONG_LABEL), "${"a.".repeat(LABELS)}aa")
+            val odd = listOf("", "a b", "-a", "a-", "a..b", "a\nb", "a:6379", "a~b", "a/b", "a{b")
+            (long + odd).forEach { text -> Host.parseOrNull(text) shouldBe null }
             shouldThrow<IllegalArgumentException> { Host.parse("a b") }
+        }
+
+        test("of any text is a literal or a name of only letters, digits, hyphens, underscores and dots") {
+            checkAll(Arb.string(0..LONG_LABEL)) { text ->
+                val name = (Host.parseOrNull(text) as? Host.Named)?.value.orEmpty()
+                name.all { character -> character in ALLOWED } shouldBe true
+            }
         }
     }
 
