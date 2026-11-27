@@ -14,8 +14,11 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.core.failure
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kredis.core.ClientBuilder
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -74,6 +77,21 @@ class ClientFailureTest : FunSpec({
                 "No server could be found to serve the call",
                 "The client was closed",
             )
+        }
+
+        test("of the server match the start of their message whether or not the diagnostics are on") {
+            val missing = ClientFailure.Server(code = ErrorCode.Generic, detail = "ERR Function not found")
+            val shown = ClientFailure.Server(
+                code = ErrorCode.Generic,
+                diagnostic = "shown",
+                detail = "ERR function NOT found",
+            )
+            missing.hasMessage("Function not found") shouldBe true
+            shown.hasMessage("function not") shouldBe true
+            missing.hasMessage("ERR Function") shouldBe false
+            missing.hasMessage("Library not found") shouldBe false
+            ClientFailure.Server(ErrorCode.Generic).hasMessage("Function") shouldBe false
+            ClientFailure.Server(code = ErrorCode.Generic, detail = "ERR").hasMessage("") shouldBe true
         }
 
         test("classify themselves") {

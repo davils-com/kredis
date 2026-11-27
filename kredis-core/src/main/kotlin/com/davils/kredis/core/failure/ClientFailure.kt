@@ -23,6 +23,7 @@ import com.davils.kore.core.validation.report.ValidationReport
 import kotlin.time.Duration
 
 private const val HASH_FACTOR: Int = 31
+private const val MESSAGE_SEPARATOR: Char = ' '
 
 /**
  * Why a call of a client failed. Every failure carries a [classification], which decides whether the call is tried
@@ -69,6 +70,23 @@ public sealed interface ClientFailure {
             other is Server && other.code == code && other.diagnostic == diagnostic && other.detail == detail
 
         override fun hashCode(): Int = listOf(code, diagnostic, detail).hashCode()
+
+        /**
+         * Whether the message of the error, its text after the code, starts with [prefix], ignoring case, such as
+         * `Function not found` of `ERR Function not found`; for the modules of Kredis that tell errors of one code
+         * apart. It reads the raw text, so it answers alike whether or not the diagnostics are on, and it hands the
+         * text to nobody.
+         *
+         * @param prefix the start of the message, without the code.
+         * @return whether the message starts with [prefix]; `false` for an error without a message, unless [prefix] is
+         *   empty.
+         * @since 1.0.0
+         */
+        @DavilsInternal
+        public fun hasMessage(prefix: String): Boolean {
+            val message = detail.substringAfter(delimiter = MESSAGE_SEPARATOR, missingDelimiterValue = "")
+            return message.startsWith(prefix, ignoreCase = true)
+        }
 
         override fun toString(): String = "Server(code=$code)"
     }
