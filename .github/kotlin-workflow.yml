@@ -1,0 +1,202 @@
+#
+# Copyright 2026 Davils
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+# What the pipeline of Kredis does. Every key overrides a default of
+# actions/plan/defaults.yml in davils-com/kotlin-workflow; a key that is not there stops the run.
+version: 1
+gradle:
+  args: ["--stacktrace"]
+
+check:
+  tasks: [check]
+  reproducible:
+    clean-tasks:
+      - ":kredis-core:clean"
+      - ":kredis-commands:clean"
+      - ":kredis-pubsub:clean"
+      - ":kredis-scripting:clean"
+      - ":kredis-cluster:clean"
+      - ":kredis-sentinel:clean"
+      - ":kredis-json:clean"
+      - ":kredis-search:clean"
+      - ":kredis-timeseries:clean"
+      - ":kredis-probabilistic:clean"
+      - ":kredis-serialization:clean"
+      - ":kredis-cache:clean"
+      - ":kredis-patterns:clean"
+      - ":kredis-shutdown:clean"
+      - ":kredis-kheck:clean"
+      - ":kredis-environment:clean"
+    tasks:
+      - ":kredis-core:jar"
+      - ":kredis-commands:jar"
+      - ":kredis-pubsub:jar"
+      - ":kredis-scripting:jar"
+      - ":kredis-cluster:jar"
+      - ":kredis-sentinel:jar"
+      - ":kredis-json:jar"
+      - ":kredis-search:jar"
+      - ":kredis-timeseries:jar"
+      - ":kredis-probabilistic:jar"
+      - ":kredis-serialization:jar"
+      - ":kredis-cache:jar"
+      - ":kredis-patterns:jar"
+      - ":kredis-shutdown:jar"
+      - ":kredis-kheck:jar"
+      - ":kredis-environment:jar"
+    artifacts:
+      - "kredis-core/build/libs/*.jar"
+      - "kredis-commands/build/libs/*.jar"
+      - "kredis-pubsub/build/libs/*.jar"
+      - "kredis-scripting/build/libs/*.jar"
+      - "kredis-cluster/build/libs/*.jar"
+      - "kredis-sentinel/build/libs/*.jar"
+      - "kredis-json/build/libs/*.jar"
+      - "kredis-search/build/libs/*.jar"
+      - "kredis-timeseries/build/libs/*.jar"
+      - "kredis-probabilistic/build/libs/*.jar"
+      - "kredis-serialization/build/libs/*.jar"
+      - "kredis-cache/build/libs/*.jar"
+      - "kredis-patterns/build/libs/*.jar"
+      - "kredis-shutdown/build/libs/*.jar"
+      - "kredis-kheck/build/libs/*.jar"
+      - "kredis-environment/build/libs/*.jar"
+
+policy:
+  push-develop:
+    stages: [check, snapshot]
+    overrides:
+      check:
+        reproducible: { enabled: true }
+  push-main:
+    overrides:
+      check:
+        reproducible: { enabled: true }
+
+security:
+  gradle:
+    tasks: ["kreateAssurance"]
+  dependency-submission:
+    enabled: false
+
+publish:
+  build-tasks: [assemble]
+  tasks:
+    - ":kredis-core:publishAllPublicationsToDavilsRepository"
+    - ":kredis-commands:publishAllPublicationsToDavilsRepository"
+    - ":kredis-pubsub:publishAllPublicationsToDavilsRepository"
+    - ":kredis-scripting:publishAllPublicationsToDavilsRepository"
+    - ":kredis-cluster:publishAllPublicationsToDavilsRepository"
+    - ":kredis-sentinel:publishAllPublicationsToDavilsRepository"
+    - ":kredis-json:publishAllPublicationsToDavilsRepository"
+    - ":kredis-search:publishAllPublicationsToDavilsRepository"
+    - ":kredis-timeseries:publishAllPublicationsToDavilsRepository"
+    - ":kredis-probabilistic:publishAllPublicationsToDavilsRepository"
+    - ":kredis-serialization:publishAllPublicationsToDavilsRepository"
+    - ":kredis-cache:publishAllPublicationsToDavilsRepository"
+    - ":kredis-patterns:publishAllPublicationsToDavilsRepository"
+    - ":kredis-shutdown:publishAllPublicationsToDavilsRepository"
+    - ":kredis-kheck:publishAllPublicationsToDavilsRepository"
+    - ":kredis-environment:publishAllPublicationsToDavilsRepository"
+    - ":kredis-bom:publishAllPublicationsToDavilsRepository"
+
+snapshot:
+  # Kredis's own build makes every build without a release tag a snapshot.
+  kreate-snapshot: false
+
+release:
+  publications:
+    discovery: explicit
+    list:
+      - path: com/davils/kredis-core
+        artifact: kredis-core
+        task: ":kredis-core:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-commands
+        artifact: kredis-commands
+        task: ":kredis-commands:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-pubsub
+        artifact: kredis-pubsub
+        task: ":kredis-pubsub:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-scripting
+        artifact: kredis-scripting
+        task: ":kredis-scripting:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-cluster
+        artifact: kredis-cluster
+        task: ":kredis-cluster:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-sentinel
+        artifact: kredis-sentinel
+        task: ":kredis-sentinel:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-json
+        artifact: kredis-json
+        task: ":kredis-json:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-search
+        artifact: kredis-search
+        task: ":kredis-search:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-timeseries
+        artifact: kredis-timeseries
+        task: ":kredis-timeseries:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-probabilistic
+        artifact: kredis-probabilistic
+        task: ":kredis-probabilistic:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-serialization
+        artifact: kredis-serialization
+        task: ":kredis-serialization:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-cache
+        artifact: kredis-cache
+        task: ":kredis-cache:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-patterns
+        artifact: kredis-patterns
+        task: ":kredis-patterns:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-shutdown
+        artifact: kredis-shutdown
+        task: ":kredis-shutdown:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-kheck
+        artifact: kredis-kheck
+        task: ":kredis-kheck:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-environment
+        artifact: kredis-environment
+        task: ":kredis-environment:publishMavenPublicationToDavilsRepository"
+      - path: com/davils/kredis-bom
+        artifact: kredis-bom
+        task: ":kredis-bom:publishMavenPublicationToDavilsRepository"
+  attest:
+    subjects:
+      - "kredis-core/build/libs/*.jar"
+      - "kredis-commands/build/libs/*.jar"
+      - "kredis-pubsub/build/libs/*.jar"
+      - "kredis-scripting/build/libs/*.jar"
+      - "kredis-cluster/build/libs/*.jar"
+      - "kredis-sentinel/build/libs/*.jar"
+      - "kredis-json/build/libs/*.jar"
+      - "kredis-search/build/libs/*.jar"
+      - "kredis-timeseries/build/libs/*.jar"
+      - "kredis-probabilistic/build/libs/*.jar"
+      - "kredis-serialization/build/libs/*.jar"
+      - "kredis-cache/build/libs/*.jar"
+      - "kredis-patterns/build/libs/*.jar"
+      - "kredis-shutdown/build/libs/*.jar"
+      - "kredis-kheck/build/libs/*.jar"
+      - "kredis-environment/build/libs/*.jar"
+  github-release:
+    enabled: false
+
+# How a pull request of Dependabot repairs itself, see CONTRIBUTING.md, "Changing a Dependency".
+dependencies:
+  lock:
+    invocations:
+      - ["kreateResolveAndLockAll", "--write-locks", "--no-configuration-cache"]
+  verification:
+    tasks: [check]
