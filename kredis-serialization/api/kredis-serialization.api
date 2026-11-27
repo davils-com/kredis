@@ -1,0 +1,148 @@
+public final class com/davils/kredis/serialization/DecodeLimits : com/davils/kore/core/validation/Validatable {
+	public static final field Companion Lcom/davils/kredis/serialization/DecodeLimits$Companion;
+	public final fun getMaxBytes ()I
+	public final fun getMaxDepth ()I
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/serialization/DecodeLimits$Companion {
+	public final fun getDEFAULT ()Lcom/davils/kredis/serialization/DecodeLimits;
+}
+
+public final class com/davils/kredis/serialization/DecodeLimitsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kredis/serialization/DecodeLimitsBuilder$Companion;
+	public static final field DEFAULT_MAX_BYTES I
+	public static final field DEFAULT_MAX_DEPTH I
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/serialization/DecodeLimits;
+	public final fun getMaxBytes ()I
+	public final fun getMaxDepth ()I
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setMaxBytes (I)V
+	public final fun setMaxDepth (I)V
+}
+
+public final class com/davils/kredis/serialization/DecodeLimitsBuilder$Companion {
+}
+
+public final class com/davils/kredis/serialization/DecodeLimitsFactoryKt {
+	public static final fun decodeLimits (Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/serialization/DecodeLimits;
+}
+
+public final class com/davils/kredis/serialization/Limits {
+	public static final field INSTANCE Lcom/davils/kredis/serialization/Limits;
+	public static final field MAX_BYTES I
+	public static final field MAX_DEPTH I
+	public static final field MAX_PATH_LENGTH I
+}
+
+public final class com/davils/kredis/serialization/Serialized {
+	public static final field INSTANCE Lcom/davils/kredis/serialization/Serialized;
+	public final fun binary (Lkotlinx/serialization/KSerializer;Lkotlinx/serialization/BinaryFormat;Lcom/davils/kredis/serialization/DecodeLimits;)Lcom/davils/kredis/core/codec/Codec;
+	public static synthetic fun binary$default (Lcom/davils/kredis/serialization/Serialized;Lkotlinx/serialization/KSerializer;Lkotlinx/serialization/BinaryFormat;Lcom/davils/kredis/serialization/DecodeLimits;ILjava/lang/Object;)Lcom/davils/kredis/core/codec/Codec;
+	public final fun cbor (Lkotlinx/serialization/KSerializer;Lcom/davils/kredis/serialization/DecodeLimits;)Lcom/davils/kredis/core/codec/Codec;
+	public static synthetic fun cbor$default (Lcom/davils/kredis/serialization/Serialized;Lkotlinx/serialization/KSerializer;Lcom/davils/kredis/serialization/DecodeLimits;ILjava/lang/Object;)Lcom/davils/kredis/core/codec/Codec;
+	public final fun json (Lkotlinx/serialization/KSerializer;Lkotlinx/serialization/json/Json;Lcom/davils/kredis/serialization/DecodeLimits;)Lcom/davils/kredis/core/codec/Codec;
+	public final synthetic fun json (Lkotlinx/serialization/json/Json;Lcom/davils/kredis/serialization/DecodeLimits;)Lcom/davils/kredis/core/codec/Codec;
+	public static synthetic fun json$default (Lcom/davils/kredis/serialization/Serialized;Lkotlinx/serialization/KSerializer;Lkotlinx/serialization/json/Json;Lcom/davils/kredis/serialization/DecodeLimits;ILjava/lang/Object;)Lcom/davils/kredis/core/codec/Codec;
+	public static synthetic fun json$default (Lcom/davils/kredis/serialization/Serialized;Lkotlinx/serialization/json/Json;Lcom/davils/kredis/serialization/DecodeLimits;ILjava/lang/Object;)Lcom/davils/kredis/core/codec/Codec;
+	public final fun protobuf (Lkotlinx/serialization/KSerializer;Lcom/davils/kredis/serialization/DecodeLimits;)Lcom/davils/kredis/core/codec/Codec;
+	public static synthetic fun protobuf$default (Lcom/davils/kredis/serialization/Serialized;Lkotlinx/serialization/KSerializer;Lcom/davils/kredis/serialization/DecodeLimits;ILjava/lang/Object;)Lcom/davils/kredis/core/codec/Codec;
+}
+
+public final class com/davils/kredis/serialization/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kredis/serialization/ViolationCodes;
+	public final fun getINVALID_LIMIT-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/serialization/json/JsonCondition : java/lang/Enum {
+	public static final field Always Lcom/davils/kredis/serialization/json/JsonCondition;
+	public static final field IfAbsent Lcom/davils/kredis/serialization/json/JsonCondition;
+	public static final field IfPresent Lcom/davils/kredis/serialization/json/JsonCondition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/serialization/json/JsonCondition;
+	public static fun values ()[Lcom/davils/kredis/serialization/json/JsonCondition;
+}
+
+public final class com/davils/kredis/serialization/json/JsonDocuments {
+	public static final field Companion Lcom/davils/kredis/serialization/json/JsonDocuments$Companion;
+	public static final field LAST J
+	public fun <init> ()V
+	public fun <init> (Lkotlinx/serialization/json/Json;Lcom/davils/kredis/serialization/DecodeLimits;)V
+	public synthetic fun <init> (Lkotlinx/serialization/json/Json;Lcom/davils/kredis/serialization/DecodeLimits;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun appendToArray-Rua_xH4 (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/KSerializer;)Lcom/davils/kredis/core/command/Command;
+	public final fun appendToString-EDtegok (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun arrayLength-9TivA9E (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun clear-9TivA9E (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun clear-9TivA9E$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun delete-9TivA9E (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun delete-9TivA9E$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun get-3vJpIp8 (Lkotlinx/io/bytestring/ByteString;Lkotlinx/serialization/KSerializer;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun get-3vJpIp8$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Lkotlinx/io/bytestring/ByteString;Lkotlinx/serialization/KSerializer;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final synthetic fun get-9TivA9E (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun get-9TivA9E$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun getFormat ()Lkotlinx/serialization/json/Json;
+	public final fun getLimits ()Lcom/davils/kredis/serialization/DecodeLimits;
+	public final fun getMany-KABg7Cc (Ljava/util/List;Lkotlinx/serialization/KSerializer;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun getMany-KABg7Cc$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Ljava/util/List;Lkotlinx/serialization/KSerializer;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun increment-EDtegok (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;D)Lcom/davils/kredis/core/command/Command;
+	public final fun indexInArray-Rua_xH4 (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/Object;Lkotlinx/serialization/KSerializer;)Lcom/davils/kredis/core/command/Command;
+	public final fun insertIntoArray-VsL9tBQ (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;JLjava/util/List;Lkotlinx/serialization/KSerializer;)Lcom/davils/kredis/core/command/Command;
+	public final fun merge-WS7KLj8 (Lkotlinx/io/bytestring/ByteString;Ljava/lang/Object;Lkotlinx/serialization/KSerializer;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun merge-WS7KLj8$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Lkotlinx/io/bytestring/ByteString;Ljava/lang/Object;Lkotlinx/serialization/KSerializer;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun objectKeys-9TivA9E (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun objectLength-9TivA9E (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun popFromArray-Rua_xH4 (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Lkotlinx/serialization/KSerializer;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun popFromArray-Rua_xH4$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Lkotlinx/serialization/KSerializer;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final synthetic fun set-6SrFDXM (Lkotlinx/io/bytestring/ByteString;Ljava/lang/Object;Ljava/lang/String;Lcom/davils/kredis/serialization/json/JsonCondition;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun set-6SrFDXM$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Lkotlinx/io/bytestring/ByteString;Ljava/lang/Object;Ljava/lang/String;Lcom/davils/kredis/serialization/json/JsonCondition;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun set-idY4JN0 (Lkotlinx/io/bytestring/ByteString;Ljava/lang/Object;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Lcom/davils/kredis/serialization/json/JsonCondition;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun set-idY4JN0$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Lkotlinx/io/bytestring/ByteString;Ljava/lang/Object;Lkotlinx/serialization/KSerializer;Ljava/lang/String;Lcom/davils/kredis/serialization/json/JsonCondition;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun setMany-KABg7Cc (Ljava/util/Map;Lkotlinx/serialization/KSerializer;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun setMany-KABg7Cc$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Ljava/util/Map;Lkotlinx/serialization/KSerializer;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun stringLength-9TivA9E (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public fun toString ()Ljava/lang/String;
+	public final fun toggle-9TivA9E (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun trimArray-Rua_xH4 (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;JJ)Lcom/davils/kredis/core/command/Command;
+	public final fun type-9TivA9E (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun type-9TivA9E$default (Lcom/davils/kredis/serialization/json/JsonDocuments;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/serialization/json/JsonDocuments$Companion {
+}
+
+public final class com/davils/kredis/serialization/json/JsonPath {
+	public static final field Companion Lcom/davils/kredis/serialization/json/JsonPath$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/davils/kredis/serialization/json/JsonPath;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getExpression ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/serialization/json/JsonPath$Companion {
+	public final fun getROOT-6YVfoJE ()Ljava/lang/String;
+	public final fun parse-Sv_pa54 (Ljava/lang/String;)Ljava/lang/String;
+	public final fun parseOrNull-T4Nya8g (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class com/davils/kredis/serialization/json/JsonType : java/lang/Enum {
+	public static final field Array Lcom/davils/kredis/serialization/json/JsonType;
+	public static final field Boolean Lcom/davils/kredis/serialization/json/JsonType;
+	public static final field Companion Lcom/davils/kredis/serialization/json/JsonType$Companion;
+	public static final field Integer Lcom/davils/kredis/serialization/json/JsonType;
+	public static final field Null Lcom/davils/kredis/serialization/json/JsonType;
+	public static final field Number Lcom/davils/kredis/serialization/json/JsonType;
+	public static final field Object Lcom/davils/kredis/serialization/json/JsonType;
+	public static final field Text Lcom/davils/kredis/serialization/json/JsonType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/serialization/json/JsonType;
+	public static fun values ()[Lcom/davils/kredis/serialization/json/JsonType;
+}
+

@@ -1,0 +1,337 @@
+public final class com/davils/kredis/timeseries/Limits {
+	public static final field INSTANCE Lcom/davils/kredis/timeseries/Limits;
+	public static final field MAX_CHUNK_SIZE J
+	public static final field MAX_FILTERS I
+	public static final field MAX_FILTER_VALUES I
+	public static final field MAX_LABELS I
+	public static final field MAX_LABEL_LENGTH I
+	public static final field MAX_SAMPLES I
+	public static final field MAX_TIMESTAMPS I
+	public static final field MIN_CHUNK_SIZE J
+}
+
+public final class com/davils/kredis/timeseries/TimeSeries {
+	public static final field INSTANCE Lcom/davils/kredis/timeseries/TimeSeries;
+	public final fun add-_YBU0w0 (Lkotlinx/io/bytestring/ByteString;DLcom/davils/kredis/timeseries/option/SeriesTimestamp;Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun add-_YBU0w0$default (Lcom/davils/kredis/timeseries/TimeSeries;Lkotlinx/io/bytestring/ByteString;DLcom/davils/kredis/timeseries/option/SeriesTimestamp;Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun addMany (Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun alter-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun create-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun create-cxr4Y3g$default (Lcom/davils/kredis/timeseries/TimeSeries;Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun createRule-vMTzcJo (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/timeseries/option/SeriesAggregation;J)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun decrement-wu6h5rU (Lkotlinx/io/bytestring/ByteString;DLcom/davils/kredis/timeseries/option/SeriesTimestamp;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun decrement-wu6h5rU$default (Lcom/davils/kredis/timeseries/TimeSeries;Lkotlinx/io/bytestring/ByteString;DLcom/davils/kredis/timeseries/option/SeriesTimestamp;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun delete-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/timeseries/option/SeriesBound;Lcom/davils/kredis/timeseries/option/SeriesBound;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun deleteRule-rEXFeiI (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun increment-wu6h5rU (Lkotlinx/io/bytestring/ByteString;DLcom/davils/kredis/timeseries/option/SeriesTimestamp;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun increment-wu6h5rU$default (Lcom/davils/kredis/timeseries/TimeSeries;Lkotlinx/io/bytestring/ByteString;DLcom/davils/kredis/timeseries/option/SeriesTimestamp;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun info-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun keys (Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun latest-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun latest-cxr4Y3g$default (Lcom/davils/kredis/timeseries/TimeSeries;Lkotlinx/io/bytestring/ByteString;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun latestOf (Ljava/util/List;Lcom/davils/kredis/timeseries/option/SeriesLabels;Z)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun latestOf$default (Lcom/davils/kredis/timeseries/TimeSeries;Ljava/util/List;Lcom/davils/kredis/timeseries/option/SeriesLabels;ZILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun range-Xou-qF0 (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/timeseries/option/SeriesBound;Lcom/davils/kredis/timeseries/option/SeriesBound;ZLkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun range-Xou-qF0$default (Lcom/davils/kredis/timeseries/TimeSeries;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/timeseries/option/SeriesBound;Lcom/davils/kredis/timeseries/option/SeriesBound;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun ranges (Ljava/util/List;Lcom/davils/kredis/timeseries/option/SeriesBound;Lcom/davils/kredis/timeseries/option/SeriesBound;ZLkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun ranges$default (Lcom/davils/kredis/timeseries/TimeSeries;Ljava/util/List;Lcom/davils/kredis/timeseries/option/SeriesBound;Lcom/davils/kredis/timeseries/option/SeriesBound;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+}
+
+public final class com/davils/kredis/timeseries/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kredis/timeseries/ViolationCodes;
+	public final fun getINVALID_BUCKET-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_CHUNK_SIZE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_COUNT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_FILTER-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_LABEL-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NUMBER-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_REDUCER-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_TIMESTAMP-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_VALUE_RANGE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getNOT_APPLICABLE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTOO_MANY-J_S2PC0 ()Ljava/lang/String;
+}
+
+public abstract class com/davils/kredis/timeseries/filter/SeriesFilter {
+	public final fun equals (Ljava/lang/Object;)Z
+	public abstract fun getLabel ()Ljava/lang/String;
+	public final fun hashCode ()I
+	public abstract fun isMatching ()Z
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/filter/SeriesFilter$Absent : com/davils/kredis/timeseries/filter/SeriesFilter {
+	public fun <init> (Ljava/lang/String;)V
+	public fun getLabel ()Ljava/lang/String;
+	public fun isMatching ()Z
+}
+
+public final class com/davils/kredis/timeseries/filter/SeriesFilter$Among : com/davils/kredis/timeseries/filter/SeriesFilter {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public fun getLabel ()Ljava/lang/String;
+	public fun isMatching ()Z
+}
+
+public final class com/davils/kredis/timeseries/filter/SeriesFilter$Equal : com/davils/kredis/timeseries/filter/SeriesFilter {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun getLabel ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun isMatching ()Z
+}
+
+public final class com/davils/kredis/timeseries/filter/SeriesFilter$NotAmong : com/davils/kredis/timeseries/filter/SeriesFilter {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public fun getLabel ()Ljava/lang/String;
+	public fun isMatching ()Z
+}
+
+public final class com/davils/kredis/timeseries/filter/SeriesFilter$NotEqual : com/davils/kredis/timeseries/filter/SeriesFilter {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun getLabel ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun isMatching ()Z
+}
+
+public final class com/davils/kredis/timeseries/filter/SeriesFilter$Present : com/davils/kredis/timeseries/filter/SeriesFilter {
+	public fun <init> (Ljava/lang/String;)V
+	public fun getLabel ()Ljava/lang/String;
+	public fun isMatching ()Z
+}
+
+public final class com/davils/kredis/timeseries/filter/SeriesFiltersKt {
+	public static final fun absent (Ljava/lang/String;)Lcom/davils/kredis/timeseries/filter/SeriesFilter;
+	public static final fun among (Ljava/lang/String;Ljava/util/List;)Lcom/davils/kredis/timeseries/filter/SeriesFilter;
+	public static final fun equalTo (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/timeseries/filter/SeriesFilter;
+	public static final fun notAmong (Ljava/lang/String;Ljava/util/List;)Lcom/davils/kredis/timeseries/filter/SeriesFilter;
+	public static final fun notEqualTo (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/timeseries/filter/SeriesFilter;
+	public static final fun present (Ljava/lang/String;)Lcom/davils/kredis/timeseries/filter/SeriesFilter;
+}
+
+public final class com/davils/kredis/timeseries/model/Series {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Ljava/util/Map;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getLabels ()Ljava/util/Map;
+	public final fun getSamples ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/model/SeriesBuckets {
+	public synthetic fun <init> (Lcom/davils/kredis/timeseries/option/SeriesAggregation;JZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAggregation ()Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public final fun getBucket-UwyO8pc ()J
+	public fun hashCode ()I
+	public final fun isEmptyIncluded ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/model/SeriesGroup {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/timeseries/option/SeriesAggregation;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getReducer ()Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/model/SeriesInfo {
+	public synthetic fun <init> (JLkotlin/time/Instant;Lkotlin/time/Instant;JLjava/util/Map;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFirstTimestamp ()Lkotlin/time/Instant;
+	public final fun getLabels ()Ljava/util/Map;
+	public final fun getLastTimestamp ()Lkotlin/time/Instant;
+	public final fun getRetention-UwyO8pc ()J
+	public final fun getRules ()Ljava/util/List;
+	public final fun getTotalSamples ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/model/SeriesLatest {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Ljava/util/Map;Lcom/davils/kredis/timeseries/model/SeriesSample;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getLabels ()Ljava/util/Map;
+	public final fun getSample ()Lcom/davils/kredis/timeseries/model/SeriesSample;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/model/SeriesRule {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;JLcom/davils/kredis/timeseries/option/SeriesAggregation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAggregation ()Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public final fun getBucket-UwyO8pc ()J
+	public final fun getDestination-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/model/SeriesSample {
+	public fun <init> (Lkotlin/time/Instant;D)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTimestamp ()Lkotlin/time/Instant;
+	public final fun getValue ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesAggregation : java/lang/Enum {
+	public static final field Average Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field Companion Lcom/davils/kredis/timeseries/option/SeriesAggregation$Companion;
+	public static final field Count Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field First Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field Last Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field Max Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field Min Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field PopulationDeviation Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field PopulationVariance Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field Range Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field SampleDeviation Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field SampleVariance Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field Sum Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static final field TimeWeightedAverage Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun isReducer ()Z
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+	public static fun values ()[Lcom/davils/kredis/timeseries/option/SeriesAggregation;
+}
+
+public abstract interface com/davils/kredis/timeseries/option/SeriesBound {
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesBound$At : com/davils/kredis/timeseries/option/SeriesBound {
+	public fun <init> (Lkotlin/time/Instant;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstant ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesBound$Earliest : com/davils/kredis/timeseries/option/SeriesBound {
+	public static final field INSTANCE Lcom/davils/kredis/timeseries/option/SeriesBound$Earliest;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesBound$Latest : com/davils/kredis/timeseries/option/SeriesBound {
+	public static final field INSTANCE Lcom/davils/kredis/timeseries/option/SeriesBound$Latest;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesDuplicatePolicy : java/lang/Enum {
+	public static final field Block Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;
+	public static final field First Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;
+	public static final field Last Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;
+	public static final field Max Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;
+	public static final field Min Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;
+	public static final field Sum Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;
+	public static fun values ()[Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesEncoding : java/lang/Enum {
+	public static final field Compressed Lcom/davils/kredis/timeseries/option/SeriesEncoding;
+	public static final field Uncompressed Lcom/davils/kredis/timeseries/option/SeriesEncoding;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/timeseries/option/SeriesEncoding;
+	public static fun values ()[Lcom/davils/kredis/timeseries/option/SeriesEncoding;
+}
+
+public abstract interface com/davils/kredis/timeseries/option/SeriesLabels {
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesLabels$All : com/davils/kredis/timeseries/option/SeriesLabels {
+	public static final field INSTANCE Lcom/davils/kredis/timeseries/option/SeriesLabels$All;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesLabels$None : com/davils/kredis/timeseries/option/SeriesLabels {
+	public static final field INSTANCE Lcom/davils/kredis/timeseries/option/SeriesLabels$None;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesLabels$Selected : com/davils/kredis/timeseries/option/SeriesLabels {
+	public fun <init> (Ljava/util/List;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNames ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesOptions : com/davils/kore/core/validation/Validatable {
+	public final fun getChunkSize ()Ljava/lang/Long;
+	public final fun getDuplicatePolicy ()Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;
+	public final fun getEncoding ()Lcom/davils/kredis/timeseries/option/SeriesEncoding;
+	public final fun getLabels ()Ljava/util/Map;
+	public final fun getRetention-FghU774 ()Lkotlin/time/Duration;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesOptionsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/timeseries/option/SeriesOptions;
+	public final fun getChunkSize ()Ljava/lang/Long;
+	public final fun getDuplicatePolicy ()Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;
+	public final fun getEncoding ()Lcom/davils/kredis/timeseries/option/SeriesEncoding;
+	public final fun getRetention-FghU774 ()Lkotlin/time/Duration;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun label (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun setChunkSize (Ljava/lang/Long;)V
+	public final fun setDuplicatePolicy (Lcom/davils/kredis/timeseries/option/SeriesDuplicatePolicy;)V
+	public final fun setEncoding (Lcom/davils/kredis/timeseries/option/SeriesEncoding;)V
+	public final fun setRetention-BwNAW2A (Lkotlin/time/Duration;)V
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesRange : com/davils/kore/core/validation/Validatable {
+	public final fun getBuckets ()Lcom/davils/kredis/timeseries/model/SeriesBuckets;
+	public final fun getCount ()Ljava/lang/Long;
+	public final fun getFilters ()Ljava/util/List;
+	public final fun getFrom ()Lcom/davils/kredis/timeseries/option/SeriesBound;
+	public final fun getGroup ()Lcom/davils/kredis/timeseries/model/SeriesGroup;
+	public final fun getLabels ()Lcom/davils/kredis/timeseries/option/SeriesLabels;
+	public final fun getTimestamps ()Ljava/util/List;
+	public final fun getTo ()Lcom/davils/kredis/timeseries/option/SeriesBound;
+	public final fun getValues ()Lkotlin/ranges/ClosedFloatingPointRange;
+	public final fun isLatest ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesRangeBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public final fun aggregate-8Mi8wO0 (Lcom/davils/kredis/timeseries/option/SeriesAggregation;JZ)V
+	public static synthetic fun aggregate-8Mi8wO0$default (Lcom/davils/kredis/timeseries/option/SeriesRangeBuilder;Lcom/davils/kredis/timeseries/option/SeriesAggregation;JZILjava/lang/Object;)V
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/timeseries/option/SeriesRange;
+	public final fun getCount ()Ljava/lang/Long;
+	public final fun getLabels ()Lcom/davils/kredis/timeseries/option/SeriesLabels;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun groupBy (Ljava/lang/String;Lcom/davils/kredis/timeseries/option/SeriesAggregation;)V
+	public final fun isLatest ()Z
+	public final fun setCount (Ljava/lang/Long;)V
+	public final fun setLabels (Lcom/davils/kredis/timeseries/option/SeriesLabels;)V
+	public final fun setLatest (Z)V
+	public final fun timestamps ([Lkotlin/time/Instant;)V
+	public final fun values (Lkotlin/ranges/ClosedFloatingPointRange;)V
+}
+
+public abstract interface com/davils/kredis/timeseries/option/SeriesTimestamp {
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesTimestamp$At : com/davils/kredis/timeseries/option/SeriesTimestamp {
+	public fun <init> (Lkotlin/time/Instant;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstant ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/timeseries/option/SeriesTimestamp$Now : com/davils/kredis/timeseries/option/SeriesTimestamp {
+	public static final field INSTANCE Lcom/davils/kredis/timeseries/option/SeriesTimestamp$Now;
+	public fun toString ()Ljava/lang/String;
+}
+

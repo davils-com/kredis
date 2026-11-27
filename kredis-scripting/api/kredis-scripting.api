@@ -1,0 +1,78 @@
+public final class com/davils/kredis/scripting/EvaluationKt {
+	public static final fun evaluate (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/scripting/Script;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun evaluate$default (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/scripting/Script;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/davils/kredis/scripting/FunctionCallsKt {
+	public static final fun call (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/scripting/FunctionLibrary;Ljava/lang/String;Lcom/davils/kredis/core/reply/Decoder;Ljava/util/List;Ljava/util/List;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun call$default (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/scripting/FunctionLibrary;Ljava/lang/String;Lcom/davils/kredis/core/reply/Decoder;Ljava/util/List;Ljava/util/List;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/davils/kredis/scripting/FunctionInfo {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEngine ()Ljava/lang/String;
+	public final fun getFunctions ()Ljava/util/List;
+	public final fun getLibrary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/scripting/FunctionLibrary {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/scripting/Functions {
+	public static final field INSTANCE Lcom/davils/kredis/scripting/Functions;
+	public final fun call (Ljava/lang/String;Lcom/davils/kredis/core/reply/Decoder;Ljava/util/List;Ljava/util/List;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun call$default (Lcom/davils/kredis/scripting/Functions;Ljava/lang/String;Lcom/davils/kredis/core/reply/Decoder;Ljava/util/List;Ljava/util/List;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun delete (Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun dump ()Lcom/davils/kredis/core/command/Command;
+	public final fun flush ()Lcom/davils/kredis/core/command/Command;
+	public final fun kill ()Lcom/davils/kredis/core/command/Command;
+	public final fun list (Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun list$default (Lcom/davils/kredis/scripting/Functions;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun load (Lcom/davils/kredis/scripting/FunctionLibrary;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun load$default (Lcom/davils/kredis/scripting/Functions;Lcom/davils/kredis/scripting/FunctionLibrary;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun restore-CG8asa4 (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/scripting/RestorePolicy;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun restore-CG8asa4$default (Lcom/davils/kredis/scripting/Functions;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/scripting/RestorePolicy;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/scripting/RestorePolicy : java/lang/Enum {
+	public static final field Append Lcom/davils/kredis/scripting/RestorePolicy;
+	public static final field Flush Lcom/davils/kredis/scripting/RestorePolicy;
+	public static final field Replace Lcom/davils/kredis/scripting/RestorePolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/scripting/RestorePolicy;
+	public static fun values ()[Lcom/davils/kredis/scripting/RestorePolicy;
+}
+
+public final class com/davils/kredis/scripting/Script {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/reply/Decoder;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/reply/Decoder;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun digest (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDecoder ()Lcom/davils/kredis/core/reply/Decoder;
+	public final fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isReadOnly ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/scripting/Scripts {
+	public static final field INSTANCE Lcom/davils/kredis/scripting/Scripts;
+	public final fun evaluate (Lcom/davils/kredis/scripting/Script;Ljava/util/List;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun evaluate$default (Lcom/davils/kredis/scripting/Scripts;Lcom/davils/kredis/scripting/Script;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun evaluateCached (Lcom/davils/kredis/scripting/Script;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun evaluateCached$default (Lcom/davils/kredis/scripting/Scripts;Lcom/davils/kredis/scripting/Script;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun exist (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun flush ()Lcom/davils/kredis/core/command/Command;
+	public final fun kill ()Lcom/davils/kredis/core/command/Command;
+	public final fun load (Lcom/davils/kredis/scripting/Script;)Lcom/davils/kredis/core/command/Command;
+}
+

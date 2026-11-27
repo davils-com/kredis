@@ -1,0 +1,514 @@
+public final class com/davils/kredis/patterns/Limits {
+	public static final field INSTANCE Lcom/davils/kredis/patterns/Limits;
+	public static final field MAX_BATCH_SIZE J
+	public static final field MAX_DELIVERIES J
+	public static final field MAX_KEY_LENGTH I
+	public static final field MAX_NAME_LENGTH I
+	public static final field MAX_PERMITS J
+	public static final field MAX_PREFIX_LENGTH I
+	public static final field MAX_WINDOW_PERMITS J
+	public final fun getMAX_DURATION-UwyO8pc ()J
+}
+
+public abstract interface com/davils/kredis/patterns/PatternEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kredis/patterns/PatternEvent$Companion;
+	public abstract fun getSource ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/PatternEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kredis/patterns/PatternEvent$ConsumerInterrupted : com/davils/kredis/patterns/PatternEvent {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/failure/ClientFailure;I)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempt ()I
+	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
+	public fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/PatternEvent$DeadLettered : com/davils/kredis/patterns/PatternEvent {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/patterns/queue/DeadLetterReason;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lcom/davils/kredis/patterns/queue/DeadLetterReason;
+	public fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/PatternEvent$LeadershipChanged : com/davils/kredis/patterns/PatternEvent {
+	public fun <init> (Ljava/lang/String;Z)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isLeading ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/PatternEvent$LeaseLost : com/davils/kredis/patterns/PatternEvent {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/PatternEvent$RenewalFailed : com/davils/kredis/patterns/PatternEvent {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/failure/ClientFailure;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
+	public fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/PatternEvent$ResultUnstored : com/davils/kredis/patterns/PatternEvent {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/failure/ClientFailure;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
+	public fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kredis/patterns/ViolationCodes;
+	public final fun getINVALID_BACKOFF-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_BATCH_SIZE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_BLOCK_TIMEOUT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_KEY-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_LEASE_TIME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_LOCK_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_MAX_DELIVERIES-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_MAX_LENGTH-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_PERIOD-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_PERMITS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_PREFIX-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_RENEWAL-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_RETENTION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_RETRY-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_RETRY_INTERVAL-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_VISIBILITY_TIMEOUT-J_S2PC0 ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kredis/patterns/idempotency/Claim {
+}
+
+public final class com/davils/kredis/patterns/idempotency/Claim$Claimed : com/davils/kredis/patterns/idempotency/Claim {
+	public fun <init> (Lcom/davils/kredis/patterns/idempotency/Ticket;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTicket ()Lcom/davils/kredis/patterns/idempotency/Ticket;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/idempotency/Claim$Completed : com/davils/kredis/patterns/idempotency/Claim {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/idempotency/Claim$InProgress : com/davils/kredis/patterns/idempotency/Claim {
+	public static final field INSTANCE Lcom/davils/kredis/patterns/idempotency/Claim$InProgress;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/idempotency/IdempotencyBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kredis/patterns/idempotency/IdempotencyBuilder$Companion;
+	public static final field DEFAULT_PREFIX Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/patterns/idempotency/IdempotencyConfiguration;
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getLease-UwyO8pc ()J
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getPrefix ()Ljava/lang/String;
+	public final fun getRetention-UwyO8pc ()J
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
+	public final fun setLease-LRDsOJo (J)V
+	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
+	public final fun setPrefix (Ljava/lang/String;)V
+	public final fun setRetention-LRDsOJo (J)V
+}
+
+public final class com/davils/kredis/patterns/idempotency/IdempotencyBuilder$Companion {
+	public final fun getDEFAULT_LEASE-UwyO8pc ()J
+	public final fun getDEFAULT_RETENTION-UwyO8pc ()J
+}
+
+public final class com/davils/kredis/patterns/idempotency/IdempotencyConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getLease-UwyO8pc ()J
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getPrefix ()Ljava/lang/String;
+	public final fun getRetention-UwyO8pc ()J
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/patterns/idempotency/IdempotencyStore {
+	public final fun abandon (Lcom/davils/kredis/patterns/idempotency/Ticket;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun claim (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun complete-O5Jp0sA (Lcom/davils/kredis/patterns/idempotency/Ticket;Lkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getConfiguration ()Lcom/davils/kredis/patterns/idempotency/IdempotencyConfiguration;
+	public final fun once (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/idempotency/IdempotencyStoresKt {
+	public static final fun idempotencyStore (Lcom/davils/kredis/core/command/Commands;Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/patterns/idempotency/IdempotencyStore;
+	public static synthetic fun idempotencyStore$default (Lcom/davils/kredis/core/command/Commands;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kredis/patterns/idempotency/IdempotencyStore;
+}
+
+public abstract interface com/davils/kredis/patterns/idempotency/OnceResult {
+}
+
+public final class com/davils/kredis/patterns/idempotency/OnceResult$Computed : com/davils/kredis/patterns/idempotency/OnceResult {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/idempotency/OnceResult$InProgress : com/davils/kredis/patterns/idempotency/OnceResult {
+	public static final field INSTANCE Lcom/davils/kredis/patterns/idempotency/OnceResult$InProgress;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/idempotency/OnceResult$Replayed : com/davils/kredis/patterns/idempotency/OnceResult {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/idempotency/Ticket {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/lock/ElectionOptions : com/davils/kore/core/validation/Validatable {
+	public final fun getMaxRetry-UwyO8pc ()J
+	public final fun getRetry-UwyO8pc ()J
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/patterns/lock/ElectionOptionsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/patterns/lock/ElectionOptions;
+	public final fun getMaxRetry-UwyO8pc ()J
+	public final fun getRetry-UwyO8pc ()J
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setMaxRetry-LRDsOJo (J)V
+	public final fun setRetry-LRDsOJo (J)V
+}
+
+public abstract interface com/davils/kredis/patterns/lock/Leadership {
+}
+
+public final class com/davils/kredis/patterns/lock/Leadership$Following : com/davils/kredis/patterns/lock/Leadership {
+	public static final field INSTANCE Lcom/davils/kredis/patterns/lock/Leadership$Following;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/lock/Leadership$Leading : com/davils/kredis/patterns/lock/Leadership {
+	public fun <init> (J)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFencingToken ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/lock/Leadership$Lost : com/davils/kredis/patterns/lock/Leadership {
+	public static final field INSTANCE Lcom/davils/kredis/patterns/lock/Leadership$Lost;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/lock/Lease {
+	public final fun getFence ()J
+	public final fun getLeaseTime-UwyO8pc ()J
+	public final fun getName ()Ljava/lang/String;
+	public final fun release (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun renew (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/lock/LockFactoryKt {
+	public static final fun locks (Lcom/davils/kredis/core/command/Commands;Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/patterns/lock/Locks;
+	public static synthetic fun locks$default (Lcom/davils/kredis/core/command/Commands;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kredis/patterns/lock/Locks;
+}
+
+public abstract interface com/davils/kredis/patterns/lock/LockFailure {
+}
+
+public final class com/davils/kredis/patterns/lock/LockFailure$Busy : com/davils/kredis/patterns/lock/LockFailure {
+	public static final field INSTANCE Lcom/davils/kredis/patterns/lock/LockFailure$Busy;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/lock/LockFailure$Failed : com/davils/kredis/patterns/lock/LockFailure {
+	public fun <init> (Lcom/davils/kredis/core/failure/ClientFailure;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Lcom/davils/kredis/core/failure/ClientFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/lock/LockFailure$Lost : com/davils/kredis/patterns/lock/LockFailure {
+	public static final field INSTANCE Lcom/davils/kredis/patterns/lock/LockFailure$Lost;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/lock/Locks {
+	public final fun acquire-8Mi8wO0 (Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun acquire-8Mi8wO0$default (Lcom/davils/kredis/patterns/lock/Locks;Ljava/lang/String;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getConfiguration ()Lcom/davils/kredis/patterns/lock/LocksConfiguration;
+	public final fun leader (Ljava/lang/String;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun leader$default (Lcom/davils/kredis/patterns/lock/Locks;Ljava/lang/String;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public fun toString ()Ljava/lang/String;
+	public final fun withLock-dWUq8MI (Ljava/lang/String;JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun withLock-dWUq8MI$default (Lcom/davils/kredis/patterns/lock/Locks;Ljava/lang/String;JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/davils/kredis/patterns/lock/LocksBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kredis/patterns/lock/LocksBuilder$Companion;
+	public static final field DEFAULT_PREFIX Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/patterns/lock/LocksConfiguration;
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getLeaseTime-UwyO8pc ()J
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getPrefix ()Ljava/lang/String;
+	public final fun getPubSub ()Lcom/davils/kredis/pubsub/PubSub;
+	public final fun getRenewal-FghU774 ()Lkotlin/time/Duration;
+	public final fun getRetryInterval-UwyO8pc ()J
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
+	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
+	public final fun setLeaseTime-LRDsOJo (J)V
+	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
+	public final fun setPrefix (Ljava/lang/String;)V
+	public final fun setPubSub (Lcom/davils/kredis/pubsub/PubSub;)V
+	public final fun setRenewal-BwNAW2A (Lkotlin/time/Duration;)V
+	public final fun setRetryInterval-LRDsOJo (J)V
+	public final fun setTimeSource (Lkotlin/time/TimeSource$WithComparableMarks;)V
+}
+
+public final class com/davils/kredis/patterns/lock/LocksBuilder$Companion {
+	public final fun getDEFAULT_LEASE_TIME-UwyO8pc ()J
+	public final fun getDEFAULT_RETRY_INTERVAL-UwyO8pc ()J
+}
+
+public final class com/davils/kredis/patterns/lock/LocksConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getLeaseTime-UwyO8pc ()J
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getPrefix ()Ljava/lang/String;
+	public final fun getPubSub ()Lcom/davils/kredis/pubsub/PubSub;
+	public final fun getRenewal-UwyO8pc ()J
+	public final fun getRetryInterval-UwyO8pc ()J
+	public final fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/patterns/queue/DeadLetterReason : java/lang/Enum {
+	public static final field Exhausted Lcom/davils/kredis/patterns/queue/DeadLetterReason;
+	public static final field Rejected Lcom/davils/kredis/patterns/queue/DeadLetterReason;
+	public static final field Unreadable Lcom/davils/kredis/patterns/queue/DeadLetterReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/patterns/queue/DeadLetterReason;
+	public static fun values ()[Lcom/davils/kredis/patterns/queue/DeadLetterReason;
+}
+
+public final class com/davils/kredis/patterns/queue/Delivery {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Object;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempt ()J
+	public final fun getId-KVx92gg ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/queue/Queue {
+	public final fun acknowledge (Lcom/davils/kredis/patterns/queue/Delivery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun consume ()Lkotlinx/coroutines/flow/Flow;
+	public final fun enqueue (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getConfiguration ()Lcom/davils/kredis/patterns/queue/QueueConfiguration;
+	public final fun getDeadLetters-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getStream-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public final fun reject (Lcom/davils/kredis/patterns/queue/Delivery;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/queue/QueueBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kredis/patterns/queue/QueueBuilder$Companion;
+	public static final field DEFAULT_BATCH_SIZE J
+	public static final field DEFAULT_GROUP Ljava/lang/String;
+	public static final field DEFAULT_MAX_DELIVERIES J
+	public static final field DEFAULT_PREFIX Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/patterns/queue/QueueConfiguration;
+	public final fun getBackoff ()Lcom/davils/kontinuity/core/backoff/Backoff;
+	public final fun getBatchSize ()J
+	public final fun getBlockTimeout-UwyO8pc ()J
+	public final fun getConsumer ()Ljava/lang/String;
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getGroup ()Ljava/lang/String;
+	public final fun getMaxDeliveries ()J
+	public final fun getMaxLength ()Ljava/lang/Long;
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPrefix ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getVisibilityTimeout-UwyO8pc ()J
+	public final fun setBackoff (Lcom/davils/kontinuity/core/backoff/Backoff;)V
+	public final fun setBatchSize (J)V
+	public final fun setBlockTimeout-LRDsOJo (J)V
+	public final fun setConsumer (Ljava/lang/String;)V
+	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
+	public final fun setGroup (Ljava/lang/String;)V
+	public final fun setMaxDeliveries (J)V
+	public final fun setMaxLength (Ljava/lang/Long;)V
+	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
+	public final fun setName (Ljava/lang/String;)V
+	public final fun setPrefix (Ljava/lang/String;)V
+	public final fun setVisibilityTimeout-LRDsOJo (J)V
+}
+
+public final class com/davils/kredis/patterns/queue/QueueBuilder$Companion {
+	public final fun getDEFAULT_BACKOFF ()Lcom/davils/kontinuity/core/backoff/Backoff;
+	public final fun getDEFAULT_BLOCK_TIMEOUT-UwyO8pc ()J
+	public final fun getDEFAULT_VISIBILITY_TIMEOUT-UwyO8pc ()J
+}
+
+public final class com/davils/kredis/patterns/queue/QueueConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getBackoff ()Lcom/davils/kontinuity/core/backoff/Backoff;
+	public final fun getBatchSize ()J
+	public final fun getBlockTimeout-UwyO8pc ()J
+	public final fun getConsumer ()Ljava/lang/String;
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getGroup ()Ljava/lang/String;
+	public final fun getMaxDeliveries ()J
+	public final fun getMaxLength ()Ljava/lang/Long;
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPrefix ()Ljava/lang/String;
+	public final fun getVisibilityTimeout-UwyO8pc ()J
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/patterns/queue/QueuesKt {
+	public static final fun queue (Lcom/davils/kredis/core/Client;Lcom/davils/kredis/core/codec/Codec;Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/patterns/queue/Queue;
+}
+
+public final class com/davils/kredis/patterns/ratelimit/LimiterStage : com/davils/kontinuity/core/Stage {
+	public fun execute (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getKey ()Ljava/lang/String;
+	public fun getKind ()Lcom/davils/kontinuity/core/ResilienceKind;
+	public fun getName-KZg1Yg0 ()Ljava/lang/String;
+	public final fun getPermits ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kredis/patterns/ratelimit/RateDecision {
+}
+
+public final class com/davils/kredis/patterns/ratelimit/RateDecision$Allowed : com/davils/kredis/patterns/ratelimit/RateDecision {
+	public fun <init> (J)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRemaining ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/ratelimit/RateDecision$Denied : com/davils/kredis/patterns/ratelimit/RateDecision {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRetryAfter-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kredis/patterns/ratelimit/RateLimit {
+	public abstract fun getPeriod-UwyO8pc ()J
+	public abstract fun getPermits ()J
+}
+
+public final class com/davils/kredis/patterns/ratelimit/RateLimit$SlidingWindow : com/davils/kredis/patterns/ratelimit/RateLimit {
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getPeriod-UwyO8pc ()J
+	public fun getPermits ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/ratelimit/RateLimit$TokenBucket : com/davils/kredis/patterns/ratelimit/RateLimit {
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getPeriod-UwyO8pc ()J
+	public fun getPermits ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/ratelimit/RateLimitedException : com/davils/kontinuity/core/CallRejectedException {
+	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
+	public final fun getRetryAfter-FghU774 ()Lkotlin/time/Duration;
+}
+
+public final class com/davils/kredis/patterns/ratelimit/RateLimiter {
+	public final fun acquire (Ljava/lang/String;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun acquire$default (Lcom/davils/kredis/patterns/ratelimit/RateLimiter;Ljava/lang/String;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getConfiguration ()Lcom/davils/kredis/patterns/ratelimit/RateLimiterConfiguration;
+	public final fun stage-NeaRRig (Ljava/lang/String;Ljava/lang/String;J)Lcom/davils/kredis/patterns/ratelimit/LimiterStage;
+	public static synthetic fun stage-NeaRRig$default (Lcom/davils/kredis/patterns/ratelimit/RateLimiter;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Lcom/davils/kredis/patterns/ratelimit/LimiterStage;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/patterns/ratelimit/RateLimiterBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kredis/patterns/ratelimit/RateLimiterBuilder$Companion;
+	public static final field DEFAULT_PREFIX Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/patterns/ratelimit/RateLimiterConfiguration;
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getLimit ()Lcom/davils/kredis/patterns/ratelimit/RateLimit;
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getPrefix ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
+	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
+	public final fun setPrefix (Ljava/lang/String;)V
+}
+
+public final class com/davils/kredis/patterns/ratelimit/RateLimiterBuilder$Companion {
+}
+
+public final class com/davils/kredis/patterns/ratelimit/RateLimiterConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getLimit ()Lcom/davils/kredis/patterns/ratelimit/RateLimit;
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getPrefix ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/patterns/ratelimit/RateLimitersKt {
+	public static final fun rateLimiter (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/patterns/ratelimit/RateLimit;Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/patterns/ratelimit/RateLimiter;
+	public static synthetic fun rateLimiter$default (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/patterns/ratelimit/RateLimit;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kredis/patterns/ratelimit/RateLimiter;
+}
+

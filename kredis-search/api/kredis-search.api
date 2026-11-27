@@ -1,0 +1,511 @@
+public final class com/davils/kredis/search/CursorsKt {
+	public static final fun aggregatePages (Lcom/davils/kredis/core/command/Commands;Ljava/lang/String;Lcom/davils/kredis/search/query/Query;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class com/davils/kredis/search/Dictionaries {
+	public static final field INSTANCE Lcom/davils/kredis/search/Dictionaries;
+	public final fun add (Ljava/lang/String;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun delete (Ljava/lang/String;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun dump (Ljava/lang/String;)Lcom/davils/kore/core/outcome/Outcome;
+}
+
+public final class com/davils/kredis/search/Limits {
+	public static final field INSTANCE Lcom/davils/kredis/search/Limits;
+	public static final field MAX_DIMENSIONS I
+	public static final field MAX_EXPRESSION_LENGTH I
+	public static final field MAX_FIELDS I
+	public static final field MAX_FIELD_LENGTH I
+	public static final field MAX_FUZZY_DISTANCE I
+	public static final field MAX_NAME_LENGTH I
+	public static final field MAX_PARAMETERS I
+	public static final field MAX_PATH_LENGTH I
+	public static final field MAX_PREFIXES I
+	public static final field MAX_QUERY_DEPTH I
+	public static final field MAX_QUERY_LENGTH I
+	public static final field MAX_QUERY_PARTS I
+	public static final field MAX_SPELL_DISTANCE I
+	public static final field MAX_STEPS I
+	public static final field MAX_SUGGESTIONS J
+	public static final field MAX_TERMS I
+	public static final field MAX_TERM_LENGTH I
+}
+
+public final class com/davils/kredis/search/Search {
+	public static final field INSTANCE Lcom/davils/kredis/search/Search;
+	public final fun addAlias (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun aggregate (Ljava/lang/String;Lcom/davils/kredis/search/query/Query;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun aggregate$default (Lcom/davils/kredis/search/Search;Ljava/lang/String;Lcom/davils/kredis/search/query/Query;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun alter (Ljava/lang/String;Lcom/davils/kredis/search/index/SearchField;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun create (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun deleteAlias (Ljava/lang/String;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun deleteCursor (Ljava/lang/String;J)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun drop (Ljava/lang/String;Z)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun drop$default (Lcom/davils/kredis/search/Search;Ljava/lang/String;ZILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun explain (Ljava/lang/String;Lcom/davils/kredis/search/query/Query;I)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun explain$default (Lcom/davils/kredis/search/Search;Ljava/lang/String;Lcom/davils/kredis/search/query/Query;IILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun indexes ()Lcom/davils/kredis/core/command/Command;
+	public final fun info (Ljava/lang/String;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun query (Ljava/lang/String;Lcom/davils/kredis/search/query/Query;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun query$default (Lcom/davils/kredis/search/Search;Ljava/lang/String;Lcom/davils/kredis/search/query/Query;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun readCursor (Ljava/lang/String;J)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun spellcheck (Ljava/lang/String;Lcom/davils/kredis/search/query/Query;I)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun spellcheck$default (Lcom/davils/kredis/search/Search;Ljava/lang/String;Lcom/davils/kredis/search/query/Query;IILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun tagValues (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun updateAlias (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kore/core/outcome/Outcome;
+}
+
+public final class com/davils/kredis/search/SortField {
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isAscending ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/Suggestions {
+	public static final field DEFAULT_MAX J
+	public static final field INSTANCE Lcom/davils/kredis/search/Suggestions;
+	public final fun add-_YBU0w0 (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;DZ)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun add-_YBU0w0$default (Lcom/davils/kredis/search/Suggestions;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;DZILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun count-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun delete-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun get-Xou-qF0 (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;JZZ)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun get-Xou-qF0$default (Lcom/davils/kredis/search/Suggestions;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;JZZILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+}
+
+public final class com/davils/kredis/search/Synonyms {
+	public static final field INSTANCE Lcom/davils/kredis/search/Synonyms;
+	public final fun dump (Ljava/lang/String;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun update (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+}
+
+public final class com/davils/kredis/search/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kredis/search/ViolationCodes;
+	public final fun getINVALID_DIALECT-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_DIMENSIONS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_FIELD-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NUMBER-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_QUERY-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_SEPARATOR-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_TERM-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_FIELDS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTOO_LONG-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTOO_MANY-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/aggregate/AggregateCursor {
+	public synthetic fun <init> (JLkotlin/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlin/time/Duration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()J
+	public final fun getMaxIdle-FghU774 ()Lkotlin/time/Duration;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class com/davils/kredis/search/aggregate/AggregateStep {
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/aggregate/AggregateStep$Apply : com/davils/kredis/search/aggregate/AggregateStep {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getAlias ()Ljava/lang/String;
+	public final fun getExpression ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/aggregate/AggregateStep$Filter : com/davils/kredis/search/aggregate/AggregateStep {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getExpression ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/aggregate/AggregateStep$GroupBy : com/davils/kredis/search/aggregate/AggregateStep {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun getFields ()Ljava/util/List;
+	public final fun getReducers ()Ljava/util/List;
+}
+
+public final class com/davils/kredis/search/aggregate/AggregateStep$Limit : com/davils/kredis/search/aggregate/AggregateStep {
+	public fun <init> (JJ)V
+	public final fun getCount ()J
+	public final fun getOffset ()J
+}
+
+public final class com/davils/kredis/search/aggregate/AggregateStep$SortBy : com/davils/kredis/search/aggregate/AggregateStep {
+	public fun <init> (Ljava/util/List;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFields ()Ljava/util/List;
+	public final fun getMax ()Ljava/lang/Integer;
+}
+
+public final class com/davils/kredis/search/aggregate/Aggregation : com/davils/kore/core/validation/Validatable {
+	public final fun getCursor ()Lcom/davils/kredis/search/aggregate/AggregateCursor;
+	public final fun getDialect ()I
+	public final fun getLoads ()Ljava/util/List;
+	public final fun getParameters ()Ljava/util/Map;
+	public final fun getSteps ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/search/aggregate/AggregationBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public final fun apply (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/search/aggregate/Aggregation;
+	public final fun cursor-6Au4x4Y (JLkotlin/time/Duration;)V
+	public static synthetic fun cursor-6Au4x4Y$default (Lcom/davils/kredis/search/aggregate/AggregationBuilder;JLkotlin/time/Duration;ILjava/lang/Object;)V
+	public final fun filter (Ljava/lang/String;)V
+	public final fun getDialect ()I
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun groupBy ([Ljava/lang/String;Ljava/util/List;)V
+	public final fun limit (JJ)V
+	public final fun load ([Ljava/lang/String;)V
+	public final fun parameter-0065zIw (Ljava/lang/String;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun setDialect (I)V
+	public final fun sortBy ([Lcom/davils/kredis/search/SortField;Ljava/lang/Integer;)V
+	public static synthetic fun sortBy$default (Lcom/davils/kredis/search/aggregate/AggregationBuilder;[Lcom/davils/kredis/search/SortField;Ljava/lang/Integer;ILjava/lang/Object;)V
+}
+
+public final class com/davils/kredis/search/aggregate/Reducer {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlias ()Ljava/lang/String;
+	public final fun getExtra ()Ljava/util/List;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getFunction ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/aggregate/ReducersKt {
+	public static final fun average (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static synthetic fun average$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static final fun count (Ljava/lang/String;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static synthetic fun count$default (Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static final fun countDistinct (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static synthetic fun countDistinct$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static final fun distinctValues (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static synthetic fun distinctValues$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static final fun firstValue (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static synthetic fun firstValue$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static final fun maximum (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static synthetic fun maximum$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static final fun minimum (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static synthetic fun minimum$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static final fun quantile (Ljava/lang/String;DLjava/lang/String;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static synthetic fun quantile$default (Ljava/lang/String;DLjava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static final fun standardDeviation (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static synthetic fun standardDeviation$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static final fun sum (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/search/aggregate/Reducer;
+	public static synthetic fun sum$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/search/aggregate/Reducer;
+}
+
+public abstract class com/davils/kredis/search/index/SearchField {
+	public static final field Companion Lcom/davils/kredis/search/index/SearchField$Companion;
+	public static final field DEFAULT_SEPARATOR C
+	public static final field DEFAULT_WEIGHT D
+	public final fun equals (Ljava/lang/Object;)Z
+	public abstract fun getAlias ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public abstract fun getPath ()Ljava/lang/String;
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/index/SearchField$Companion {
+}
+
+public final class com/davils/kredis/search/index/SearchField$Geo : com/davils/kredis/search/index/SearchField {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAlias ()Ljava/lang/String;
+	public fun getPath ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/index/SearchField$Numeric : com/davils/kredis/search/index/SearchField {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAlias ()Ljava/lang/String;
+	public fun getPath ()Ljava/lang/String;
+	public final fun isSortable ()Z
+}
+
+public final class com/davils/kredis/search/index/SearchField$Tag : com/davils/kredis/search/index/SearchField {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;CZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;CZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAlias ()Ljava/lang/String;
+	public fun getPath ()Ljava/lang/String;
+	public final fun getSeparator ()C
+	public final fun isCaseSensitive ()Z
+	public final fun isSortable ()Z
+}
+
+public final class com/davils/kredis/search/index/SearchField$Text : com/davils/kredis/search/index/SearchField {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;DZZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;DZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getAlias ()Ljava/lang/String;
+	public fun getPath ()Ljava/lang/String;
+	public final fun getWeight ()D
+	public final fun isSortable ()Z
+	public final fun isStemmed ()Z
+}
+
+public final class com/davils/kredis/search/index/SearchField$Vector : com/davils/kredis/search/index/SearchField {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ILcom/davils/kredis/search/index/vector/VectorMetric;Lcom/davils/kredis/search/index/vector/VectorAlgorithm;Lcom/davils/kredis/search/index/vector/VectorType;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILcom/davils/kredis/search/index/vector/VectorMetric;Lcom/davils/kredis/search/index/vector/VectorAlgorithm;Lcom/davils/kredis/search/index/vector/VectorType;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAlgorithm ()Lcom/davils/kredis/search/index/vector/VectorAlgorithm;
+	public fun getAlias ()Ljava/lang/String;
+	public final fun getDimensions ()I
+	public final fun getMetric ()Lcom/davils/kredis/search/index/vector/VectorMetric;
+	public fun getPath ()Ljava/lang/String;
+	public final fun getType ()Lcom/davils/kredis/search/index/vector/VectorType;
+}
+
+public final class com/davils/kredis/search/index/SearchIndex : com/davils/kore/core/validation/Validatable {
+	public final fun getFields ()Ljava/util/List;
+	public final fun getFilter ()Ljava/lang/String;
+	public final fun getLanguage ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPrefixes ()Ljava/util/List;
+	public final fun getTarget ()Lcom/davils/kredis/search/index/SearchTarget;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/search/index/SearchIndexBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/search/index/SearchIndex;
+	public final fun field (Lcom/davils/kredis/search/index/SearchField;)V
+	public final fun getFilter ()Ljava/lang/String;
+	public final fun getLanguage ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTarget ()Lcom/davils/kredis/search/index/SearchTarget;
+	public final fun prefix (Ljava/lang/String;)V
+	public final fun setFilter (Ljava/lang/String;)V
+	public final fun setLanguage (Ljava/lang/String;)V
+	public final fun setTarget (Lcom/davils/kredis/search/index/SearchTarget;)V
+}
+
+public final class com/davils/kredis/search/index/SearchTarget : java/lang/Enum {
+	public static final field Hash Lcom/davils/kredis/search/index/SearchTarget;
+	public static final field Json Lcom/davils/kredis/search/index/SearchTarget;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/search/index/SearchTarget;
+	public static fun values ()[Lcom/davils/kredis/search/index/SearchTarget;
+}
+
+public final class com/davils/kredis/search/index/vector/VectorAlgorithm : java/lang/Enum {
+	public static final field Flat Lcom/davils/kredis/search/index/vector/VectorAlgorithm;
+	public static final field Hnsw Lcom/davils/kredis/search/index/vector/VectorAlgorithm;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/search/index/vector/VectorAlgorithm;
+	public static fun values ()[Lcom/davils/kredis/search/index/vector/VectorAlgorithm;
+}
+
+public final class com/davils/kredis/search/index/vector/VectorMetric : java/lang/Enum {
+	public static final field Cosine Lcom/davils/kredis/search/index/vector/VectorMetric;
+	public static final field Euclidean Lcom/davils/kredis/search/index/vector/VectorMetric;
+	public static final field InnerProduct Lcom/davils/kredis/search/index/vector/VectorMetric;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/search/index/vector/VectorMetric;
+	public static fun values ()[Lcom/davils/kredis/search/index/vector/VectorMetric;
+}
+
+public final class com/davils/kredis/search/index/vector/VectorType : java/lang/Enum {
+	public static final field Float32 Lcom/davils/kredis/search/index/vector/VectorType;
+	public static final field Float64 Lcom/davils/kredis/search/index/vector/VectorType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/search/index/vector/VectorType;
+	public static fun values ()[Lcom/davils/kredis/search/index/vector/VectorType;
+}
+
+public final class com/davils/kredis/search/query/QueriesKt {
+	public static final fun and (Lcom/davils/kredis/search/query/Query;Lcom/davils/kredis/search/query/Query;)Lcom/davils/kredis/search/query/Query;
+	public static final fun atLeast (D)Lcom/davils/kredis/search/query/Query;
+	public static final fun atMost (D)Lcom/davils/kredis/search/query/Query;
+	public static final fun between (DD)Lcom/davils/kredis/search/query/Query;
+	public static final fun field (Ljava/lang/String;Lcom/davils/kredis/search/query/Query;)Lcom/davils/kredis/search/query/Query;
+	public static final fun fuzzy (Ljava/lang/String;I)Lcom/davils/kredis/search/query/Query;
+	public static synthetic fun fuzzy$default (Ljava/lang/String;IILjava/lang/Object;)Lcom/davils/kredis/search/query/Query;
+	public static final fun not (Lcom/davils/kredis/search/query/Query;)Lcom/davils/kredis/search/query/Query;
+	public static final fun or (Lcom/davils/kredis/search/query/Query;Lcom/davils/kredis/search/query/Query;)Lcom/davils/kredis/search/query/Query;
+	public static final fun phrase ([Ljava/lang/String;)Lcom/davils/kredis/search/query/Query;
+	public static final fun prefix (Ljava/lang/String;)Lcom/davils/kredis/search/query/Query;
+	public static final fun raw (Ljava/lang/String;)Lcom/davils/kredis/search/query/Query;
+	public static final fun tagged ([Ljava/lang/String;)Lcom/davils/kredis/search/query/Query;
+	public static final fun term (Ljava/lang/String;)Lcom/davils/kredis/search/query/Query;
+}
+
+public abstract class com/davils/kredis/search/query/Query {
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/query/Query$All : com/davils/kredis/search/query/Query {
+	public static final field INSTANCE Lcom/davils/kredis/search/query/Query$All;
+}
+
+public final class com/davils/kredis/search/query/Query$And : com/davils/kredis/search/query/Query {
+	public fun <init> (Ljava/util/List;)V
+	public final fun getQueries ()Ljava/util/List;
+}
+
+public final class com/davils/kredis/search/query/Query$Fuzzy : com/davils/kredis/search/query/Query {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun getDistance ()I
+	public final fun getWord ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/query/Query$InField : com/davils/kredis/search/query/Query {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/search/query/Query;)V
+	public final fun getField ()Ljava/lang/String;
+	public final fun getQuery ()Lcom/davils/kredis/search/query/Query;
+}
+
+public final class com/davils/kredis/search/query/Query$Not : com/davils/kredis/search/query/Query {
+	public fun <init> (Lcom/davils/kredis/search/query/Query;)V
+	public final fun getQuery ()Lcom/davils/kredis/search/query/Query;
+}
+
+public final class com/davils/kredis/search/query/Query$Or : com/davils/kredis/search/query/Query {
+	public fun <init> (Ljava/util/List;)V
+	public final fun getQueries ()Ljava/util/List;
+}
+
+public final class com/davils/kredis/search/query/Query$Phrase : com/davils/kredis/search/query/Query {
+	public fun <init> (Ljava/util/List;)V
+	public final fun getWords ()Ljava/util/List;
+}
+
+public final class com/davils/kredis/search/query/Query$Prefix : com/davils/kredis/search/query/Query {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getStart ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/query/Query$Range : com/davils/kredis/search/query/Query {
+	public fun <init> (Ljava/lang/Double;Ljava/lang/Double;Z)V
+	public synthetic fun <init> (Ljava/lang/Double;Ljava/lang/Double;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFrom ()Ljava/lang/Double;
+	public final fun getTo ()Ljava/lang/Double;
+	public final fun isInclusive ()Z
+}
+
+public final class com/davils/kredis/search/query/Query$Raw : com/davils/kredis/search/query/Query {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getExpression ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/query/Query$Tags : com/davils/kredis/search/query/Query {
+	public fun <init> (Ljava/util/List;)V
+	public final fun getValues ()Ljava/util/List;
+}
+
+public final class com/davils/kredis/search/query/Query$Term : com/davils/kredis/search/query/Query {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getWord ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/query/SearchOptions : com/davils/kore/core/validation/Validatable {
+	public final fun getCount ()J
+	public final fun getDialect ()I
+	public final fun getOffset ()J
+	public final fun getParameters ()Ljava/util/Map;
+	public final fun getReturning ()Ljava/util/List;
+	public final fun getSortBy ()Lcom/davils/kredis/search/SortField;
+	public final fun getTimeout-FghU774 ()Lkotlin/time/Duration;
+	public final fun isWithContent ()Z
+	public final fun isWithScores ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/search/query/SearchOptionsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kredis/search/query/SearchOptionsBuilder$Companion;
+	public static final field DEFAULT_COUNT J
+	public static final field DEFAULT_DIALECT I
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/search/query/SearchOptions;
+	public final fun getCount ()J
+	public final fun getDialect ()I
+	public final fun getOffset ()J
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTimeout-FghU774 ()Lkotlin/time/Duration;
+	public final fun isWithContent ()Z
+	public final fun isWithScores ()Z
+	public final fun parameter-0065zIw (Ljava/lang/String;Lkotlinx/io/bytestring/ByteString;)V
+	public final fun returning ([Ljava/lang/String;)V
+	public final fun setCount (J)V
+	public final fun setDialect (I)V
+	public final fun setOffset (J)V
+	public final fun setTimeout-BwNAW2A (Lkotlin/time/Duration;)V
+	public final fun setWithContent (Z)V
+	public final fun setWithScores (Z)V
+	public final fun sortBy (Ljava/lang/String;Z)V
+	public static synthetic fun sortBy$default (Lcom/davils/kredis/search/query/SearchOptionsBuilder;Ljava/lang/String;ZILjava/lang/Object;)V
+}
+
+public final class com/davils/kredis/search/query/SearchOptionsBuilder$Companion {
+}
+
+public final class com/davils/kredis/search/result/AggregatePage {
+	public fun <init> (Ljava/util/List;J)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCursor ()J
+	public final fun getRows ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isLast ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/result/SearchDocument {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Double;Ljava/util/Map;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFields ()Ljava/util/Map;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getScore ()Ljava/lang/Double;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/result/SearchInfo {
+	public fun <init> (Ljava/lang/String;JZ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDocuments ()J
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isIndexing ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/result/SearchResult {
+	public fun <init> (JLjava/util/List;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDocuments ()Ljava/util/List;
+	public final fun getTotal ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/result/SpellSuggestion {
+	public fun <init> (Ljava/lang/String;D)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScore ()D
+	public final fun getSuggestion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/search/result/Suggestion {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Double;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScore ()Ljava/lang/Double;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

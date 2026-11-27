@@ -1,0 +1,241 @@
+public abstract interface com/davils/kredis/cluster/AddressMap {
+	public static final field Companion Lcom/davils/kredis/cluster/AddressMap$Companion;
+	public abstract fun map (Lcom/davils/kredis/core/endpoint/ServerAddress;)Lcom/davils/kredis/core/endpoint/ServerAddress;
+}
+
+public final class com/davils/kredis/cluster/AddressMap$Companion {
+	public final fun getIdentity ()Lcom/davils/kredis/cluster/AddressMap;
+}
+
+public final class com/davils/kredis/cluster/AddressMapBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/cluster/AddressTable;
+	public final fun from-CRs6AN8 (Ljava/lang/String;I)Lcom/davils/kredis/cluster/AddressMapBuilder$Origin;
+	public static synthetic fun from-CRs6AN8$default (Lcom/davils/kredis/cluster/AddressMapBuilder;Ljava/lang/String;IILjava/lang/Object;)Lcom/davils/kredis/cluster/AddressMapBuilder$Origin;
+	protected fun getSubject ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/AddressMapBuilder$Origin {
+	public final fun to-CRs6AN8 (Ljava/lang/String;I)V
+	public static synthetic fun to-CRs6AN8$default (Lcom/davils/kredis/cluster/AddressMapBuilder$Origin;Ljava/lang/String;IILjava/lang/Object;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/AddressTable : com/davils/kredis/cluster/AddressMap, com/davils/kore/core/validation/Validatable {
+	public final fun getEntries ()Ljava/util/Map;
+	public fun map (Lcom/davils/kredis/core/endpoint/ServerAddress;)Lcom/davils/kredis/core/endpoint/ServerAddress;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/cluster/Cluster : com/davils/kredis/core/command/Commands, com/davils/kollect/core/health/HealthIndicator, java/lang/AutoCloseable {
+	public fun check (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun clientFor-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun close ()V
+	public final fun drain-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun exclusive-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun execute (Lcom/davils/kredis/core/command/Command;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getConfiguration ()Lcom/davils/kredis/cluster/ClusterConfiguration;
+	public final fun getTopology ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun isClosed ()Z
+	public final fun nodeFor (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun pipeline (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun refresh (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+	public final fun transaction-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kredis/cluster/ClusterBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kredis/cluster/ClusterBuilder$Companion;
+	public static final field DEFAULT_MAX_REDIRECTS I
+	public static final field DEFAULT_NAME Ljava/lang/String;
+	public static final field MAX_NAME_LENGTH I
+	public static final field MAX_REDIRECTS I
+	public static final field MAX_SEEDS I
+	public final fun addressMap (Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/cluster/ClusterConfiguration;
+	public final fun getAddressMap ()Lcom/davils/kredis/cluster/AddressMap;
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getMaxRedirects ()I
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getReadFrom ()Lcom/davils/kredis/core/replica/ReadFrom;
+	public final fun getRefreshInterval-UwyO8pc ()J
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun node (Lkotlin/jvm/functions/Function1;)V
+	public final fun seed-CRs6AN8 (Ljava/lang/String;I)V
+	public static synthetic fun seed-CRs6AN8$default (Lcom/davils/kredis/cluster/ClusterBuilder;Ljava/lang/String;IILjava/lang/Object;)V
+	public final fun setAddressMap (Lcom/davils/kredis/cluster/AddressMap;)V
+	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
+	public final fun setMaxRedirects (I)V
+	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
+	public final fun setName (Ljava/lang/String;)V
+	public final fun setReadFrom (Lcom/davils/kredis/core/replica/ReadFrom;)V
+	public final fun setRefreshInterval-LRDsOJo (J)V
+}
+
+public final class com/davils/kredis/cluster/ClusterBuilder$Companion {
+	public final fun getDEFAULT_REFRESH_INTERVAL-UwyO8pc ()J
+}
+
+public final class com/davils/kredis/cluster/ClusterConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getAddressMap ()Lcom/davils/kredis/cluster/AddressMap;
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getMaxRedirects ()I
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getReadFrom ()Lcom/davils/kredis/core/replica/ReadFrom;
+	public final fun getRefreshInterval-UwyO8pc ()J
+	public final fun getSeeds ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public abstract interface com/davils/kredis/cluster/ClusterEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kredis/cluster/ClusterEvent$Companion;
+	public abstract fun getCluster ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/ClusterEvent$Closed : com/davils/kredis/cluster/ClusterEvent {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCluster ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/ClusterEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kredis/cluster/ClusterEvent$Moved : com/davils/kredis/cluster/ClusterEvent {
+	public fun <init> (Ljava/lang/String;ILcom/davils/kredis/core/endpoint/ServerAddress;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCluster ()Ljava/lang/String;
+	public final fun getNode ()Lcom/davils/kredis/core/endpoint/ServerAddress;
+	public final fun getSlot ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/ClusterEvent$RedirectRefused : com/davils/kredis/cluster/ClusterEvent {
+	public fun <init> (Ljava/lang/String;I)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCluster ()Ljava/lang/String;
+	public final fun getSlot ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/ClusterEvent$RedirectsExhausted : com/davils/kredis/cluster/ClusterEvent {
+	public fun <init> (Ljava/lang/String;I)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCluster ()Ljava/lang/String;
+	public final fun getSlot ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/ClusterEvent$RefreshFailed : com/davils/kredis/cluster/ClusterEvent {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/failure/ClientFailure;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCluster ()Ljava/lang/String;
+	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/ClusterEvent$Refreshed : com/davils/kredis/cluster/ClusterEvent {
+	public fun <init> (Ljava/lang/String;II)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getCluster ()Ljava/lang/String;
+	public final fun getNodes ()I
+	public final fun getShards ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/ClustersKt {
+	public static final fun cluster (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/cluster/Cluster;
+}
+
+public final class com/davils/kredis/cluster/Slots {
+	public static final field COUNT I
+	public static final field INSTANCE Lcom/davils/kredis/cluster/Slots;
+	public final fun of (Lkotlinx/io/bytestring/ByteString;)I
+	public final fun of-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)I
+}
+
+public final class com/davils/kredis/cluster/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kredis/cluster/ViolationCodes;
+	public final fun getINVALID_ADDRESS_MAP-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_REDIRECTS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_SEED-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISSING_SEEDS-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/execution/Batch {
+	public final fun queue (Lcom/davils/kredis/core/command/Command;)Lcom/davils/kredis/cluster/execution/Batched;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/execution/Batched {
+	public final fun getCommand ()Lcom/davils/kredis/core/command/Command;
+	public final fun getResult ()Lcom/davils/kore/core/outcome/Outcome;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/execution/SlotExclusive : com/davils/kredis/core/command/BlockingCommands {
+	public fun block (Lcom/davils/kredis/core/command/BlockingCommand;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun execute (Lcom/davils/kredis/core/command/Command;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getSlot ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/execution/SlotTransaction : com/davils/kredis/core/command/Commands {
+	public final fun commit (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun execute (Lcom/davils/kredis/core/command/Command;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getSlot ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun watch (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/kredis/cluster/topology/Node {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/endpoint/ServerAddress;Lcom/davils/kredis/core/endpoint/ServerAddress;ZZ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAddress ()Lcom/davils/kredis/core/endpoint/ServerAddress;
+	public final fun getAnnounced ()Lcom/davils/kredis/core/endpoint/ServerAddress;
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isHealthy ()Z
+	public final fun isPrimary ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/topology/Shard {
+	public fun <init> (Ljava/util/List;Lcom/davils/kredis/cluster/topology/Node;Ljava/util/List;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPrimary ()Lcom/davils/kredis/cluster/topology/Node;
+	public final fun getReplicas ()Ljava/util/List;
+	public final fun getSlots ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/topology/Topology {
+	public static final field Companion Lcom/davils/kredis/cluster/topology/Topology$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNodes ()Ljava/util/List;
+	public final fun getShards ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/topology/Topology$Companion {
+	public final fun getEMPTY ()Lcom/davils/kredis/cluster/topology/Topology;
+}
+

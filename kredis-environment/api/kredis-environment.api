@@ -1,0 +1,35 @@
+public final class com/davils/kredis/environment/ClientSettings : com/davils/knot/environment/schema/EnvironmentSchema {
+	public static final field INSTANCE Lcom/davils/kredis/environment/ClientSettings;
+	public final fun getClientName ()Lcom/davils/knot/environment/schema/Setting;
+	public final fun getDatabase ()Lcom/davils/knot/environment/schema/Setting;
+	public final fun getHost ()Lcom/davils/knot/environment/schema/Setting;
+	public final fun getPassword ()Lcom/davils/knot/environment/schema/Setting;
+	public final fun getPort ()Lcom/davils/knot/environment/schema/Setting;
+	public final fun getProtocol ()Lcom/davils/knot/environment/schema/Setting;
+	public final fun getUrl ()Lcom/davils/knot/environment/schema/Setting;
+	public final fun getUsername ()Lcom/davils/knot/environment/schema/Setting;
+}
+
+public final class com/davils/kredis/environment/EnvironmentsKt {
+	public static final fun environment (Lcom/davils/kredis/core/ClientBuilder;Lcom/davils/knot/environment/Environment;)V
+	public static synthetic fun environment$default (Lcom/davils/kredis/core/ClientBuilder;Lcom/davils/knot/environment/Environment;ILjava/lang/Object;)V
+}
+
+public final class com/davils/kredis/environment/Url {
+	public static final field DEFAULT Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDatabase ()Ljava/lang/Integer;
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getPassword ()Ljava/lang/String;
+	public final fun getPort ()Ljava/lang/Integer;
+	public final fun getUsername ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isSecured ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/environment/Urls {
+	public static final field INSTANCE Lcom/davils/kredis/environment/Urls;
+	public final fun parseOrNull (Ljava/lang/String;)Lcom/davils/kredis/environment/Url;
+}
+

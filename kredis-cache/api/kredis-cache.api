@@ -1,0 +1,165 @@
+public final class com/davils/kredis/cache/Cache : com/davils/kollect/core/health/HealthIndicator {
+	public fun check (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun forTenant-nG46Jvc (Ljava/lang/String;)Lcom/davils/kredis/cache/Cache;
+	public final fun get (Lcom/davils/kredis/cache/CacheKey;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOrLoad-dWUq8MI (Lcom/davils/kredis/cache/CacheKey;JLkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getTenant-epvaSCg ()Ljava/lang/String;
+	public final fun invalidate (Lcom/davils/kredis/cache/CacheKey;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun invalidateAll (Lcom/davils/kredis/cache/Namespace;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun put-exY8QGI (Lcom/davils/kredis/cache/CacheKey;Ljava/lang/Object;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cache/CacheBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kredis/cache/CacheBuilder$Companion;
+	public static final field DEFAULT_MAX_ENTRIES I
+	public static final field DEFAULT_NAME Ljava/lang/String;
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/cache/CacheConfiguration;
+	public final fun getMaxEntries ()I
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getName ()Ljava/lang/String;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
+	public final fun nearCache (Lkotlin/jvm/functions/Function1;)V
+	public final fun setMaxEntries (I)V
+	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
+	public final fun setName (Ljava/lang/String;)V
+	public final fun setTimeSource (Lkotlin/time/TimeSource$WithComparableMarks;)V
+}
+
+public final class com/davils/kredis/cache/CacheBuilder$Companion {
+}
+
+public final class com/davils/kredis/cache/CacheConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getMaxEntries ()I
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNearCache ()Lcom/davils/kredis/cache/NearCacheConfiguration;
+	public final fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public abstract interface com/davils/kredis/cache/CacheFailure {
+	public abstract fun getMessage ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cache/CacheFailure$Corrupt : com/davils/kredis/cache/CacheFailure {
+	public static final field INSTANCE Lcom/davils/kredis/cache/CacheFailure$Corrupt;
+	public fun getMessage ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cache/CacheFailure$InvalidLifetime : com/davils/kredis/cache/CacheFailure {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLifetime-UwyO8pc ()J
+	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cache/CacheFailure$Unavailable : com/davils/kredis/cache/CacheFailure {
+	public fun <init> (Lcom/davils/kredis/core/failure/ClientFailure;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Lcom/davils/kredis/core/failure/ClientFailure;
+	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cache/CacheKey {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getNamespace ()Lcom/davils/kredis/cache/Namespace;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cache/CachesKt {
+	public static final fun cache (Lcom/davils/kredis/core/Client;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/cache/Cache;
+	public static synthetic fun cache$default (Lcom/davils/kredis/core/Client;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kredis/cache/Cache;
+	public static final fun memoryCache (Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/cache/Cache;
+	public static synthetic fun memoryCache$default (Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kredis/cache/Cache;
+}
+
+public final class com/davils/kredis/cache/Limits {
+	public static final field INSTANCE Lcom/davils/kredis/cache/Limits;
+	public static final field MAX_ENTRIES I
+	public static final field MAX_ID_LENGTH I
+	public static final field MAX_NAME_LENGTH I
+	public static final field MAX_TENANT_LENGTH I
+}
+
+public final class com/davils/kredis/cache/Namespace {
+	public static final field Companion Lcom/davils/kredis/cache/Namespace$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/codec/Codec;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCodec ()Lcom/davils/kredis/core/codec/Codec;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun key (Ljava/lang/String;)Lcom/davils/kredis/cache/CacheKey;
+	public final fun keyOrNull (Ljava/lang/String;)Lcom/davils/kredis/cache/CacheKey;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cache/Namespace$Companion {
+	public final fun of (Ljava/lang/String;Lcom/davils/kredis/core/codec/Codec;)Lcom/davils/kredis/cache/Namespace;
+	public final fun ofOrNull (Ljava/lang/String;Lcom/davils/kredis/core/codec/Codec;)Lcom/davils/kredis/cache/Namespace;
+}
+
+public final class com/davils/kredis/cache/NearCacheBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kredis/cache/NearCacheBuilder$Companion;
+	public static final field DEFAULT_MAX_ENTRIES I
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/cache/NearCacheConfiguration;
+	public final fun getLifetime-UwyO8pc ()J
+	public final fun getMaxEntries ()I
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun isEnabled ()Z
+	public final fun setEnabled (Z)V
+	public final fun setLifetime-LRDsOJo (J)V
+	public final fun setMaxEntries (I)V
+}
+
+public final class com/davils/kredis/cache/NearCacheBuilder$Companion {
+	public final fun getDEFAULT_LIFETIME-UwyO8pc ()J
+}
+
+public final class com/davils/kredis/cache/NearCacheConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getLifetime-UwyO8pc ()J
+	public final fun getMaxEntries ()I
+	public final fun isEnabled ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/cache/Tenant {
+	public static final field Companion Lcom/davils/kredis/cache/Tenant$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/davils/kredis/cache/Tenant;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cache/Tenant$Companion {
+	public final fun parse-zlXUtaM (Ljava/lang/String;)Ljava/lang/String;
+	public final fun parseOrNull-UblQPSg (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cache/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kredis/cache/ViolationCodes;
+	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_SIZE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTRACKING_REQUIRED-J_S2PC0 ()Ljava/lang/String;
+}
+

@@ -1,0 +1,823 @@
+public final class com/davils/kredis/commands/Condition : java/lang/Enum {
+	public static final field Always Lcom/davils/kredis/commands/Condition;
+	public static final field IfAbsent Lcom/davils/kredis/commands/Condition;
+	public static final field IfPresent Lcom/davils/kredis/commands/Condition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/commands/Condition;
+	public static fun values ()[Lcom/davils/kredis/commands/Condition;
+}
+
+public final class com/davils/kredis/commands/ExpireCondition : java/lang/Enum {
+	public static final field Always Lcom/davils/kredis/commands/ExpireCondition;
+	public static final field IfEarlier Lcom/davils/kredis/commands/ExpireCondition;
+	public static final field IfExpiring Lcom/davils/kredis/commands/ExpireCondition;
+	public static final field IfLater Lcom/davils/kredis/commands/ExpireCondition;
+	public static final field IfNoExpiry Lcom/davils/kredis/commands/ExpireCondition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/commands/ExpireCondition;
+	public static fun values ()[Lcom/davils/kredis/commands/ExpireCondition;
+}
+
+public abstract interface com/davils/kredis/commands/Expiry : com/davils/kredis/commands/Lifetime {
+}
+
+public final class com/davils/kredis/commands/Expiry$At : com/davils/kredis/commands/Expiry {
+	public fun <init> (Lkotlin/time/Instant;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstant ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/Expiry$In : com/davils/kredis/commands/Expiry {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/Hashes {
+	public static final field INSTANCE Lcom/davils/kredis/commands/Hashes;
+	public final fun delete-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun exists-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun expire-_YBU0w0 (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lcom/davils/kredis/commands/Expiry;Lcom/davils/kredis/commands/ExpireCondition;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun expire-_YBU0w0$default (Lcom/davils/kredis/commands/Hashes;Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lcom/davils/kredis/commands/Expiry;Lcom/davils/kredis/commands/ExpireCondition;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun fields-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun get-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun getAll-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun getMany-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun increment-zJimGDE (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun increment-zJimGDE$default (Lcom/davils/kredis/commands/Hashes;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun incrementDecimal-zJimGDE (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;D)Lcom/davils/kredis/core/command/Command;
+	public final fun length-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun persist-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun randomFields-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public final fun set-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/Map;)Lcom/davils/kredis/core/command/Command;
+	public final fun setIfAbsent-bYyqAgg (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun timeToLive-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun valueLength-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun values-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/commands/HyperLogLogs {
+	public static final field INSTANCE Lcom/davils/kredis/commands/HyperLogLogs;
+	public final fun add-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun count (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun merge-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+}
+
+public abstract interface com/davils/kredis/commands/Lifetime {
+}
+
+public final class com/davils/kredis/commands/Lifetime$Kept : com/davils/kredis/commands/Lifetime {
+	public static final field INSTANCE Lcom/davils/kredis/commands/Lifetime$Kept;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/Pattern {
+	public static final field Companion Lcom/davils/kredis/commands/Pattern$Companion;
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/Pattern$Companion {
+	public final fun getALL ()Lcom/davils/kredis/commands/Pattern;
+	public final fun glob (Ljava/lang/String;)Lcom/davils/kredis/commands/Pattern;
+	public final fun literal (Ljava/lang/String;)Lcom/davils/kredis/commands/Pattern;
+	public final fun literal-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/commands/Pattern;
+	public final fun prefix (Ljava/lang/String;)Lcom/davils/kredis/commands/Pattern;
+	public final fun prefix-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/commands/Pattern;
+}
+
+public final class com/davils/kredis/commands/Sets {
+	public static final field INSTANCE Lcom/davils/kredis/commands/Sets;
+	public final fun add-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun areMembers-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun difference (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun differenceInto-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun intersect (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun intersectInto-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun intersectionSize (Ljava/util/List;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun intersectionSize$default (Lcom/davils/kredis/commands/Sets;Ljava/util/List;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun isMember-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun members-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun move-cB7-w7w (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun pop-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun pop-cxr4Y3g$default (Lcom/davils/kredis/commands/Sets;Lkotlinx/io/bytestring/ByteString;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun random-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun random-cxr4Y3g$default (Lcom/davils/kredis/commands/Sets;Lkotlinx/io/bytestring/ByteString;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun remove-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun size-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun union (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun unionInto-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/commands/Strings {
+	public static final field INSTANCE Lcom/davils/kredis/commands/Strings;
+	public final fun append-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun get-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun getAndExpire-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Expiry;)Lcom/davils/kredis/core/command/Command;
+	public final fun getAndPersist-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun getDelete-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun getMany (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun getRange-wu6h5rU (Lkotlinx/io/bytestring/ByteString;JJ)Lcom/davils/kredis/core/command/Command;
+	public final fun increment-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun increment-cxr4Y3g$default (Lcom/davils/kredis/commands/Strings;Lkotlinx/io/bytestring/ByteString;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun incrementDecimal-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;D)Lcom/davils/kredis/core/command/Command;
+	public final fun length-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun set-QC-F1u0 (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Lifetime;Lcom/davils/kredis/commands/Condition;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun set-QC-F1u0$default (Lcom/davils/kredis/commands/Strings;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Lifetime;Lcom/davils/kredis/commands/Condition;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun setAndGet-QC-F1u0 (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Lifetime;Lcom/davils/kredis/commands/Condition;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun setAndGet-QC-F1u0$default (Lcom/davils/kredis/commands/Strings;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Lifetime;Lcom/davils/kredis/commands/Condition;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun setMany (Ljava/util/Map;)Lcom/davils/kredis/core/command/Command;
+	public final fun setManyIfAbsent (Ljava/util/Map;)Lcom/davils/kredis/core/command/Command;
+	public final fun setRange-_xyi7AI (Lkotlinx/io/bytestring/ByteString;JLkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+}
+
+public abstract interface com/davils/kredis/commands/bitmap/BitFieldOperation {
+	public static final synthetic field Companion Lcom/davils/kredis/commands/bitmap/BitFieldOperation$Companion;
+}
+
+public final class com/davils/kredis/commands/bitmap/BitFieldOperation$Get : com/davils/kredis/commands/bitmap/BitFieldOperation {
+	public fun <init> (Lcom/davils/kredis/commands/bitmap/BitFieldType;J)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOffset ()J
+	public final fun getType ()Lcom/davils/kredis/commands/bitmap/BitFieldType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/bitmap/BitFieldOperation$Increment : com/davils/kredis/commands/bitmap/BitFieldOperation {
+	public fun <init> (Lcom/davils/kredis/commands/bitmap/BitFieldType;JJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBy ()J
+	public final fun getOffset ()J
+	public final fun getType ()Lcom/davils/kredis/commands/bitmap/BitFieldType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/bitmap/BitFieldOperation$Overflow : com/davils/kredis/commands/bitmap/BitFieldOperation {
+	public fun <init> (Lcom/davils/kredis/commands/bitmap/BitFieldOverflow;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOverflow ()Lcom/davils/kredis/commands/bitmap/BitFieldOverflow;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/bitmap/BitFieldOperation$Set : com/davils/kredis/commands/bitmap/BitFieldOperation {
+	public fun <init> (Lcom/davils/kredis/commands/bitmap/BitFieldType;JJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOffset ()J
+	public final fun getType ()Lcom/davils/kredis/commands/bitmap/BitFieldType;
+	public final fun getValue ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/bitmap/BitFieldOverflow : java/lang/Enum {
+	public static final field Fail Lcom/davils/kredis/commands/bitmap/BitFieldOverflow;
+	public static final field Saturate Lcom/davils/kredis/commands/bitmap/BitFieldOverflow;
+	public static final field Wrap Lcom/davils/kredis/commands/bitmap/BitFieldOverflow;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/commands/bitmap/BitFieldOverflow;
+	public static fun values ()[Lcom/davils/kredis/commands/bitmap/BitFieldOverflow;
+}
+
+public final class com/davils/kredis/commands/bitmap/BitFieldType {
+	public fun <init> (IZ)V
+	public synthetic fun <init> (IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBits ()I
+	public fun hashCode ()I
+	public final fun isSigned ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/bitmap/BitOperation : java/lang/Enum {
+	public static final field And Lcom/davils/kredis/commands/bitmap/BitOperation;
+	public static final field Not Lcom/davils/kredis/commands/bitmap/BitOperation;
+	public static final field Or Lcom/davils/kredis/commands/bitmap/BitOperation;
+	public static final field Xor Lcom/davils/kredis/commands/bitmap/BitOperation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/commands/bitmap/BitOperation;
+	public static fun values ()[Lcom/davils/kredis/commands/bitmap/BitOperation;
+}
+
+public final class com/davils/kredis/commands/bitmap/BitRange {
+	public fun <init> (JJZ)V
+	public synthetic fun <init> (JJZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnd ()J
+	public final fun getStart ()J
+	public fun hashCode ()I
+	public final fun isInBits ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/bitmap/Bitmaps {
+	public static final field INSTANCE Lcom/davils/kredis/commands/bitmap/Bitmaps;
+	public final fun count-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/bitmap/BitRange;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun count-cxr4Y3g$default (Lcom/davils/kredis/commands/bitmap/Bitmaps;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/bitmap/BitRange;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun field-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun get-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public final fun operate-vF8a8Sc (Lcom/davils/kredis/commands/bitmap/BitOperation;Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun position-wu6h5rU (Lkotlinx/io/bytestring/ByteString;ZLcom/davils/kredis/commands/bitmap/BitRange;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun position-wu6h5rU$default (Lcom/davils/kredis/commands/bitmap/Bitmaps;Lkotlinx/io/bytestring/ByteString;ZLcom/davils/kredis/commands/bitmap/BitRange;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun set-wu6h5rU (Lkotlinx/io/bytestring/ByteString;JZ)Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/commands/geo/Geo {
+	public static final field INSTANCE Lcom/davils/kredis/commands/geo/Geo;
+	public final fun add-_YBU0w0 (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lcom/davils/kredis/commands/Condition;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun add-_YBU0w0$default (Lcom/davils/kredis/commands/geo/Geo;Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lcom/davils/kredis/commands/Condition;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun distance-jUSQiWU (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/geo/GeoUnit;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun distance-jUSQiWU$default (Lcom/davils/kredis/commands/geo/Geo;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/geo/GeoUnit;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun hashes-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun positions-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun search-Xou-qF0 (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/geo/GeoOrigin;Lcom/davils/kredis/commands/geo/GeoShape;Lcom/davils/kredis/commands/geo/GeoOrder;Ljava/lang/Long;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun search-Xou-qF0$default (Lcom/davils/kredis/commands/geo/Geo;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/geo/GeoOrigin;Lcom/davils/kredis/commands/geo/GeoShape;Lcom/davils/kredis/commands/geo/GeoOrder;Ljava/lang/Long;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun searchWithDetails-Xou-qF0 (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/geo/GeoOrigin;Lcom/davils/kredis/commands/geo/GeoShape;Lcom/davils/kredis/commands/geo/GeoOrder;Ljava/lang/Long;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun searchWithDetails-Xou-qF0$default (Lcom/davils/kredis/commands/geo/Geo;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/geo/GeoOrigin;Lcom/davils/kredis/commands/geo/GeoShape;Lcom/davils/kredis/commands/geo/GeoOrder;Ljava/lang/Long;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/commands/geo/GeoMatch {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;DLcom/davils/kredis/commands/geo/GeoPosition;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDistance ()D
+	public final fun getPosition ()Lcom/davils/kredis/commands/geo/GeoPosition;
+	public final fun getValue-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/geo/GeoMember {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/geo/GeoPosition;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPosition ()Lcom/davils/kredis/commands/geo/GeoPosition;
+	public final fun getValue-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/geo/GeoOrder : java/lang/Enum {
+	public static final field Farthest Lcom/davils/kredis/commands/geo/GeoOrder;
+	public static final field Nearest Lcom/davils/kredis/commands/geo/GeoOrder;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/commands/geo/GeoOrder;
+	public static fun values ()[Lcom/davils/kredis/commands/geo/GeoOrder;
+}
+
+public abstract interface com/davils/kredis/commands/geo/GeoOrigin {
+}
+
+public final class com/davils/kredis/commands/geo/GeoOrigin$Member : com/davils/kredis/commands/geo/GeoOrigin {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/geo/GeoOrigin$Position : com/davils/kredis/commands/geo/GeoOrigin {
+	public fun <init> (Lcom/davils/kredis/commands/geo/GeoPosition;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPosition ()Lcom/davils/kredis/commands/geo/GeoPosition;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/geo/GeoPosition {
+	public fun <init> (DD)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLatitude ()D
+	public final fun getLongitude ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kredis/commands/geo/GeoShape {
+	public static final synthetic field Companion Lcom/davils/kredis/commands/geo/GeoShape$Companion;
+	public abstract fun getUnit ()Lcom/davils/kredis/commands/geo/GeoUnit;
+}
+
+public final class com/davils/kredis/commands/geo/GeoShape$Box : com/davils/kredis/commands/geo/GeoShape {
+	public fun <init> (DDLcom/davils/kredis/commands/geo/GeoUnit;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()D
+	public fun getUnit ()Lcom/davils/kredis/commands/geo/GeoUnit;
+	public final fun getWidth ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/geo/GeoShape$Radius : com/davils/kredis/commands/geo/GeoShape {
+	public fun <init> (DLcom/davils/kredis/commands/geo/GeoUnit;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRadius ()D
+	public fun getUnit ()Lcom/davils/kredis/commands/geo/GeoUnit;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/geo/GeoUnit : java/lang/Enum {
+	public static final field Feet Lcom/davils/kredis/commands/geo/GeoUnit;
+	public static final field Kilometers Lcom/davils/kredis/commands/geo/GeoUnit;
+	public static final field Meters Lcom/davils/kredis/commands/geo/GeoUnit;
+	public static final field Miles Lcom/davils/kredis/commands/geo/GeoUnit;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/commands/geo/GeoUnit;
+	public static fun values ()[Lcom/davils/kredis/commands/geo/GeoUnit;
+}
+
+public abstract interface com/davils/kredis/commands/key/ExpireTime {
+}
+
+public final class com/davils/kredis/commands/key/ExpireTime$At : com/davils/kredis/commands/key/ExpireTime {
+	public fun <init> (Lkotlin/time/Instant;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstant ()Lkotlin/time/Instant;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/key/ExpireTime$Missing : com/davils/kredis/commands/key/ExpireTime {
+	public static final field INSTANCE Lcom/davils/kredis/commands/key/ExpireTime$Missing;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/key/ExpireTime$Persistent : com/davils/kredis/commands/key/ExpireTime {
+	public static final field INSTANCE Lcom/davils/kredis/commands/key/ExpireTime$Persistent;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/key/KeyType : java/lang/Enum {
+	public static final field Hash Lcom/davils/kredis/commands/key/KeyType;
+	public static final field List Lcom/davils/kredis/commands/key/KeyType;
+	public static final field None Lcom/davils/kredis/commands/key/KeyType;
+	public static final field Other Lcom/davils/kredis/commands/key/KeyType;
+	public static final field Set Lcom/davils/kredis/commands/key/KeyType;
+	public static final field SortedSet Lcom/davils/kredis/commands/key/KeyType;
+	public static final field Stream Lcom/davils/kredis/commands/key/KeyType;
+	public static final field String Lcom/davils/kredis/commands/key/KeyType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/commands/key/KeyType;
+	public static fun values ()[Lcom/davils/kredis/commands/key/KeyType;
+}
+
+public final class com/davils/kredis/commands/key/Keys {
+	public static final field INSTANCE Lcom/davils/kredis/commands/key/Keys;
+	public final fun copy-bxJDDtk (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Ljava/lang/Integer;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun copy-bxJDDtk$default (Lcom/davils/kredis/commands/key/Keys;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Ljava/lang/Integer;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun delete (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun dump-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun encoding-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun exists (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun expire-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Expiry;Lcom/davils/kredis/commands/ExpireCondition;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun expire-wu6h5rU$default (Lcom/davils/kredis/commands/key/Keys;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Expiry;Lcom/davils/kredis/commands/ExpireCondition;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun expireTime-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun idleTime-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun matching (Lcom/davils/kredis/commands/Pattern;)Lcom/davils/kredis/core/command/Command;
+	public final fun persist-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun randomKey ()Lcom/davils/kredis/core/command/Command;
+	public final fun rename-PI1daw8 (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun rename-PI1daw8$default (Lcom/davils/kredis/commands/key/Keys;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun restore-SROvDDU (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;JZ)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun restore-SROvDDU$default (Lcom/davils/kredis/commands/key/Keys;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;JZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun timeToLive-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun touch (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun type-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun unlink (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+}
+
+public abstract interface com/davils/kredis/commands/key/TimeToLive {
+}
+
+public final class com/davils/kredis/commands/key/TimeToLive$Expiring : com/davils/kredis/commands/key/TimeToLive {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRemaining-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/key/TimeToLive$Missing : com/davils/kredis/commands/key/TimeToLive {
+	public static final field INSTANCE Lcom/davils/kredis/commands/key/TimeToLive$Missing;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/key/TimeToLive$Persistent : com/davils/kredis/commands/key/TimeToLive {
+	public static final field INSTANCE Lcom/davils/kredis/commands/key/TimeToLive$Persistent;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/list/ListEnd : java/lang/Enum {
+	public static final field Left Lcom/davils/kredis/commands/list/ListEnd;
+	public static final field Right Lcom/davils/kredis/commands/list/ListEnd;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/commands/list/ListEnd;
+	public static fun values ()[Lcom/davils/kredis/commands/list/ListEnd;
+}
+
+public final class com/davils/kredis/commands/list/Lists {
+	public static final field INSTANCE Lcom/davils/kredis/commands/list/Lists;
+	public final fun blockingMove-SBw7_Ng (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/list/ListEnd;Lcom/davils/kredis/commands/list/ListEnd;J)Lcom/davils/kredis/core/command/BlockingCommand;
+	public final fun blockingPop-SxA4cEA (Ljava/util/List;Lcom/davils/kredis/commands/list/ListEnd;J)Lcom/davils/kredis/core/command/BlockingCommand;
+	public final fun index-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public final fun insert-jUSQiWU (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun insert-jUSQiWU$default (Lcom/davils/kredis/commands/list/Lists;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun length-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun move-bxJDDtk (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/list/ListEnd;Lcom/davils/kredis/commands/list/ListEnd;)Lcom/davils/kredis/core/command/Command;
+	public final fun pop-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/list/ListEnd;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun pop-wu6h5rU$default (Lcom/davils/kredis/commands/list/Lists;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/list/ListEnd;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun position-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun push-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lcom/davils/kredis/commands/list/ListEnd;)Lcom/davils/kredis/core/command/Command;
+	public final fun range-wu6h5rU (Lkotlinx/io/bytestring/ByteString;JJ)Lcom/davils/kredis/core/command/Command;
+	public final fun remove-zJimGDE (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun remove-zJimGDE$default (Lcom/davils/kredis/commands/list/Lists;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun set-_xyi7AI (Lkotlinx/io/bytestring/ByteString;JLkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun trim-wu6h5rU (Lkotlinx/io/bytestring/ByteString;JJ)Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/commands/list/Popped {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getValue-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/scan/ScanType : java/lang/Enum {
+	public static final field Hash Lcom/davils/kredis/commands/scan/ScanType;
+	public static final field List Lcom/davils/kredis/commands/scan/ScanType;
+	public static final field Set Lcom/davils/kredis/commands/scan/ScanType;
+	public static final field SortedSet Lcom/davils/kredis/commands/scan/ScanType;
+	public static final field Stream Lcom/davils/kredis/commands/scan/ScanType;
+	public static final field String Lcom/davils/kredis/commands/scan/ScanType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/commands/scan/ScanType;
+	public static fun values ()[Lcom/davils/kredis/commands/scan/ScanType;
+}
+
+public final class com/davils/kredis/commands/scan/Scans {
+	public static final field INSTANCE Lcom/davils/kredis/commands/scan/Scans;
+	public final fun hash-FtkRkKo (Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun hash-FtkRkKo$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun keys (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;Lcom/davils/kredis/commands/scan/ScanType;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun keys$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;Lcom/davils/kredis/commands/scan/ScanType;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun set-FtkRkKo (Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun set-FtkRkKo$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun sortedSet-FtkRkKo (Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun sortedSet-FtkRkKo$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class com/davils/kredis/commands/server/AppendOnlyAcknowledgement {
+	public fun <init> (JJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLocal ()J
+	public final fun getReplicas ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/server/Connections {
+	public static final field INSTANCE Lcom/davils/kredis/commands/server/Connections;
+	public final fun id ()Lcom/davils/kredis/core/command/Command;
+	public final fun list ()Lcom/davils/kredis/core/command/Command;
+	public final fun name ()Lcom/davils/kredis/core/command/Command;
+	public final fun user ()Lcom/davils/kredis/core/command/Command;
+	public final fun users ()Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/commands/server/Durability {
+	public static final field INSTANCE Lcom/davils/kredis/commands/server/Durability;
+	public final fun waitForAppendOnly-SxA4cEA (ZIJ)Lcom/davils/kredis/core/command/BlockingCommand;
+	public final fun waitForReplicas-HG0u8IE (IJ)Lcom/davils/kredis/core/command/BlockingCommand;
+}
+
+public final class com/davils/kredis/commands/server/Server {
+	public static final field INSTANCE Lcom/davils/kredis/commands/server/Server;
+	public final fun configGet (Lcom/davils/kredis/commands/Pattern;)Lcom/davils/kredis/core/command/Command;
+	public final fun configSet (Ljava/util/Map;)Lcom/davils/kredis/core/command/Command;
+	public final fun databaseSize ()Lcom/davils/kredis/core/command/Command;
+	public final fun echo-pQaZedo (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun flushDatabase (Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun flushDatabase$default (Lcom/davils/kredis/commands/server/Server;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun info (Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun info$default (Lcom/davils/kredis/commands/server/Server;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun lastSave ()Lcom/davils/kredis/core/command/Command;
+	public final fun memoryUsage-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun ping ()Lcom/davils/kredis/core/command/Command;
+	public final fun time ()Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/commands/sortedset/AddCondition : java/lang/Enum {
+	public static final field Always Lcom/davils/kredis/commands/sortedset/AddCondition;
+	public static final field IfAbsent Lcom/davils/kredis/commands/sortedset/AddCondition;
+	public static final field IfGreater Lcom/davils/kredis/commands/sortedset/AddCondition;
+	public static final field IfLess Lcom/davils/kredis/commands/sortedset/AddCondition;
+	public static final field IfPresent Lcom/davils/kredis/commands/sortedset/AddCondition;
+	public static final field IfPresentAndGreater Lcom/davils/kredis/commands/sortedset/AddCondition;
+	public static final field IfPresentAndLess Lcom/davils/kredis/commands/sortedset/AddCondition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/commands/sortedset/AddCondition;
+	public static fun values ()[Lcom/davils/kredis/commands/sortedset/AddCondition;
+}
+
+public final class com/davils/kredis/commands/sortedset/KeyedScored {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/sortedset/Scored;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getScored ()Lcom/davils/kredis/commands/sortedset/Scored;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kredis/commands/sortedset/LexBound {
+}
+
+public final class com/davils/kredis/commands/sortedset/LexBound$Exclusive : com/davils/kredis/commands/sortedset/LexBound {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/sortedset/LexBound$Highest : com/davils/kredis/commands/sortedset/LexBound {
+	public static final field INSTANCE Lcom/davils/kredis/commands/sortedset/LexBound$Highest;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/sortedset/LexBound$Inclusive : com/davils/kredis/commands/sortedset/LexBound {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/sortedset/LexBound$Lowest : com/davils/kredis/commands/sortedset/LexBound {
+	public static final field INSTANCE Lcom/davils/kredis/commands/sortedset/LexBound$Lowest;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/sortedset/Limit {
+	public fun <init> (JJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()J
+	public final fun getOffset ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kredis/commands/sortedset/Range {
+	public static final synthetic field Companion Lcom/davils/kredis/commands/sortedset/Range$Companion;
+}
+
+public final class com/davils/kredis/commands/sortedset/Range$ByIndex : com/davils/kredis/commands/sortedset/ScoredRange {
+	public fun <init> (JJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStart ()J
+	public final fun getStop ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/sortedset/Range$ByLex : com/davils/kredis/commands/sortedset/Range {
+	public fun <init> (Lcom/davils/kredis/commands/sortedset/LexBound;Lcom/davils/kredis/commands/sortedset/LexBound;Lcom/davils/kredis/commands/sortedset/Limit;)V
+	public synthetic fun <init> (Lcom/davils/kredis/commands/sortedset/LexBound;Lcom/davils/kredis/commands/sortedset/LexBound;Lcom/davils/kredis/commands/sortedset/Limit;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLimit ()Lcom/davils/kredis/commands/sortedset/Limit;
+	public final fun getMax ()Lcom/davils/kredis/commands/sortedset/LexBound;
+	public final fun getMin ()Lcom/davils/kredis/commands/sortedset/LexBound;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/sortedset/Range$ByScore : com/davils/kredis/commands/sortedset/ScoredRange {
+	public fun <init> (Lcom/davils/kredis/commands/sortedset/ScoreBound;Lcom/davils/kredis/commands/sortedset/ScoreBound;Lcom/davils/kredis/commands/sortedset/Limit;)V
+	public synthetic fun <init> (Lcom/davils/kredis/commands/sortedset/ScoreBound;Lcom/davils/kredis/commands/sortedset/ScoreBound;Lcom/davils/kredis/commands/sortedset/Limit;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLimit ()Lcom/davils/kredis/commands/sortedset/Limit;
+	public final fun getMax ()Lcom/davils/kredis/commands/sortedset/ScoreBound;
+	public final fun getMin ()Lcom/davils/kredis/commands/sortedset/ScoreBound;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kredis/commands/sortedset/ScoreBound {
+}
+
+public final class com/davils/kredis/commands/sortedset/ScoreBound$Exclusive : com/davils/kredis/commands/sortedset/ScoreBound {
+	public fun <init> (D)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScore ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/sortedset/ScoreBound$Highest : com/davils/kredis/commands/sortedset/ScoreBound {
+	public static final field INSTANCE Lcom/davils/kredis/commands/sortedset/ScoreBound$Highest;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/sortedset/ScoreBound$Inclusive : com/davils/kredis/commands/sortedset/ScoreBound {
+	public fun <init> (D)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScore ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/sortedset/ScoreBound$Lowest : com/davils/kredis/commands/sortedset/ScoreBound {
+	public static final field INSTANCE Lcom/davils/kredis/commands/sortedset/ScoreBound$Lowest;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/sortedset/Scored {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;DLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScore ()D
+	public final fun getValue-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kredis/commands/sortedset/ScoredRange : com/davils/kredis/commands/sortedset/Range {
+}
+
+public final class com/davils/kredis/commands/sortedset/SortedSets {
+	public static final field INSTANCE Lcom/davils/kredis/commands/sortedset/SortedSets;
+	public final fun add-_YBU0w0 (Lkotlinx/io/bytestring/ByteString;Ljava/util/Map;Lcom/davils/kredis/commands/sortedset/AddCondition;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun add-_YBU0w0$default (Lcom/davils/kredis/commands/sortedset/SortedSets;Lkotlinx/io/bytestring/ByteString;Ljava/util/Map;Lcom/davils/kredis/commands/sortedset/AddCondition;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun blockingPopMax-HG0u8IE (Ljava/util/List;J)Lcom/davils/kredis/core/command/BlockingCommand;
+	public final fun blockingPopMin-HG0u8IE (Ljava/util/List;J)Lcom/davils/kredis/core/command/BlockingCommand;
+	public final fun count-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/sortedset/ScoreBound;Lcom/davils/kredis/commands/sortedset/ScoreBound;)Lcom/davils/kredis/core/command/Command;
+	public final fun increment-zJimGDE (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;D)Lcom/davils/kredis/core/command/Command;
+	public final fun popMax-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun popMax-cxr4Y3g$default (Lcom/davils/kredis/commands/sortedset/SortedSets;Lkotlinx/io/bytestring/ByteString;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun popMin-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun popMin-cxr4Y3g$default (Lcom/davils/kredis/commands/sortedset/SortedSets;Lkotlinx/io/bytestring/ByteString;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun range-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/sortedset/Range;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun range-wu6h5rU$default (Lcom/davils/kredis/commands/sortedset/SortedSets;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/sortedset/Range;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun rangeWithScores-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/sortedset/ScoredRange;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun rangeWithScores-wu6h5rU$default (Lcom/davils/kredis/commands/sortedset/SortedSets;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/sortedset/ScoredRange;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun rank-zJimGDE (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun rank-zJimGDE$default (Lcom/davils/kredis/commands/sortedset/SortedSets;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun remove-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun score-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun scores-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun size-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/commands/stream/AutoClaim {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeleted ()Ljava/util/List;
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getNext-KVx92gg ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/stream/PendingEntry {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConsumer ()Ljava/lang/String;
+	public final fun getDeliveries ()J
+	public final fun getId-KVx92gg ()Ljava/lang/String;
+	public final fun getIdle-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/stream/PendingSummary {
+	public synthetic fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConsumers ()Ljava/util/Map;
+	public final fun getCount ()J
+	public final fun getHighest-PWxGYJY ()Ljava/lang/String;
+	public final fun getLowest-PWxGYJY ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/stream/StreamEntry {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFields ()Ljava/util/Map;
+	public final fun getId-KVx92gg ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/stream/StreamGroup {
+	public synthetic fun <init> (Ljava/lang/String;JJLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConsumers ()J
+	public final fun getLastDelivered-KVx92gg ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPending ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/stream/StreamId {
+	public static final field Companion Lcom/davils/kredis/commands/stream/StreamId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/davils/kredis/commands/stream/StreamId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/stream/StreamId$Companion {
+	public final fun getAUTO-KVx92gg ()Ljava/lang/String;
+	public final fun getLATEST-KVx92gg ()Ljava/lang/String;
+	public final fun getMAX-KVx92gg ()Ljava/lang/String;
+	public final fun getMIN-KVx92gg ()Ljava/lang/String;
+	public final fun getUNDELIVERED-KVx92gg ()Ljava/lang/String;
+	public final fun getZERO-KVx92gg ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/stream/StreamMessages {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getKey-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface com/davils/kredis/commands/stream/StreamTrim {
+	public static final synthetic field Companion Lcom/davils/kredis/commands/stream/StreamTrim$Companion;
+	public abstract fun isApproximate ()Z
+}
+
+public final class com/davils/kredis/commands/stream/StreamTrim$MaxLength : com/davils/kredis/commands/stream/StreamTrim {
+	public fun <init> (JZ)V
+	public synthetic fun <init> (JZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLength ()J
+	public fun hashCode ()I
+	public fun isApproximate ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/stream/StreamTrim$MinId : com/davils/kredis/commands/stream/StreamTrim {
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-KVx92gg ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun isApproximate ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/commands/stream/Streams {
+	public static final field INSTANCE Lcom/davils/kredis/commands/stream/Streams;
+	public final fun acknowledge-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun add--c7KIgI (Lkotlinx/io/bytestring/ByteString;Ljava/util/Map;Ljava/lang/String;Lcom/davils/kredis/commands/stream/StreamTrim;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun add--c7KIgI$default (Lcom/davils/kredis/commands/stream/Streams;Lkotlinx/io/bytestring/ByteString;Ljava/util/Map;Ljava/lang/String;Lcom/davils/kredis/commands/stream/StreamTrim;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun autoClaim-ufBzclw (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/Long;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun autoClaim-ufBzclw$default (Lcom/davils/kredis/commands/stream/Streams;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/Long;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun blockingRead-8Mi8wO0 (Ljava/util/Map;JLjava/lang/Long;)Lcom/davils/kredis/core/command/BlockingCommand;
+	public static synthetic fun blockingRead-8Mi8wO0$default (Lcom/davils/kredis/commands/stream/Streams;Ljava/util/Map;JLjava/lang/Long;ILjava/lang/Object;)Lcom/davils/kredis/core/command/BlockingCommand;
+	public final fun blockingReadGroup-gwCluXo (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;JLjava/lang/Long;Z)Lcom/davils/kredis/core/command/BlockingCommand;
+	public static synthetic fun blockingReadGroup-gwCluXo$default (Lcom/davils/kredis/commands/stream/Streams;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;JLjava/lang/Long;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/BlockingCommand;
+	public final fun claim-IEzN08M (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;JLjava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun createConsumer-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun createGroup-hlQRnAg (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun createGroup-hlQRnAg$default (Lcom/davils/kredis/commands/stream/Streams;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun delete-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun deleteConsumer-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun destroyGroup-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun groups-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun length-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun pending-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun pendingEntries-T_ZLCaU (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Duration;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun pendingEntries-T_ZLCaU$default (Lcom/davils/kredis/commands/stream/Streams;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Duration;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun range-FLdCKLY (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun range-FLdCKLY$default (Lcom/davils/kredis/commands/stream/Streams;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun read (Ljava/util/Map;Ljava/lang/Long;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun read$default (Lcom/davils/kredis/commands/stream/Streams;Ljava/util/Map;Ljava/lang/Long;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun readGroup (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/Long;Z)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun readGroup$default (Lcom/davils/kredis/commands/stream/Streams;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/Long;ZILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun reverseRange-FLdCKLY (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun reverseRange-FLdCKLY$default (Lcom/davils/kredis/commands/stream/Streams;Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun setGroupId-VxXCM8Q (Lkotlinx/io/bytestring/ByteString;Ljava/lang/String;Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public final fun trim-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/stream/StreamTrim;)Lcom/davils/kredis/core/command/Command;
+}
+

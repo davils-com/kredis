@@ -1,0 +1,190 @@
+public final class com/davils/kredis/pubsub/Keyspace {
+	public static final field INSTANCE Lcom/davils/kredis/pubsub/Keyspace;
+	public final fun events (ILjava/lang/String;)Ljava/lang/String;
+	public static synthetic fun events$default (Lcom/davils/kredis/pubsub/Keyspace;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun keys (ILjava/lang/String;)Ljava/lang/String;
+	public static synthetic fun keys$default (Lcom/davils/kredis/pubsub/Keyspace;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun literal (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public abstract interface com/davils/kredis/pubsub/Message {
+	public abstract fun getChannel-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public abstract fun getPayload-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+}
+
+public final class com/davils/kredis/pubsub/Message$Matched : com/davils/kredis/pubsub/Message {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChannel-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getPattern ()Ljava/lang/String;
+	public fun getPayload-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/Message$Published : com/davils/kredis/pubsub/Message {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChannel-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public fun getPayload-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/Message$Sharded : com/davils/kredis/pubsub/Message {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getChannel-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
+	public fun getPayload-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/Overflow : java/lang/Enum {
+	public static final field DropLatest Lcom/davils/kredis/pubsub/Overflow;
+	public static final field DropOldest Lcom/davils/kredis/pubsub/Overflow;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/pubsub/Overflow;
+	public static fun values ()[Lcom/davils/kredis/pubsub/Overflow;
+}
+
+public final class com/davils/kredis/pubsub/PubSub : java/lang/AutoCloseable {
+	public static final field Companion Lcom/davils/kredis/pubsub/PubSub$Companion;
+	public static final field MAX_TOPICS I
+	public fun close ()V
+	public final fun getConfiguration ()Lcom/davils/kredis/pubsub/PubSubConfiguration;
+	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun subscribe (Ljava/util/List;)Lkotlinx/coroutines/flow/Flow;
+	public final fun subscribePatterns (Ljava/util/List;)Lkotlinx/coroutines/flow/Flow;
+	public final fun subscribeShards (Ljava/util/List;)Lkotlinx/coroutines/flow/Flow;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/PubSub$Companion {
+}
+
+public final class com/davils/kredis/pubsub/PubSubBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public static final field Companion Lcom/davils/kredis/pubsub/PubSubBuilder$Companion;
+	public static final field DEFAULT_BUFFER_CAPACITY I
+	public static final field MAX_BUFFER_CAPACITY I
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/pubsub/PubSubConfiguration;
+	public final fun getBackoff ()Lcom/davils/kontinuity/core/backoff/Backoff;
+	public final fun getBufferCapacity ()I
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getOverflow ()Lcom/davils/kredis/pubsub/Overflow;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setBackoff (Lcom/davils/kontinuity/core/backoff/Backoff;)V
+	public final fun setBufferCapacity (I)V
+	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
+	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
+	public final fun setOverflow (Lcom/davils/kredis/pubsub/Overflow;)V
+}
+
+public final class com/davils/kredis/pubsub/PubSubBuilder$Companion {
+	public final fun getDEFAULT_BACKOFF ()Lcom/davils/kontinuity/core/backoff/Backoff;
+}
+
+public final class com/davils/kredis/pubsub/PubSubConfiguration : com/davils/kore/core/validation/Validatable {
+	public final fun getBackoff ()Lcom/davils/kontinuity/core/backoff/Backoff;
+	public final fun getBufferCapacity ()I
+	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getOverflow ()Lcom/davils/kredis/pubsub/Overflow;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public abstract interface com/davils/kredis/pubsub/PubSubEvent : com/davils/konfetti/core/Event {
+	public static final field Companion Lcom/davils/kredis/pubsub/PubSubEvent$Companion;
+	public abstract fun getClient ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/PubSubEvent$Closed : com/davils/kredis/pubsub/PubSubEvent {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getClient ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/PubSubEvent$Companion {
+	public final fun getTOPIC ()Lcom/davils/konfetti/core/TopicKey;
+}
+
+public final class com/davils/kredis/pubsub/PubSubEvent$ConnectFailed : com/davils/kredis/pubsub/PubSubEvent {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/failure/ClientFailure;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getClient ()Ljava/lang/String;
+	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/PubSubEvent$ConnectionLost : com/davils/kredis/pubsub/PubSubEvent {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/failure/ClientFailure;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getClient ()Ljava/lang/String;
+	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/PubSubEvent$Subscribed : com/davils/kredis/pubsub/PubSubEvent {
+	public fun <init> (Ljava/lang/String;IZ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getClient ()Ljava/lang/String;
+	public final fun getTopics ()I
+	public fun hashCode ()I
+	public final fun isResubscribed ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/PubSubEvent$Unsupported : com/davils/kredis/pubsub/PubSubEvent {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/Protocol;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getClient ()Ljava/lang/String;
+	public final fun getProtocol ()Lcom/davils/kredis/core/Protocol;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/PubSubState : java/lang/Enum {
+	public static final field Closed Lcom/davils/kredis/pubsub/PubSubState;
+	public static final field Connecting Lcom/davils/kredis/pubsub/PubSubState;
+	public static final field Idle Lcom/davils/kredis/pubsub/PubSubState;
+	public static final field Reconnecting Lcom/davils/kredis/pubsub/PubSubState;
+	public static final field Subscribed Lcom/davils/kredis/pubsub/PubSubState;
+	public static final field Unsupported Lcom/davils/kredis/pubsub/PubSubState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/pubsub/PubSubState;
+	public static fun values ()[Lcom/davils/kredis/pubsub/PubSubState;
+}
+
+public final class com/davils/kredis/pubsub/PubSubsKt {
+	public static final fun pubSub (Lcom/davils/kredis/core/Client;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/pubsub/PubSub;
+	public static synthetic fun pubSub$default (Lcom/davils/kredis/core/Client;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kredis/pubsub/PubSub;
+}
+
+public final class com/davils/kredis/pubsub/Publishing {
+	public static final field INSTANCE Lcom/davils/kredis/pubsub/Publishing;
+	public final fun channels (Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun channels$default (Lcom/davils/kredis/pubsub/Publishing;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun patterns ()Lcom/davils/kredis/core/command/Command;
+	public final fun publish-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun publishShard-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun shardChannels (Ljava/lang/String;)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun shardChannels$default (Lcom/davils/kredis/pubsub/Publishing;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun shardSubscribers (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+	public final fun subscribers (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
+}
+
+public final class com/davils/kredis/pubsub/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kredis/pubsub/ViolationCodes;
+	public final fun getINVALID_BACKOFF-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_BUFFER_CAPACITY-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_CHANNEL-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_SUBSCRIPTION-J_S2PC0 ()Ljava/lang/String;
+}
+

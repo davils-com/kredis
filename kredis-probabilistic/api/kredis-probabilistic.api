@@ -1,0 +1,307 @@
+public final class com/davils/kredis/probabilistic/FilterChunk {
+	public fun <init> (JLkotlinx/io/bytestring/ByteString;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Lkotlinx/io/bytestring/ByteString;
+	public final fun getIterator ()J
+	public fun hashCode ()I
+	public final fun isLast ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/probabilistic/Limits {
+	public static final field INSTANCE Lcom/davils/kredis/probabilistic/Limits;
+	public static final field MAX_BUCKET_SIZE J
+	public static final field MAX_CUCKOO_EXPANSION J
+	public static final field MAX_ITEMS I
+	public static final field MAX_ITERATIONS J
+}
+
+public final class com/davils/kredis/probabilistic/ViolationCodes {
+	public static final field INSTANCE Lcom/davils/kredis/probabilistic/ViolationCodes;
+	public final fun getINVALID_ITEMS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_NUMBER-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_RATE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_SIZE-J_S2PC0 ()Ljava/lang/String;
+	public final fun getMISMATCH-J_S2PC0 ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/probabilistic/bloom/Bloom {
+	public static final field INSTANCE Lcom/davils/kredis/probabilistic/bloom/Bloom;
+	public final fun add-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun addMany-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun cardinality-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun contains-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun containsMany-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun dump-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun dump-cxr4Y3g$default (Lcom/davils/kredis/probabilistic/bloom/Bloom;Lkotlinx/io/bytestring/ByteString;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun info-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun insert-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun insert-wu6h5rU$default (Lcom/davils/kredis/probabilistic/bloom/Bloom;Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun load-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/probabilistic/FilterChunk;)Lcom/davils/kredis/core/command/Command;
+	public final fun reserve-_YBU0w0 (Lkotlinx/io/bytestring/ByteString;DJLkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun reserve-_YBU0w0$default (Lcom/davils/kredis/probabilistic/bloom/Bloom;Lkotlinx/io/bytestring/ByteString;DJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+}
+
+public final class com/davils/kredis/probabilistic/bloom/BloomInfo {
+	public fun <init> (JJJJLjava/lang/Long;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCapacity ()J
+	public final fun getExpansion ()Ljava/lang/Long;
+	public final fun getFilters ()J
+	public final fun getItems ()J
+	public final fun getSize ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/probabilistic/bloom/BloomInsertOptions : com/davils/kore/core/validation/Validatable {
+	public final fun getCapacity ()Ljava/lang/Long;
+	public final fun getErrorRate ()Ljava/lang/Double;
+	public final fun getExpansion ()Ljava/lang/Long;
+	public final fun getItems ()Ljava/util/List;
+	public final fun isCreating ()Z
+	public final fun isNonScaling ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/probabilistic/bloom/BloomInsertOptionsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/probabilistic/bloom/BloomInsertOptions;
+	public final fun getCapacity ()Ljava/lang/Long;
+	public final fun getErrorRate ()Ljava/lang/Double;
+	public final fun getExpansion ()Ljava/lang/Long;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun isCreating ()Z
+	public final fun isNonScaling ()Z
+	public final fun setCapacity (Ljava/lang/Long;)V
+	public final fun setCreating (Z)V
+	public final fun setErrorRate (Ljava/lang/Double;)V
+	public final fun setExpansion (Ljava/lang/Long;)V
+	public final fun setNonScaling (Z)V
+}
+
+public final class com/davils/kredis/probabilistic/bloom/BloomReserveOptions : com/davils/kore/core/validation/Validatable {
+	public final fun getCapacity ()J
+	public final fun getErrorRate ()D
+	public final fun getExpansion ()Ljava/lang/Long;
+	public final fun isNonScaling ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/probabilistic/bloom/BloomReserveOptionsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/probabilistic/bloom/BloomReserveOptions;
+	public final fun getExpansion ()Ljava/lang/Long;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun isNonScaling ()Z
+	public final fun setExpansion (Ljava/lang/Long;)V
+	public final fun setNonScaling (Z)V
+}
+
+public final class com/davils/kredis/probabilistic/countmin/CountMin {
+	public static final field INSTANCE Lcom/davils/kredis/probabilistic/countmin/CountMin;
+	public final fun createByDimensions-wu6h5rU (Lkotlinx/io/bytestring/ByteString;JJ)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun createByProbability-wu6h5rU (Lkotlinx/io/bytestring/ByteString;DD)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun increment-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/Map;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun info-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun merge-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun merge-wu6h5rU$default (Lcom/davils/kredis/probabilistic/countmin/CountMin;Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun query-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+}
+
+public final class com/davils/kredis/probabilistic/countmin/CountMinInfo {
+	public fun <init> (JJJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()J
+	public final fun getDepth ()J
+	public final fun getWidth ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/probabilistic/cuckoo/Cuckoo {
+	public static final field INSTANCE Lcom/davils/kredis/probabilistic/cuckoo/Cuckoo;
+	public final fun add-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun addIfAbsent-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun contains-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun containsMany-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun count-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun delete-bLbHyew (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun dump-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;J)Lcom/davils/kredis/core/command/Command;
+	public static synthetic fun dump-cxr4Y3g$default (Lcom/davils/kredis/probabilistic/cuckoo/Cuckoo;Lkotlinx/io/bytestring/ByteString;JILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
+	public final fun info-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun insert-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun insert-wu6h5rU$default (Lcom/davils/kredis/probabilistic/cuckoo/Cuckoo;Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun insertIfAbsent-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun insertIfAbsent-wu6h5rU$default (Lcom/davils/kredis/probabilistic/cuckoo/Cuckoo;Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun load-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/probabilistic/FilterChunk;)Lcom/davils/kredis/core/command/Command;
+	public final fun reserve-wu6h5rU (Lkotlinx/io/bytestring/ByteString;JLkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun reserve-wu6h5rU$default (Lcom/davils/kredis/probabilistic/cuckoo/Cuckoo;Lkotlinx/io/bytestring/ByteString;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+}
+
+public final class com/davils/kredis/probabilistic/cuckoo/CuckooInfo {
+	public fun <init> (JJJJJJJJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBucketSize ()J
+	public final fun getBuckets ()J
+	public final fun getDeleted ()J
+	public final fun getExpansion ()J
+	public final fun getFilters ()J
+	public final fun getItems ()J
+	public final fun getMaxIterations ()J
+	public final fun getSize ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/probabilistic/cuckoo/CuckooInsertOptions : com/davils/kore/core/validation/Validatable {
+	public final fun getCapacity ()Ljava/lang/Long;
+	public final fun getItems ()Ljava/util/List;
+	public final fun isCreating ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/probabilistic/cuckoo/CuckooInsertOptionsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/probabilistic/cuckoo/CuckooInsertOptions;
+	public final fun getCapacity ()Ljava/lang/Long;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun isCreating ()Z
+	public final fun setCapacity (Ljava/lang/Long;)V
+	public final fun setCreating (Z)V
+}
+
+public final class com/davils/kredis/probabilistic/cuckoo/CuckooInsertion : java/lang/Enum {
+	public static final field Added Lcom/davils/kredis/probabilistic/cuckoo/CuckooInsertion;
+	public static final field Companion Lcom/davils/kredis/probabilistic/cuckoo/CuckooInsertion$Companion;
+	public static final field Full Lcom/davils/kredis/probabilistic/cuckoo/CuckooInsertion;
+	public static final field Present Lcom/davils/kredis/probabilistic/cuckoo/CuckooInsertion;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/probabilistic/cuckoo/CuckooInsertion;
+	public static fun values ()[Lcom/davils/kredis/probabilistic/cuckoo/CuckooInsertion;
+}
+
+public final class com/davils/kredis/probabilistic/cuckoo/CuckooReserveOptions : com/davils/kore/core/validation/Validatable {
+	public final fun getBucketSize ()Ljava/lang/Long;
+	public final fun getCapacity ()J
+	public final fun getExpansion ()Ljava/lang/Long;
+	public final fun getMaxIterations ()Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/probabilistic/cuckoo/CuckooReserveOptionsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/probabilistic/cuckoo/CuckooReserveOptions;
+	public final fun getBucketSize ()Ljava/lang/Long;
+	public final fun getExpansion ()Ljava/lang/Long;
+	public final fun getMaxIterations ()Ljava/lang/Long;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun setBucketSize (Ljava/lang/Long;)V
+	public final fun setExpansion (Ljava/lang/Long;)V
+	public final fun setMaxIterations (Ljava/lang/Long;)V
+}
+
+public final class com/davils/kredis/probabilistic/digest/Digest {
+	public static final field INSTANCE Lcom/davils/kredis/probabilistic/digest/Digest;
+	public final fun add-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun create-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/lang/Long;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun create-cxr4Y3g$default (Lcom/davils/kredis/probabilistic/digest/Digest;Lkotlinx/io/bytestring/ByteString;Ljava/lang/Long;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun cumulative-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun info-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun max-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun merge-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun merge-wu6h5rU$default (Lcom/davils/kredis/probabilistic/digest/Digest;Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun min-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun quantiles-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun ranks-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Z)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun ranks-wu6h5rU$default (Lcom/davils/kredis/probabilistic/digest/Digest;Lkotlinx/io/bytestring/ByteString;Ljava/util/List;ZILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun reset-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun trimmedMean-wu6h5rU (Lkotlinx/io/bytestring/ByteString;DD)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun valuesAt-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;Z)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun valuesAt-wu6h5rU$default (Lcom/davils/kredis/probabilistic/digest/Digest;Lkotlinx/io/bytestring/ByteString;Ljava/util/List;ZILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+}
+
+public final class com/davils/kredis/probabilistic/digest/DigestInfo {
+	public fun <init> (JJJJDDJJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCapacity ()J
+	public final fun getCompression ()J
+	public final fun getCompressions ()J
+	public final fun getMergedNodes ()J
+	public final fun getMergedWeight ()D
+	public final fun getObservations ()J
+	public final fun getUnmergedNodes ()J
+	public final fun getUnmergedWeight ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/probabilistic/digest/DigestMergeOptions : com/davils/kore/core/validation/Validatable {
+	public final fun getCompression ()Ljava/lang/Long;
+	public final fun getSources ()Ljava/util/List;
+	public final fun isOverriding ()Z
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/probabilistic/digest/DigestMergeOptionsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/probabilistic/digest/DigestMergeOptions;
+	public final fun getCompression ()Ljava/lang/Long;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun isOverriding ()Z
+	public final fun setCompression (Ljava/lang/Long;)V
+	public final fun setOverriding (Z)V
+}
+
+public final class com/davils/kredis/probabilistic/topk/TopK {
+	public static final field INSTANCE Lcom/davils/kredis/probabilistic/topk/TopK;
+	public final fun add-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun contains-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun increment-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/Map;)Lcom/davils/kore/core/outcome/Outcome;
+	public final fun info-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun items-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
+	public final fun reserve-wu6h5rU (Lkotlinx/io/bytestring/ByteString;JLkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static synthetic fun reserve-wu6h5rU$default (Lcom/davils/kredis/probabilistic/topk/TopK;Lkotlinx/io/bytestring/ByteString;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kore/core/outcome/Outcome;
+}
+
+public final class com/davils/kredis/probabilistic/topk/TopKInfo {
+	public fun <init> (JJJD)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDecay ()D
+	public final fun getDepth ()J
+	public final fun getK ()J
+	public final fun getWidth ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/probabilistic/topk/TopKItem {
+	public synthetic fun <init> (Lkotlinx/io/bytestring/ByteString;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()J
+	public final fun getItem-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/probabilistic/topk/TopKReserveOptions : com/davils/kore/core/validation/Validatable {
+	public final fun getDecay ()Ljava/lang/Double;
+	public final fun getDepth ()Ljava/lang/Long;
+	public final fun getK ()J
+	public final fun getWidth ()Ljava/lang/Long;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
+}
+
+public final class com/davils/kredis/probabilistic/topk/TopKReserveOptionsBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/probabilistic/topk/TopKReserveOptions;
+	protected fun getSubject ()Ljava/lang/String;
+	public final fun shape (JJD)V
+}
+

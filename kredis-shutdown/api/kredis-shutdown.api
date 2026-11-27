@@ -1,0 +1,25 @@
+public final class com/davils/kredis/shutdown/ClientShutdownsKt {
+	public static final fun redis-exY8QGI (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/core/Client;JLjava/lang/String;)V
+	public static synthetic fun redis-exY8QGI$default (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/core/Client;JLjava/lang/String;ILjava/lang/Object;)V
+}
+
+public final class com/davils/kredis/shutdown/ClusterShutdownsKt {
+	public static final fun redis-exY8QGI (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/cluster/Cluster;JLjava/lang/String;)V
+	public static synthetic fun redis-exY8QGI$default (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/cluster/Cluster;JLjava/lang/String;ILjava/lang/Object;)V
+}
+
+public final class com/davils/kredis/shutdown/ConsumerShutdownsKt {
+	public static final fun consumer-exY8QGI (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lkotlinx/coroutines/Job;JLjava/lang/String;)V
+	public static synthetic fun consumer-exY8QGI$default (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lkotlinx/coroutines/Job;JLjava/lang/String;ILjava/lang/Object;)V
+}
+
+public final class com/davils/kredis/shutdown/PubSubShutdownsKt {
+	public static final fun redis (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/pubsub/PubSub;Ljava/lang/String;)V
+	public static synthetic fun redis$default (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/pubsub/PubSub;Ljava/lang/String;ILjava/lang/Object;)V
+}
+
+public final class com/davils/kredis/shutdown/SentinelShutdownsKt {
+	public static final fun redis-exY8QGI (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/sentinel/Sentinel;JLjava/lang/String;)V
+	public static synthetic fun redis-exY8QGI$default (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/sentinel/Sentinel;JLjava/lang/String;ILjava/lang/Object;)V
+}
+

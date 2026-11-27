@@ -1,0 +1,10 @@
+public final class com/davils/kredis/kheck/EventLoggingKt {
+	public static final fun logEvents (Lcom/davils/konfetti/core/EventBus;Lcom/davils/kheck/api/Logger;Lkotlinx/coroutines/CoroutineScope;)Lkotlinx/coroutines/Job;
+}
+
+public final class com/davils/kredis/kheck/EventLogs {
+	public static final field INSTANCE Lcom/davils/kredis/kheck/EventLogs;
+	public final fun log (Lcom/davils/kredis/core/telemetry/ClientEvent;Lcom/davils/kheck/api/Logger;)V
+	public final fun log (Lcom/davils/kredis/pubsub/PubSubEvent;Lcom/davils/kheck/api/Logger;)V
+}
+
