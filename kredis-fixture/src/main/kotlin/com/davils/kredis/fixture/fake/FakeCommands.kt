@@ -27,17 +27,23 @@ import com.davils.kredis.core.reply.Reply
 import kotlinx.io.bytestring.decodeToString
 import java.util.concurrent.ConcurrentLinkedQueue
 
-public class FakeCommands(private val responder: (RecordedCommand) -> Reply = { OK }) : BlockingCommands {
+public class FakeCommands(
+    private val responder: (RecordedCommand) -> Reply,
+    private val failure: (RecordedCommand) -> ClientFailure?,
+) : BlockingCommands {
     private val recorded = ConcurrentLinkedQueue<RecordedCommand>()
 
     public val commands: List<RecordedCommand> get() = recorded.toList()
 
     public val last: RecordedCommand? get() = recorded.lastOrNull()
 
+    public constructor(responder: (RecordedCommand) -> Reply = { OK }) : this(responder = responder, failure = { null })
+
     override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> {
         val entry = recordedOf(command)
         recorded += entry
-        return decoded(command, responder(entry))
+        val failed = failure(entry) ?: return decoded(command, responder(entry))
+        return Outcome.Failure(failed)
     }
 
     override suspend fun <R> block(command: BlockingCommand<R>): Outcome<R, ClientFailure> = execute(command.command)
