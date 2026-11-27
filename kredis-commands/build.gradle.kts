@@ -29,7 +29,7 @@ dependencies {
     api(project(":kredis-core"))
 }
 
-val testConfigurations: Set<String> = setOf("unitTestImplementation")
+val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
 
 configurations.matching { configuration -> configuration.name in testConfigurations }.configureEach {
     dependencies.add(project.dependencies.project(mapOf("path" to ":kredis-fixture")))
