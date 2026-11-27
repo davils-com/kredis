@@ -14,22 +14,33 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.core.execution
 
 import com.davils.kore.core.annotation.DavilsDsl
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Safety
 
 /**
- * Collects the commands of a pipeline or a transaction, which are written together and answered in order.
+ * Collects the commands of a pipeline or a transaction, which are written together and answered in order. A pipeline
+ * is filled by one coroutine, inside the block it is handed to; it is not safe for concurrent use. The public
+ * constructor is for the modules of Kredis that run pipelines of their own, such as the cluster.
  *
  * @since 1.0.0
  */
 @DavilsDsl
-public class Pipeline internal constructor() {
+public class Pipeline @DavilsInternal constructor() {
     private val collected = mutableListOf<Queued<*>>()
 
-    internal val queued: List<Queued<*>> get() = collected.toList()
+    /**
+     * The queued commands, in the order they were queued, for the modules of Kredis that run pipelines of their own.
+     *
+     * @since 1.0.0
+     */
+    @DavilsInternal
+    public val queued: List<Queued<*>> get() = collected.toList()
 
     internal val safety: Safety
         get() = collected.fold(Safety.ReadOnly) { lowest, entry -> minOf(a = lowest, b = entry.command.safety) }
