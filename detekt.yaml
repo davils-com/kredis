@@ -173,6 +173,8 @@ style:
       - '**/commands/stream/StreamGroup.kt'
       - '**/commands/stream/StreamTrim.kt'
       - '**/scripting/FunctionLibrary.kt'
+      - '**/pubsub/Message.kt'
+      - '**/pubsub/PubSubEvent.kt'
   # The compiler rejects an explicit Unit return type as redundant under warnings as errors.
   OptionalUnit:
     active: false
