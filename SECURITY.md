@@ -83,6 +83,12 @@ The following are **not** vulnerabilities in Kredis:
 - **The password leaves the process as bytes of the handshake.** Kredis reveals the `SecretText` only while it writes
   the `HELLO` or `AUTH` command and keeps no copy, but the buffers of the socket hold it until they are reused.
 
+- **Raw expressions of the search are trusted text.** `Query.Raw`, the `APPLY` and `FILTER` expressions of an
+  aggregation and the `FILTER` of an index travel as one argument each, so they cannot change the structure of the
+  command, but their meaning is the application's. Input belongs into `PARAMS`, never into such an expression.
+- **The time series of Redis scan their arguments for keywords.** Kredis refuses labels that read as a keyword, but a
+  key is opaque bytes: a key named like an option, such as `RETENTION`, can be misread by the server in `TS.CREATE`.
+
 ## Verifying a Release
 
 Releases are published to `https://repo.davils.com/releases` and signed with the release key of Davils, fingerprint
