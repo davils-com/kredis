@@ -40,6 +40,7 @@ import com.davils.kredis.core.execution.Pipeline
 import com.davils.kredis.core.execution.Transaction
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
+import com.davils.kredis.core.failure.UnavailableReason
 import com.davils.kredis.core.failure.UnsupportedReason
 import com.davils.kredis.core.replica.ReadFrom
 import com.davils.kredis.sentinel.internal.DataPeer
@@ -65,8 +66,10 @@ import kotlin.time.Duration
  *
  * The primary is looked up again right away, on [SentinelConfiguration.refreshInterval], when a sentinel announces
  * `+switch-master`, when a connection broke and when the primary answers `READONLY`; a command that the old primary
- * refused with `READONLY` was not run and is sent once more to the new one. The previous client is closed once its
- * calls drained. A client of Sentinel is safe to use from many coroutines at once; it runs every coroutine in a child
+ * refused with `READONLY` was not run and is sent once more to the new one. While no sentinel names a primary that
+ * confirms its role, a call fails with `ClientFailure.Unavailable` of [UnavailableReason.NoPrimary], unless a sentinel
+ * could not be reached at all, which fails with its own failure. The previous client is closed once its calls
+ * drained. A client of Sentinel is safe to use from many coroutines at once; it runs every coroutine in a child
  * of the scope it was built with, and closing it or cancelling that scope ends them.
  *
  * @property configuration the configuration.

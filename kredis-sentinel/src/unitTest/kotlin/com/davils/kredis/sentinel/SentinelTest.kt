@@ -31,6 +31,7 @@ import com.davils.kredis.core.command.BlockingCommand
 import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
+import com.davils.kredis.core.failure.UnavailableReason
 import com.davils.kredis.core.failure.UnsupportedReason
 import com.davils.kredis.core.replica.ReadFrom
 import com.davils.kredis.sentinel.fixture.DOWN
@@ -51,7 +52,6 @@ import com.davils.kredis.sentinel.fixture.sentinelOf
 import com.davils.kredis.sentinel.fixture.served
 import com.davils.kredis.sentinel.fixture.valueOf
 import com.davils.kredis.sentinel.fixture.write
-import com.davils.kredis.sentinel.internal.Discovery
 import com.davils.kredis.sentinel.internal.Meters
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
@@ -68,6 +68,9 @@ private const val PEERS: Int = 20
 private const val LOOKUP: Int = 2
 private const val TWICE: Double = 2.0
 private const val CALLS: Double = 5.0
+
+private val NO_PRIMARY: Outcome<Nothing, ClientFailure> =
+    Outcome.Failure(ClientFailure.Unavailable(UnavailableReason.NoPrimary))
 private const val EVENTS: Int = 3
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -103,10 +106,10 @@ class SentinelTest : FunSpec({
             val connector = connectorOf(world)
             val sentinel = sentinelOf(connector)
 
-            sentinel.refresh() shouldBe Outcome.Failure(Discovery.UNRESOLVED)
+            sentinel.refresh() shouldBe NO_PRIMARY
             connector.data.all(FakeDataPeer::isClosed) shouldBe true
             sentinel.check() shouldBe Health.down(ReasonCode.CheckFailed)
-            sentinel.execute(write(KEY)) shouldBe Outcome.Failure(Discovery.UNRESOLVED)
+            sentinel.execute(write(KEY)) shouldBe NO_PRIMARY
         }
 
         test("fails with the last failure when no sentinel answers") {

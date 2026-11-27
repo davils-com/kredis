@@ -27,7 +27,7 @@ import com.davils.kore.core.outcome.onFailure
 import com.davils.kore.core.outcome.onSuccess
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
-import com.davils.kredis.core.failure.Phase
+import com.davils.kredis.core.failure.UnavailableReason
 import com.davils.kredis.core.replica.ReadFrom
 import com.davils.kredis.sentinel.SentinelBuilder
 import com.davils.kredis.sentinel.SentinelConfiguration
@@ -190,6 +190,6 @@ internal class Discovery(
     }
 
     companion object {
-        val UNRESOLVED: ClientFailure = ClientFailure.Connection(Phase.Connect)
+        val UNRESOLVED: ClientFailure = ClientFailure.Unavailable(UnavailableReason.NoPrimary)
     }
 }
