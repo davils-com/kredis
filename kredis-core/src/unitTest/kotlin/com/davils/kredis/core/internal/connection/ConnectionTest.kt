@@ -1,0 +1,188 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kredis.core.internal.connection
+
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kredis.core.Protocol
+import com.davils.kredis.core.ServerInfo
+import com.davils.kredis.core.connection.HeartbeatBuilder
+import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.core.failure.Phase
+import com.davils.kredis.core.fixture.ScriptedChannel
+import com.davils.kredis.core.fixture.ScriptedServer
+import com.davils.kredis.core.fixture.bulk
+import com.davils.kredis.core.fixture.failsWith
+import com.davils.kredis.core.fixture.push
+import com.davils.kredis.core.internal.protocol.Frame
+import com.davils.kredis.core.internal.telemetry.Diagnostics
+import com.davils.kredis.core.reply.Reply
+import com.davils.kredis.core.reply.ReplyLimitsBuilder
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.core.test.TestScope
+import io.kotest.engine.coroutines.backgroundScope
+import io.kotest.engine.coroutines.testScheduler
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.yield
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun TestScope.connectionOf(
+    channel: ScriptedChannel,
+    recorder: Recorder = Recorder(),
+    pushCapacity: Int = 4,
+): Connection {
+    val connection = Connection(
+        id = 1L,
+        node = "node:1",
+        channel = channel,
+        limits = ReplyLimitsBuilder().build(),
+        timeSource = testScheduler.timeSource,
+        listener = recorder,
+        diagnostics = Diagnostics(isEnabled = true),
+        pushCapacity = pushCapacity,
+    )
+    connection.start(backgroundScope)
+    return connection
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ConnectionTest : FunSpec({
+    context("a connection").config(coroutineTestScope = true) {
+        test("answers many callers in the order they wrote") {
+            val channel = ScriptedChannel(ScriptedServer { command -> listOf(bulk(command[1])) })
+            val connection = connectionOf(channel)
+            val first = async { connection.single(Frame.of("ECHO", "a")) }
+            val second = async { connection.single(Frame.of("ECHO", "b")) }
+            first.await() shouldBe Outcome.Success(bulk("a"))
+            second.await() shouldBe Outcome.Success(bulk("b"))
+            connection.outstanding shouldBe 0
+        }
+
+        test("hands push messages to their own channel") {
+            val channel = ScriptedChannel(ScriptedServer { listOf(push(bulk("message")), bulk("reply")) })
+            val connection = connectionOf(channel)
+            connection.single(Frame.of("PING")) shouldBe Outcome.Success(bulk("reply"))
+            connection.pushes.receive() shouldBe push(bulk("message"))
+        }
+
+        test("drops the oldest push nobody reads and counts it") {
+            val recorder = Recorder()
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = connectionOf(channel, recorder, pushCapacity = 1)
+            channel.send(push(bulk("1")))
+            channel.send(push(bulk("2")))
+            yield()
+            connection.pushes.receive() shouldBe push(bulk("2"))
+            recorder.events shouldContain "dropped"
+        }
+
+        test("keeps order when a caller left before its reply") {
+            val recorder = Recorder()
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = connectionOf(channel, recorder)
+            val gone = async { connection.single(Frame.of("GET", "a")) }
+            yield()
+            gone.cancel()
+            val kept = async { connection.single(Frame.of("GET", "b")) }
+            yield()
+            channel.send(bulk("for-a"))
+            channel.send(bulk("for-b"))
+            kept.await() shouldBe Outcome.Success(bulk("for-b"))
+            recorder.events shouldContain "orphaned"
+        }
+
+        test("breaks on a reply nobody asked for and fails every waiting caller") {
+            val recorder = Recorder()
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = connectionOf(channel, recorder)
+            channel.send(bulk("unexpected"))
+            yield()
+            connection.isOpen shouldBe false
+            connection.failure.shouldBeInstanceOf<ClientFailure.Protocol>()
+            connection.single(Frame.of("PING")).shouldBeInstanceOf<Outcome.Failure<ClientFailure>>()
+            channel.isClosed shouldBe true
+        }
+
+        test("breaks on a malformed reply and when the server hangs up") {
+            val malformed = ScriptedChannel(ScriptedServer { emptyList() })
+            val first = connectionOf(malformed)
+            val waiting = async { first.single(Frame.of("PING")) }
+            yield()
+            malformed.sendRaw("?\r\n")
+            waiting.await().failsWith<ClientFailure.Protocol>()
+            val hung = ScriptedChannel(ScriptedServer { emptyList() })
+            val second = connectionOf(hung)
+            val pending = async { second.single(Frame.of("PING")) }
+            yield()
+            hung.hangUp()
+            pending.await().shouldBeInstanceOf<Outcome.Failure<ClientFailure>>().failure shouldBe
+                ClientFailure.Connection(Phase.Reply, "the scripted server hung up")
+        }
+
+        test("fails a write the transport refused") {
+            val server = ScriptedServer()
+            server.isWriteFailing = true
+            val connection = connectionOf(ScriptedChannel(server))
+            connection
+                .single(Frame.of("PING"))
+                .failsWith<ClientFailure.Connection>()
+                .phase shouldBe Phase.Write
+            connection.post(listOf(Frame.of("PING"))).shouldBeInstanceOf<Outcome.Failure<ClientFailure>>()
+        }
+
+        test("posts commands whose answers come as pushes") {
+            val server = ScriptedServer { emptyList() }
+            val connection = connectionOf(ScriptedChannel(server))
+            connection.post(listOf(Frame.of("SUBSCRIBE", "c"))) shouldBe Outcome.Success(Unit)
+            yield()
+            server.names shouldBe listOf("SUBSCRIBE")
+            connection.close()
+            connection.post(listOf(Frame.of("PING"))) shouldBe Outcome.Failure(ClientFailure.Closed)
+        }
+
+        test("pings a quiet connection and closes it when the ping is not answered") {
+            val server = ScriptedServer { emptyList() }
+            val connection = connectionOf(ScriptedChannel(server))
+            val heartbeat = HeartbeatBuilder().build()
+            connection.beat(heartbeat)
+            server.names shouldBe emptyList()
+            testScheduler.advanceTimeBy(HeartbeatBuilder.DEFAULT_INTERVAL + 1.seconds)
+            connection.beat(heartbeat)
+            server.names shouldBe listOf("PING")
+            connection.isOpen shouldBe false
+            connection.failure.shouldBeInstanceOf<ClientFailure.Timeout>()
+        }
+
+        test("keeps what the handshake negotiated") {
+            val connection = connectionOf(ScriptedChannel(ScriptedServer()))
+            val info = ServerInfo(
+                version = "8",
+                mode = "standalone",
+                role = "master",
+                protocol = Protocol.Resp3,
+            )
+            connection.negotiate(info)
+            connection.info shouldBe info
+            connection.protocol shouldBe Protocol.Resp3
+            connection.single(Frame.of("PING")) shouldBe Outcome.Success(Reply.Status("PONG"))
+        }
+    }
+})
