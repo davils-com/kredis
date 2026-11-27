@@ -21,6 +21,9 @@ import com.davils.konfetti.testing.testEventBus
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kore.core.validation.violation.ViolationCode
+import com.davils.kredis.core.endpoint.AddressMap
+import com.davils.kredis.core.endpoint.AddressMapBuilder
+import com.davils.kredis.core.endpoint.AddressTable
 import com.davils.kredis.core.replica.ReadFrom
 import com.davils.kredis.sentinel.fixture.HOST
 import com.davils.kredis.sentinel.fixture.P
@@ -34,6 +37,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import com.davils.kredis.core.ViolationCodes as CoreViolationCodes
 
 private const val DEFAULT_SENTINEL_PORT: Int = 26_379
 private const val BAD_HOST: String = "bad host!"
@@ -99,7 +103,7 @@ class SentinelBuilderTest : FunSpec({
                 refreshInterval = Duration.ZERO
                 addressMap { from(BAD_HOST).to(HOST) }
             } shouldBe listOf(
-                ViolationCodes.INVALID_ADDRESS_MAP,
+                CoreViolationCodes.INVALID_ADDRESS_MAP,
                 ViolationCodes.INVALID_NAME,
                 ViolationCodes.INVALID_MASTER,
                 ViolationCodes.INVALID_SENTINEL,
@@ -170,7 +174,7 @@ class SentinelBuilderTest : FunSpec({
                     from(OTHER).to(HOST)
                     from(OTHER).to(HOST)
                 }
-            } shouldBe List(INVALID_ENTRIES) { ViolationCodes.INVALID_ADDRESS_MAP }
+            } shouldBe List(INVALID_ENTRIES) { CoreViolationCodes.INVALID_ADDRESS_MAP }
         }
 
         test("shows how many entries it has") {

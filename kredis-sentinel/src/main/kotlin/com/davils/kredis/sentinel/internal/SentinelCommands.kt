@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.sentinel.internal
 
 import com.davils.konnect.core.port.Port
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kredis.core.Limits
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Safety
@@ -26,6 +29,7 @@ import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.reply.DecodeResult
 import com.davils.kredis.core.reply.Decoder
 import com.davils.kredis.core.reply.Decoders
+import com.davils.kredis.core.reply.Fields
 import com.davils.kredis.core.reply.Reply
 
 internal object SentinelCommands {
@@ -70,7 +74,7 @@ internal object SentinelCommands {
 
     private fun addressOf(reply: Reply): DecodeResult<ServerAddress?> {
         if (reply == Reply.Nil) return Decoders.decoded(null)
-        val parts = Fields.itemsOf(reply)?.takeIf { pair -> pair.size == 2 }
+        val parts = Decoders.itemsOf(reply)?.takeIf { pair -> pair.size == 2 }
         val address = parts?.let { (host, port) -> addressOf(host, port) }
         return address?.let { found -> Decoders.decoded(found) } ?: DecodeResult.Rejected(NO_ADDRESS)
     }
@@ -80,7 +84,7 @@ internal object SentinelCommands {
         limit: Int,
         isKept: (Map<String, Reply>) -> Boolean,
     ): DecodeResult<List<ServerAddress>> {
-        val listed = Fields.itemsOf(reply)?.takeIf { items -> items.size <= MAX_LISTED }
+        val listed = Decoders.itemsOf(reply)?.takeIf { items -> items.size <= MAX_LISTED }
         val fields = listed?.run { mapNotNull(Fields::of).filter(isKept) }
         val addresses = fields?.mapNotNull { found -> addressOf(host = found[IP], port = found[PORT]) }
         return addresses?.let { found -> Decoders.decoded(found.take(limit)) } ?: DecodeResult.Rejected(NO_LIST)
@@ -104,7 +108,7 @@ internal object SentinelCommands {
     }
 
     private fun roleOf(reply: Reply): DecodeResult<String> {
-        val first = Fields.itemsOf(reply)?.firstOrNull()
+        val first = Decoders.itemsOf(reply)?.firstOrNull()
         val role = first?.let(Fields::textOf)
         return role?.let { found -> Decoders.decoded(found) } ?: DecodeResult.Rejected(NO_ROLE)
     }

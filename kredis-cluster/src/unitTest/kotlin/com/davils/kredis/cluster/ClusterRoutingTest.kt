@@ -47,6 +47,7 @@ import com.davils.kredis.cluster.fixture.ping
 import com.davils.kredis.cluster.fixture.served
 import com.davils.kredis.cluster.fixture.valueOf
 import com.davils.kredis.cluster.internal.Meters
+import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.UnsupportedReason

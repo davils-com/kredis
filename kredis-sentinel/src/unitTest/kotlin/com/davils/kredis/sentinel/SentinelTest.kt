@@ -27,6 +27,7 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.UnsupportedReason
@@ -166,6 +167,7 @@ class SentinelTest : FunSpec({
 
             sentinel.check() shouldBe Health.Up
             sentinel.toString() shouldBe "Sentinel(sentinel, primary=unknown, 1 sentinels, open)"
+            sentinel.drain(1.seconds) shouldBe true
         }
 
         test("maps the addresses the sentinels announce") {
@@ -320,6 +322,7 @@ class SentinelTest : FunSpec({
             val sentinel = sentinelOf(connector)
 
             sentinel.client().getOrNull() shouldBe connector.data.single().client
+            sentinel.drain(1.seconds) shouldBe true
             connector.data.single().health = Health.degraded(ReasonCode.StateMatched)
             sentinel.check() shouldBe Health.degraded(ReasonCode.StateMatched)
         }

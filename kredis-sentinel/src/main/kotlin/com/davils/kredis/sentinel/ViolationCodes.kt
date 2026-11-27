@@ -60,11 +60,4 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_DURATION: ViolationCode = ViolationCode("kredis.sentinel.invalid-duration")
-
-    /**
-     * An entry of the address map names an invalid host, the port 0 or an address that is mapped twice.
-     *
-     * @since 1.0.0
-     */
-    public val INVALID_ADDRESS_MAP: ViolationCode = ViolationCode("kredis.sentinel.invalid-address-map")
 }

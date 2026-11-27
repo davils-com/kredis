@@ -14,14 +14,19 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.sentinel
 
 import com.davils.kollect.core.MeterRegistry
 import com.davils.konfetti.core.EventBus
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.annotation.DavilsDsl
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.dsl.ValidatingBuilder
 import com.davils.kredis.core.ClientBuilder
+import com.davils.kredis.core.endpoint.AddressMap
+import com.davils.kredis.core.endpoint.AddressMapBuilder
 import com.davils.kredis.core.replica.ReadFrom
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds

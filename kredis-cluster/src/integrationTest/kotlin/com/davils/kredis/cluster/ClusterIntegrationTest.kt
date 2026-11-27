@@ -195,6 +195,7 @@ class ClusterIntegrationTest : FunSpec({
                 Readiness.awaitUntil { cluster.execute(get(name)) == Outcome.Success(VALUE) }
 
                 registry.replicaReads() shouldBeGreaterThan 0.0
+                cluster.drain(5.seconds) shouldBe true
             }
         }
 

@@ -47,6 +47,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.matchers.shouldBe
+import kotlin.time.Duration.Companion.seconds
 
 class ClusterLifecycleTest : FunSpec({
     context("the clients of the nodes").config(coroutineTestScope = true) {
@@ -59,6 +60,7 @@ class ClusterLifecycleTest : FunSpec({
 
             low shouldBe connector.last(A).client
             high shouldBe connector.last(B).client
+            cluster.drain(1.seconds) shouldBe true
         }
 
         test("are not handed out for a slot that no node serves or that does not exist") {

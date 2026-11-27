@@ -27,6 +27,7 @@ import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kredis.core.ClientBuilder
+import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.endpoint.Host
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.replica.ReadFrom

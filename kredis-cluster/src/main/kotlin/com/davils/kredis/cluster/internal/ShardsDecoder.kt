@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.cluster.internal
 
 import com.davils.konnect.core.port.Port
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kredis.cluster.Slots
 import com.davils.kredis.cluster.topology.Node
 import com.davils.kredis.cluster.topology.Shard
@@ -29,6 +32,7 @@ import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.reply.DecodeResult
 import com.davils.kredis.core.reply.Decoder
 import com.davils.kredis.core.reply.Decoders
+import com.davils.kredis.core.reply.Fields
 import com.davils.kredis.core.reply.Reply
 
 internal object ShardsDecoder {
@@ -56,7 +60,7 @@ internal object ShardsDecoder {
     )
 
     private fun decoded(reply: Reply, isTls: Boolean): DecodeResult<Topology> {
-        val listed = Fields.itemsOf(reply).orEmpty()
+        val listed = Decoders.itemsOf(reply).orEmpty()
         val shards = listed.map { shard -> shardsOf(shard, isTls) }
         val parsed = shards.filterNotNull()
         val topology = Topology(parsed.flatten())
@@ -69,7 +73,7 @@ internal object ShardsDecoder {
     private fun shardsOf(reply: Reply, isTls: Boolean): List<Shard>? {
         val fields = Fields.of(reply).orEmpty()
         val slots = fields[SLOTS]?.let(::slotsOf)
-        val nodes = fields[NODES]?.let(Fields::itemsOf)?.let { listed -> nodesOf(listed, isTls) }
+        val nodes = fields[NODES]?.let(Decoders::itemsOf)?.let { listed -> nodesOf(listed, isTls) }
         if (slots == null || nodes == null) return null
         return shardOf(slots, nodes)
     }
@@ -87,7 +91,7 @@ internal object ShardsDecoder {
     }
 
     private fun slotsOf(reply: Reply): List<IntRange>? {
-        val listed = Fields.itemsOf(reply) ?: return null
+        val listed = Decoders.itemsOf(reply) ?: return null
         val bounds = listed.mapNotNull(Fields::integerOf).filter { bound -> bound in 0 until Slots.COUNT }
         val ranges = bounds.chunked(2) { pair -> pair.first().toInt()..pair.last().toInt() }
         val isComplete = bounds.size == listed.size && bounds.size % 2 == 0

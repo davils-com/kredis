@@ -59,11 +59,4 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_REDIRECTS: ViolationCode = ViolationCode("kredis.cluster.invalid-redirects")
-
-    /**
-     * An entry of the address map names an invalid host, the port 0 or an address that is mapped twice.
-     *
-     * @since 1.0.0
-     */
-    public val INVALID_ADDRESS_MAP: ViolationCode = ViolationCode("kredis.cluster.invalid-address-map")
 }

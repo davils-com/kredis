@@ -46,6 +46,7 @@ import com.davils.kredis.cluster.internal.Meters
 import com.davils.kredis.cluster.topology.Node
 import com.davils.kredis.cluster.topology.Shard
 import com.davils.kredis.cluster.topology.Topology
+import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode

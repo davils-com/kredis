@@ -25,6 +25,9 @@ import com.davils.kredis.cluster.fixture.A
 import com.davils.kredis.cluster.fixture.B
 import com.davils.kredis.cluster.fixture.HOST
 import com.davils.kredis.cluster.fixture.addressOf
+import com.davils.kredis.core.endpoint.AddressMap
+import com.davils.kredis.core.endpoint.AddressMapBuilder
+import com.davils.kredis.core.endpoint.AddressTable
 import com.davils.kredis.core.replica.ReadFrom
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -35,6 +38,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import com.davils.kredis.core.ViolationCodes as CoreViolationCodes
 
 private const val DEFAULT_PORT: Int = 6379
 private const val OTHER_PORT: Int = 6380
@@ -182,7 +186,7 @@ class ClusterBuilderTest : FunSpec({
                     from(THIRD).to(HOST)
                     from(THIRD).to(HOST)
                 }
-            } shouldBe List(INVALID_ENTRIES) { ViolationCodes.INVALID_ADDRESS_MAP }
+            } shouldBe List(INVALID_ENTRIES) { CoreViolationCodes.INVALID_ADDRESS_MAP }
         }
 
         test("cannot be changed once it was built") {
