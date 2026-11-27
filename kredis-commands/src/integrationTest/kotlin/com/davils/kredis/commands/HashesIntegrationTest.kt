@@ -105,6 +105,11 @@ class HashesIntegrationTest : FunSpec({
                     client.execute(earlier).value() shouldBe listOf(NOT_SET, SET)
                     client.execute(Hashes.persist(key, fields)).value() shouldBe listOf(SET, SET, NO_FIELD)
                     client.execute(Hashes.persist(key, listOf(NAME))).value() shouldBe listOf(NO_EXPIRY)
+                    val missing = unique(KEY)
+                    val absent = Hashes.expire(missing, listOf(NAME, AGE), Expiry.In(1.minutes))
+                    client.execute(absent).value() shouldBe listOf(NO_FIELD, NO_FIELD)
+                    client.execute(Hashes.timeToLive(missing, listOf(NAME))).value() shouldBe listOf(TimeToLive.Missing)
+                    client.execute(Hashes.persist(missing, listOf(NAME))).value() shouldBe listOf(NO_FIELD)
                 }
             }
         }

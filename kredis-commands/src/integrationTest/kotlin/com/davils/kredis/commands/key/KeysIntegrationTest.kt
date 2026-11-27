@@ -32,6 +32,8 @@ import com.davils.kredis.commands.sortedset.SortedSets
 import com.davils.kredis.commands.stream.Streams
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Value
+import com.davils.kredis.core.command.command
+import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.fixture.server.Docker
 import com.davils.kredis.fixture.server.RedisContainer
 import io.kotest.core.spec.style.FunSpec
@@ -48,6 +50,7 @@ import kotlin.time.Instant
 private const val KEY: String = "key"
 private const val MEMBER: String = "member"
 private const val ENCODING: String = "embstr"
+private const val BLOOM_ADD: String = "BF.ADD"
 
 private val PAYLOAD: Value = Value.of("payload")
 private val OTHER: Value = Value.of("other")
@@ -134,6 +137,13 @@ class KeysIntegrationTest : FunSpec({
                         client.execute(Keys.type(key)).value() shouldBe expected
                     }
                     client.execute(Keys.type(unique(KEY))).value() shouldBe KeyType.None
+                    val filter = unique(KEY)
+                    val bloom = command(BLOOM_ADD, Decoders.boolean) {
+                        key(filter)
+                        value(PAYLOAD)
+                    }
+                    client.execute(bloom).value() shouldBe true
+                    client.execute(Keys.type(filter)).value() shouldBe KeyType.Other
                 }
             }
 
@@ -166,6 +176,10 @@ class KeysIntegrationTest : FunSpec({
                     val elsewhere = Keys.copy(source, target, database = database)
                     client.execute(elsewhere).value() shouldBe true
                     client.execute(elsewhere).value() shouldBe false
+                    connected(protocol, database = database) { other ->
+                        other.execute(Strings.get(target)).value() shouldBe OTHER
+                        other.execute(Keys.delete(listOf(target))).value() shouldBe 1L
+                    }
                 }
             }
 

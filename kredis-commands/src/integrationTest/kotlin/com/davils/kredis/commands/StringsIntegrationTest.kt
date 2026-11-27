@@ -83,6 +83,14 @@ class StringsIntegrationTest : FunSpec({
             test("sets, keeps and removes the expiry of a value over $protocol") {
                 connected(protocol) { client ->
                     val key = unique(KEY)
+                    val at = Expiry.At(Clock.System.now() + 1.minutes)
+                    val absent = Strings.set(
+                        key = key,
+                        value = FIRST_VALUE,
+                        lifetime = at,
+                        condition = Condition.IfAbsent,
+                    )
+                    client.execute(absent).value() shouldBe true
                     client.execute(Strings.set(key, FIRST_VALUE, Expiry.In(1.minutes))).value() shouldBe true
                     val living = client.execute(Keys.timeToLive(key)).value()
                     living.shouldBeInstanceOf<TimeToLive.Expiring>().remaining.inWholeSeconds shouldBeInRange

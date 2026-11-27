@@ -41,11 +41,12 @@ internal fun unique(prefix: String): Key = Key.of("$prefix-${names.incrementAndF
 internal suspend fun connected(
     protocol: Protocol,
     server: RedisServer = Servers.plain,
+    database: Int = Servers.database(),
     block: suspend (Client) -> Unit,
 ) {
     coroutineScope {
         val owner = CoroutineScope(coroutineContext + Job())
-        val client = TestClients.plain(owner, server) { this.protocol = protocol }
+        val client = TestClients.plain(owner, server, database = database) { this.protocol = protocol }
         try {
             block(client)
         } finally {

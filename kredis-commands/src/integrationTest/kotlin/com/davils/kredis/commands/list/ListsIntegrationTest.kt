@@ -30,6 +30,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -124,7 +125,8 @@ class ListsIntegrationTest : FunSpec({
                 connected(protocol) { client ->
                     val key = unique(KEY)
                     coroutineScope {
-                        val waiting = async { client.blocked(Lists.blockingPop(listOf(key), ListEnd.Left, 5.seconds)) }
+                        val forever = Lists.blockingPop(listOf(key), ListEnd.Left, Duration.INFINITE)
+                        val waiting = async { client.blocked(forever) }
                         delay(SHORT)
                         client.execute(Lists.push(key, listOf(C), ListEnd.Left)).value()
                         waiting.await() shouldBe Popped(key, C)
