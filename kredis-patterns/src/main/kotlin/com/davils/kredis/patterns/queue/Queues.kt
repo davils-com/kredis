@@ -18,7 +18,6 @@ package com.davils.kredis.patterns.queue
 
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.codec.Codec
-import com.davils.kredis.patterns.internal.ClientCommands
 
 /**
  * Builds a queue on [client]. Its blocking reads borrow a connection of the pool of [client] for each read through
@@ -36,5 +35,5 @@ import com.davils.kredis.patterns.internal.ClientCommands
 public fun <V> queue(client: Client, codec: Codec<V>, configure: QueueBuilder.() -> Unit): Queue<V> {
     val builder = QueueBuilder()
     builder.configure()
-    return Queue(configuration = builder.build(), commands = ClientCommands(client), codec = codec)
+    return Queue(configuration = builder.build(), commands = client, codec = codec)
 }
