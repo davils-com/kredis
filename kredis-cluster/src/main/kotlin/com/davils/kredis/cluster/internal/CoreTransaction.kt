@@ -17,9 +17,9 @@
 package com.davils.kredis.cluster.internal
 
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kredis.cluster.execution.Batched
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
+import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.execution.Transaction
 import com.davils.kredis.core.execution.TransactionResult
 import com.davils.kredis.core.failure.ClientFailure
@@ -29,7 +29,7 @@ internal class CoreTransaction(private val transaction: Transaction) : Transacti
 
     override suspend fun watch(keys: Collection<Key>): Outcome<Unit, ClientFailure> = transaction.watch(keys)
 
-    override suspend fun commit(entries: List<Batched<*>>): TransactionResult<Unit> {
+    override suspend fun commit(entries: List<Queued<*>>): TransactionResult<Unit> {
         var settlers: List<() -> Unit> = emptyList()
         val result = transaction.commit { settlers = entries.map { entry -> entry.queuedIn(this) } }
         settlers.forEach { settle -> settle() }

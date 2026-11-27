@@ -18,7 +18,6 @@ package com.davils.kredis.cluster
 
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
-import com.davils.kredis.cluster.execution.Batched
 import com.davils.kredis.cluster.fixture.A
 import com.davils.kredis.cluster.fixture.B
 import com.davils.kredis.cluster.fixture.FakeCluster
@@ -38,6 +37,7 @@ import com.davils.kredis.cluster.fixture.serverCode
 import com.davils.kredis.cluster.fixture.set
 import com.davils.kredis.core.command.BlockingCommand
 import com.davils.kredis.core.command.Key
+import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.execution.TransactionResult
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
@@ -56,7 +56,7 @@ class ClusterScopesTest : FunSpec({
         test("runs on the primary of the slot of its key and commits the commands of that slot") {
             val connector = connectorOf(FakeCluster(HALVES))
             val cluster = clusterOf(connector)
-            var written: Batched<String>? = null
+            var written: Queued<String>? = null
 
             val result = cluster.transaction(HIGH) {
                 watch(listOf(HIGH, TAGGED)) shouldBe Outcome.Success(Unit)
@@ -73,7 +73,7 @@ class ClusterScopesTest : FunSpec({
         test("refuses commands and keys of other slots before anything is sent") {
             val connector = connectorOf(FakeCluster(HALVES))
             val cluster = clusterOf(connector)
-            var refused: Batched<String>? = null
+            var refused: Queued<String>? = null
 
             val result = cluster.transaction(HIGH) {
                 execute(get(LOW_KEY)) shouldBe Outcome.Failure(CROSS_SLOT)

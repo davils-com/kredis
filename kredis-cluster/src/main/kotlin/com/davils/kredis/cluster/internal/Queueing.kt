@@ -14,12 +14,21 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.cluster.internal
 
-import com.davils.kredis.cluster.execution.Batched
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.execution.Pipeline
+import com.davils.kredis.core.execution.Queued
+import com.davils.kredis.core.failure.ClientFailure
 
-internal fun <R> Batched<R>.queuedIn(pipeline: Pipeline): () -> Unit {
+internal fun <R> Queued<R>.queuedIn(pipeline: Pipeline): () -> Unit {
     val queued = pipeline.queue(command)
     return { settle(queued.result) }
+}
+
+internal fun Queued<*>.settleFailed(failure: ClientFailure) {
+    settle(Outcome.Failure(failure))
 }

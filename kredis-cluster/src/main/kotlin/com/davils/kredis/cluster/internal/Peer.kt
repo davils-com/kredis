@@ -17,11 +17,11 @@
 package com.davils.kredis.cluster.internal
 
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kredis.cluster.execution.Batched
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.command.BlockingCommands
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.endpoint.ServerAddress
+import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.failure.ClientFailure
 import kotlin.time.Duration
 
@@ -39,7 +39,7 @@ internal interface Peer {
 
     suspend fun <R> read(command: Command<R>): Outcome<R, ClientFailure>
 
-    suspend fun pipeline(entries: List<Batched<*>>): Outcome<Unit, ClientFailure>
+    suspend fun pipeline(entries: List<Queued<*>>): Outcome<Unit, ClientFailure>
 
     suspend fun <R> transaction(block: suspend (TransactionScope) -> R): Outcome<R, ClientFailure>
 

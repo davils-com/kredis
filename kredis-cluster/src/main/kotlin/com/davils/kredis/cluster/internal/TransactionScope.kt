@@ -17,14 +17,14 @@
 package com.davils.kredis.cluster.internal
 
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kredis.cluster.execution.Batched
 import com.davils.kredis.core.command.Commands
 import com.davils.kredis.core.command.Key
+import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.execution.TransactionResult
 import com.davils.kredis.core.failure.ClientFailure
 
 internal interface TransactionScope : Commands {
     suspend fun watch(keys: Collection<Key>): Outcome<Unit, ClientFailure>
 
-    suspend fun commit(entries: List<Batched<*>>): TransactionResult<Unit>
+    suspend fun commit(entries: List<Queued<*>>): TransactionResult<Unit>
 }

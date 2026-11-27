@@ -17,7 +17,6 @@
 package com.davils.kredis.cluster
 
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kredis.cluster.execution.Batched
 import com.davils.kredis.cluster.fixture.A
 import com.davils.kredis.cluster.fixture.B
 import com.davils.kredis.cluster.fixture.FakeCluster
@@ -36,6 +35,7 @@ import com.davils.kredis.cluster.fixture.ping
 import com.davils.kredis.cluster.fixture.served
 import com.davils.kredis.cluster.fixture.serverCode
 import com.davils.kredis.core.Limits
+import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.UnsupportedReason
@@ -92,8 +92,8 @@ class ClusterPipelineTest : FunSpec({
             cluster.execute(get(HIGH_KEY))
             val broken = ClientFailure.Unsupported(UnsupportedReason.StatefulCommand)
             connector.last(B).pipelineFailure = broken
-            var low: Batched<String>? = null
-            var high: Batched<String>? = null
+            var low: Queued<String>? = null
+            var high: Queued<String>? = null
 
             val result = cluster.pipeline {
                 low = queue(get(LOW_KEY))
@@ -117,7 +117,7 @@ class ClusterPipelineTest : FunSpec({
 
         test("refuses more commands than one pipeline may hold") {
             val cluster = clusterOf(connectorOf(FakeCluster(HALVES)))
-            var last: Batched<String>? = null
+            var last: Queued<String>? = null
 
             val result = cluster.pipeline { repeat(Limits.MAX_PIPELINE_COMMANDS + 1) { last = queue(ping) } }
 

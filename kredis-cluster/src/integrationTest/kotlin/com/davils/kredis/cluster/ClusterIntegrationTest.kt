@@ -26,7 +26,6 @@ import com.davils.kollect.core.snapshot.SumPoint
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.getOrNull
-import com.davils.kredis.cluster.execution.Batched
 import com.davils.kredis.cluster.fixture.aliasOf
 import com.davils.kredis.cluster.fixture.broken
 import com.davils.kredis.cluster.fixture.del
@@ -40,6 +39,7 @@ import com.davils.kredis.cluster.fixture.shardOf
 import com.davils.kredis.cluster.fixture.withCluster
 import com.davils.kredis.cluster.topology.Topology
 import com.davils.kredis.core.command.Key
+import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.execution.TransactionResult
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
@@ -99,7 +99,7 @@ class ClusterIntegrationTest : FunSpec({
                 val read = cluster.pipeline { names.map { name -> queue(get(name)) } }
 
                 val queued = read.getOrNull().orEmpty()
-                val results = queued.map(Batched<String?>::result)
+                val results = queued.map(Queued<String?>::result)
                 results shouldBe names.map { name -> Outcome.Success("$VALUE-$name") }
             }
         }
@@ -109,7 +109,7 @@ class ClusterIntegrationTest : FunSpec({
                 val first = "{account}.balance"
                 val second = "{account}.history"
                 val name = second
-                var written: Batched<Unit>? = null
+                var written: Queued<Unit>? = null
 
                 val committed = cluster.transaction(Key.of(first)) {
                     watch(listOf(Key.of(first), Key.of(second)))

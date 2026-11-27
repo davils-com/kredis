@@ -20,15 +20,16 @@ package com.davils.kredis.cluster.fixture
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kredis.cluster.execution.Batched
 import com.davils.kredis.cluster.internal.Peer
 import com.davils.kredis.cluster.internal.TransactionScope
+import com.davils.kredis.cluster.internal.settleFailed
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.command.BlockingCommand
 import com.davils.kredis.core.command.BlockingCommands
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.endpoint.ServerAddress
+import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.execution.TransactionResult
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.Phase
@@ -86,11 +87,11 @@ internal class FakePeer(
         return answered(command, isAsking = false, isReplica = true)
     }
 
-    override suspend fun pipeline(entries: List<Batched<*>>): Outcome<Unit, ClientFailure> {
+    override suspend fun pipeline(entries: List<Queued<*>>): Outcome<Unit, ClientFailure> {
         batches.incrementAndFetch()
         val failure = pipelineFailure ?: DOWN.takeIf { cluster.isDown(address) }
         if (failure != null) {
-            entries.forEach { entry -> entry.failWith(failure) }
+            entries.forEach { entry -> entry.settleFailed(failure) }
             return Outcome.Failure(failure)
         }
         entries.forEach { entry -> settled(entry) }
@@ -116,7 +117,7 @@ internal class FakePeer(
     private fun <R> primary(command: Command<R>): Outcome<R, ClientFailure> =
         answered(command, isAsking = false, isReplica = false)
 
-    private suspend fun <R> settled(entry: Batched<R>) {
+    private suspend fun <R> settled(entry: Queued<R>) {
         entry.settle(execute(entry.command))
     }
 
@@ -137,7 +138,7 @@ internal class FakePeer(
             return Outcome.Success(Unit)
         }
 
-        override suspend fun commit(entries: List<Batched<*>>): TransactionResult<Unit> {
+        override suspend fun commit(entries: List<Queued<*>>): TransactionResult<Unit> {
             recorded += MULTI
             val result = commitResult ?: TransactionResult.Committed(Unit)
             if (result is TransactionResult.Committed) entries.forEach { entry -> settled(entry) }

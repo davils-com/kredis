@@ -20,11 +20,11 @@ package com.davils.kredis.cluster.internal
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kredis.cluster.execution.Batched
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.command.BlockingCommands
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.endpoint.ServerAddress
+import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.failure.ClientFailure
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -44,7 +44,7 @@ internal class ClientPeer(
 
     override suspend fun <R> read(command: Command<R>): Outcome<R, ClientFailure> = replica.execute(command)
 
-    override suspend fun pipeline(entries: List<Batched<*>>): Outcome<Unit, ClientFailure> {
+    override suspend fun pipeline(entries: List<Queued<*>>): Outcome<Unit, ClientFailure> {
         var settlers: List<() -> Unit> = emptyList()
         val sent = client.pipeline { settlers = entries.map { entry -> entry.queuedIn(this) } }
         settlers.forEach { settle -> settle() }

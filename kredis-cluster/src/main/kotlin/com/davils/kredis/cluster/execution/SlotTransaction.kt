@@ -14,16 +14,22 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.cluster.execution
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.onFailure
 import com.davils.kredis.cluster.Slots
 import com.davils.kredis.cluster.internal.Pinning
 import com.davils.kredis.cluster.internal.TransactionScope
+import com.davils.kredis.cluster.internal.settleFailed
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Commands
 import com.davils.kredis.core.command.Key
+import com.davils.kredis.core.execution.Pipeline
+import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.execution.TransactionResult
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.UnsupportedReason
@@ -32,7 +38,7 @@ import com.davils.kredis.core.failure.UnsupportedReason
  * An optimistic transaction of a cluster, pinned to the node that serves one hash slot: it runs on a connection of
  * the pool of that node as a transaction of `kredis-core` does, and every command, watched key and committed command
  * must lie in [slot] or have no key at all. A command that touches another slot is refused with
- * [UnsupportedReason.CrossSlot] before anything is sent; a committed batch with such a command sends nothing and
+ * [UnsupportedReason.CrossSlot] before anything is sent; a commit with such a command sends nothing and
  * settles every command with that failure. A transaction commits at most once and is never tried again.
  *
  * @property slot the slot every key of the transaction must lie in.
@@ -80,10 +86,10 @@ public class SlotTransaction internal constructor(
      * @return how `EXEC` ended the transaction; every queued command settles its own result.
      * @since 1.0.0
      */
-    public suspend fun <T> commit(block: Batch.() -> T): TransactionResult<T> {
-        val batch = Batch()
-        val value = batch.block()
-        val entries = batch.entries
+    public suspend fun <T> commit(block: Pipeline.() -> T): TransactionResult<T> {
+        val pipeline = Pipeline()
+        val value = pipeline.block()
+        val entries = pipeline.queued
         val refusal = Pinning.refusalOf(entries.flatMap { entry -> entry.command.keys }, slot)
         if (refusal != null) return refused(entries, refusal)
         return when (val result = scope.commit(entries)) {
@@ -95,8 +101,8 @@ public class SlotTransaction internal constructor(
 
     override fun toString(): String = "SlotTransaction(slot=$slot)"
 
-    private fun refused(entries: List<Batched<*>>, refusal: ClientFailure): TransactionResult<Nothing> {
-        entries.forEach { entry -> entry.failWith(refusal) }
+    private fun refused(entries: List<Queued<*>>, refusal: ClientFailure): TransactionResult<Nothing> {
+        entries.forEach { entry -> entry.settleFailed(refusal) }
         return TransactionResult.Failed(refusal)
     }
 }

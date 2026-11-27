@@ -25,7 +25,6 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.map
 import com.davils.kore.core.outcome.onFailure
-import com.davils.kredis.cluster.execution.Batch
 import com.davils.kredis.cluster.execution.SlotExclusive
 import com.davils.kredis.cluster.execution.SlotTransaction
 import com.davils.kredis.cluster.internal.Batcher
@@ -42,6 +41,7 @@ import com.davils.kredis.core.Ticker
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Commands
 import com.davils.kredis.core.command.Key
+import com.davils.kredis.core.execution.Pipeline
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.UnsupportedReason
@@ -161,8 +161,8 @@ public class Cluster internal constructor(
 
     /**
      * Sends the commands [block] queues as one pipeline per node, to all nodes at once, and settles every queued
-     * result in the order of the batch once the nodes answered. A command goes to the primary of the slot of its keys,
-     * a command without keys to one primary; a command whose keys span several slots settles
+     * result once the nodes answered. A command goes to the primary of the slot of its keys, a command without keys to
+     * one primary; a command whose keys span several slots settles
      * [UnsupportedReason.CrossSlot], one whose slot no node serves [ErrorCode.ClusterDown], and a command that is
      * redirected is sent again on its own to where the redirect points, within the same limits as [execute]. A
      * pipeline is no transaction and spans nodes; it holds at most [Limits.MAX_PIPELINE_COMMANDS] commands, and the
@@ -174,10 +174,10 @@ public class Cluster internal constructor(
      *   command settles its own result either way.
      * @since 1.0.0
      */
-    public suspend fun <T> pipeline(block: Batch.() -> T): Outcome<T, ClientFailure> = admitted {
-        val batch = Batch()
-        val value = batch.block()
-        batcher.run(batch.entries).map { value }
+    public suspend fun <T> pipeline(block: Pipeline.() -> T): Outcome<T, ClientFailure> = admitted {
+        val pipeline = Pipeline()
+        val value = pipeline.block()
+        batcher.run(pipeline.queued).map { value }
     }
 
     /**

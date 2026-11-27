@@ -16,8 +16,6 @@
 
 package com.davils.kredis.cluster
 
-import com.davils.kore.core.outcome.Outcome
-import com.davils.kredis.cluster.execution.Batch
 import com.davils.kredis.cluster.fixture.A
 import com.davils.kredis.cluster.fixture.B
 import com.davils.kredis.cluster.fixture.get
@@ -81,17 +79,6 @@ class ValuesTest : FunSpec({
 
             shard.toString() shouldBe "Shard(20 slots, primary=$PRIMARY, 1 replicas)"
             Topology(listOf(shard)).toString() shouldBe "Topology(1 shards, 2 nodes)"
-        }
-    }
-
-    context("a batch") {
-        test("hands out results that are not executed until they settle") {
-            val batch = Batch()
-            val queued = batch.queue(get("k"))
-
-            queued.result shouldBe Outcome.Failure(ClientFailure.Unsupported(UnsupportedReason.NotExecuted))
-            queued.toString() shouldBe "Batched(GET)"
-            batch.toString() shouldBe "Batch(1 commands)"
         }
     }
 
