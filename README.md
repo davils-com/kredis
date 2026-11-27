@@ -98,6 +98,20 @@ Every command declares whether it is read-only, idempotent or unsafe. The resili
 read-only or idempotent command after a transient failure, but an unsafe command only when it provably never reached
 the server. Scans are cold flows that page with their cursor.
 
+A blocking command, such as `BLPOP`, runs on a connection of its own for as long as it waits; commands that every new
+connection must send after its handshake, such as `CLIENT NO-EVICT`, are declared once:
+
+```kotlin
+val job = client.block(Lists.blockingPop(listOf(Key.of("jobs")), ListEnd.Left, timeout = 30.seconds))
+
+val client = redis(scope, Dispatchers.IO) {
+    connection { setup(command("CLIENT", Decoders.ok, subcommand = "NO-EVICT") { token("ON") }) }
+}
+```
+
+When no server can serve a call, because a sentinel knows no primary or a slot of the cluster has none, it fails with
+`ClientFailure.Unavailable`, which is safe to retry.
+
 ## Pipelines and transactions
 
 ```kotlin
