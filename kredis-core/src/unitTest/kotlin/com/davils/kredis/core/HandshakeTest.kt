@@ -265,6 +265,14 @@ class HandshakeTest : FunSpec({
             transport.channels.single().isClosed shouldBe false
         }
 
+        test("sends no AUTH when it reauthenticates without credentials") {
+            val server = ScriptedServer()
+            val client = clientOf(ScriptedTransport(server)) { reauthentication = 1.minutes }
+            client.connect()
+            testScheduler.advanceTimeBy(1.minutes + 1.seconds)
+            server.names.count { name -> name == "AUTH" } shouldBe 0
+        }
+
         test("authenticates running connections again with fresh credentials") {
             val server = ScriptedServer()
             val issued = AtomicInt(0)
