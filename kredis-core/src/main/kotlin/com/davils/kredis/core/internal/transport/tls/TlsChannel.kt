@@ -46,9 +46,9 @@ internal class TlsChannel(
 
     private var appIn: ByteBuffer = ByteBuffer.allocate(applicationSize)
 
-    private val netOut: ByteBuffer = ByteBuffer.allocate(packetSize)
+    private val netOut: ByteBuffer = ByteBuffer.allocate(packetSize * RECORDS_PER_WRITE)
 
-    private val appOut: ByteBuffer = ByteBuffer.allocate(applicationSize)
+    private val appOut: ByteBuffer = ByteBuffer.allocate(applicationSize * RECORDS_PER_WRITE)
 
     private val wrapLock = Mutex()
 
@@ -140,34 +140,45 @@ internal class TlsChannel(
     }
 
     private suspend fun wrapAll(source: ByteBuffer): String? {
+        netOut.clear()
         while (source.hasRemaining()) {
-            val failure = wrapOnce(source)
+            val failure = flushedWhenFull() ?: sealed(source)
             if (failure != null) return failure
         }
-        return null
+        return flushed()
     }
 
     private suspend fun wrapOnce(source: ByteBuffer): String? {
         netOut.clear()
-        return when (val step = wrapped(source)) {
-            is TlsStep.Done -> sent(step.result)
-            is TlsStep.Broken -> step.reason
-        }
+        return sealed(source) ?: flushed()
+    }
+
+    private suspend fun sealed(source: ByteBuffer): String? = when (val step = wrapped(source)) {
+        is TlsStep.Done -> afterSealing(step.result)
+        is TlsStep.Broken -> step.reason
+    }
+
+    private suspend fun afterSealing(result: SSLEngineResult): String? {
+        if (result.status == SSLEngineResult.Status.CLOSED) return LOCALLY_CLOSED
+        return tasksAfter(result)
+    }
+
+    private suspend fun flushedWhenFull(): String? {
+        if (netOut.remaining() >= packetSize) return null
+        return flushed()
+    }
+
+    private suspend fun flushed(): String? {
+        netOut.flip()
+        val outcome = io.writeFully(netOut)
+        netOut.clear()
+        return (outcome as? SocketOutcome.Failed)?.reason
     }
 
     private fun wrapped(source: ByteBuffer): TlsStep = try {
         TlsStep.Done(engine.wrap(source, netOut))
     } catch (refused: SSLException) {
         TlsStep.Broken(refused.toString())
-    }
-
-    private suspend fun sent(result: SSLEngineResult): String? {
-        if (result.status == SSLEngineResult.Status.CLOSED) return LOCALLY_CLOSED
-        netOut.flip()
-        return when (val outcome = io.writeFully(netOut)) {
-            is SocketOutcome.Failed -> outcome.reason
-            is SocketOutcome.Done -> tasksAfter(result)
-        }
     }
 
     private suspend fun tasksAfter(result: SSLEngineResult): String? {
@@ -194,6 +205,7 @@ internal class TlsChannel(
     private companion object {
         private const val DONE: String = "done"
         private const val MAX_GROWTH: Int = 4
+        private const val RECORDS_PER_WRITE: Int = 2
         private const val PEER_CLOSED: String = "the server closed the TLS session"
         private const val LOCALLY_CLOSED: String = "the TLS session was closed"
         private const val OVERSIZED: String = "a TLS record exceeds the buffers of the session"

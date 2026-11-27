@@ -23,6 +23,7 @@ import com.davils.kredis.fixture.pki.TestPki
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.TestScope
 import io.kotest.engine.coroutines.testScheduler
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -41,6 +42,7 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 private const val LARGE: Int = 100_000
+private const val RECORD: Int = 16_384
 private const val GARBAGE: Int = 100
 private const val AFTER: String = "after"
 private const val GROWN: String = "grown"
@@ -84,6 +86,15 @@ class TlsChannelTest : FunSpec({
             val large = "x".repeat(LARGE)
             peers.server.write(bufferOf(large)) shouldBe TransportWrite.Written
             peers.client.received(LARGE) shouldBe large
+        }
+
+        test("gathers the records of a large write into at most one socket write per full record") {
+            val peers = handshaken(tasks())
+            val before = peers.clientSocket.writes
+            val large = "y".repeat(LARGE)
+            peers.client.write(bufferOf(large)) shouldBe TransportWrite.Written
+            peers.server.received(LARGE) shouldBe large
+            peers.clientSocket.writes - before shouldBeLessThanOrEqual (LARGE + RECORD - 1) / RECORD
         }
 
         test("refuses a server it does not trust") {
