@@ -36,6 +36,7 @@ import com.davils.kredis.cluster.fixture.HIGH_SLOT
 import com.davils.kredis.cluster.fixture.HOST
 import com.davils.kredis.cluster.fixture.LOWER
 import com.davils.kredis.cluster.fixture.LOW_KEY
+import com.davils.kredis.cluster.fixture.LOW_SLOT
 import com.davils.kredis.cluster.fixture.addressOf
 import com.davils.kredis.cluster.fixture.clusterOf
 import com.davils.kredis.cluster.fixture.connectorOf
@@ -186,6 +187,18 @@ class ClusterRoutingTest : FunSpec({
             cluster.execute(get(HIGH_KEY)) shouldBe served(C)
             cluster.topology.value.nodes
                 .map { node -> node.address } shouldContain C
+        }
+
+        test("go to a node that only a refresh of the topology reveals") {
+            val fake = FakeCluster(HALVES)
+            val connector = connectorOf(fake)
+            val cluster = clusterOf(connector)
+            cluster.refresh()
+            fake.move(LOW_SLOT, C)
+            fake.migrate(HIGH_SLOT, C)
+
+            cluster.execute(get(HIGH_KEY)) shouldBe served(C)
+            connector.last(C).asked shouldBe 1
         }
 
         test("go to a node that the address map rewrites") {

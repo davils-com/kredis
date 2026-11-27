@@ -44,6 +44,7 @@ private const val HIGHEST_BOUND: Int = 16_400
 private const val MOST_BOUNDS: Int = 8
 private const val ID: String = "n1"
 private const val HOST: String = "10.0.0.1"
+private const val FALLBACK: String = "10.0.0.9"
 private const val PRIMARY: String = "master"
 private const val REPLICA: String = "replica"
 private const val SLOTS: String = "slots"
@@ -53,23 +54,28 @@ private val FULL: Reply = slots(listOf(FIRST_SLOT, LAST_SLOT))
 
 private fun bulk(text: String): Reply = Reply.Bulk(text.encodeToByteString())
 
-private fun entries(vararg pairs: Pair<String, Reply>): Reply =
+private fun entries(vararg pairs: Pair<String, Reply>): Reply = entriesOf(pairs.toList())
+
+private fun entriesOf(pairs: List<Pair<String, Reply>>): Reply =
     Reply.Entries(pairs.map { (key, value) -> ReplyEntry(key = bulk(key), value = value) })
 
 private fun node(
-    role: String = PRIMARY,
-    endpoint: String = HOST,
-    health: String = "online",
+    role: String? = PRIMARY,
+    endpoint: String? = HOST,
+    health: String? = "online",
     port: Reply = Reply.Integer(PORT),
-): Reply = entries(
-    "id" to bulk(ID),
-    "ip" to bulk("10.0.0.9"),
-    "endpoint" to bulk(endpoint),
-    "port" to port,
-    "tls-port" to Reply.Integer(TLS_PORT),
-    "role" to bulk(role),
-    "health" to bulk(health),
-)
+): Reply {
+    val fields = listOfNotNull(
+        "id" to bulk(ID),
+        "ip" to bulk(FALLBACK),
+        endpoint?.let { found -> "endpoint" to bulk(found) },
+        "port" to port,
+        "tls-port" to Reply.Integer(TLS_PORT),
+        role?.let { found -> "role" to bulk(found) },
+        health?.let { found -> "health" to bulk(found) },
+    )
+    return entriesOf(fields)
+}
 
 private fun slots(bounds: List<Long>): Reply = Reply.Elements(bounds.map(Reply::Integer))
 
@@ -117,7 +123,17 @@ class ShardsDecoderTest : FunSpec({
 
             val topology = (decoded(reply, isTls = true) as DecodeResult.Decoded).value
 
-            topology.nodes.single().address shouldBe addressOf(TLS_PORT.toInt(), "10.0.0.9")
+            topology.nodes.single().address shouldBe addressOf(TLS_PORT.toInt(), FALLBACK)
+        }
+
+        test("takes the IP address of a node without an endpoint and counts a node without health as unhealthy") {
+            val nodes = listOf(node(endpoint = ""), node(role = REPLICA, endpoint = null, health = null))
+            val reply = answer(shard(FULL, nodes))
+
+            val topology = (decoded(reply) as DecodeResult.Decoded).value
+
+            topology.nodes.map { found -> found.address } shouldBe List(2) { addressOf(PORT.toInt(), FALLBACK) }
+            topology.nodes.map { found -> found.isHealthy } shouldBe listOf(true, false)
         }
 
         test("skips a shard without slots and without a primary") {
@@ -139,6 +155,8 @@ class ShardsDecoderTest : FunSpec({
                 answer(shard(Reply.Elements(listOf(bulk("0"), bulk("1"))))),
                 answer(shard(Reply.Nil)),
                 answer(shard(FULL, listOf(node(port = Reply.Integer(0))))),
+                answer(shard(FULL, listOf(node(port = Reply.Nil)))),
+                answer(shard(FULL, listOf(node(role = null)))),
                 answer(shard(FULL, listOf(node(endpoint = "bad host!")))),
                 answer(shard(FULL, listOf(bulk("node")))),
                 answer(shard(FULL, listOf(entries("id" to bulk(ID))))),

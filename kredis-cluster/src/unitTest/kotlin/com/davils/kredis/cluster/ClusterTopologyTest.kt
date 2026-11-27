@@ -103,6 +103,15 @@ class ClusterTopologyTest : FunSpec({
             cluster.topology.value shouldBe Topology.EMPTY
         }
 
+        test("may be empty without the cluster being down") {
+            val fake = FakeCluster(HALVES)
+            fake.shardsReply = Reply.Elements(emptyList())
+            val cluster = clusterOf(connectorOf(fake))
+
+            cluster.refresh() shouldBe Outcome.Success(Topology.EMPTY)
+            cluster.check() shouldBe Health.Up
+        }
+
         test("is read from the flat replies of RESP2") {
             val cluster = clusterOf(connectorOf(FakeCluster(HALVES, isFlat = true)))
 

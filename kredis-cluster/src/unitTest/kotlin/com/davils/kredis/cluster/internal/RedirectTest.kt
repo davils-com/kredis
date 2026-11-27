@@ -56,6 +56,7 @@ class RedirectTest : FunSpec({
         test("is not read from other failures or from malformed text") {
             listOf(
                 server(ErrorCode.Generic, "ERR MOVED $SLOT 127.0.0.1:$TARGET_PORT"),
+                server(ErrorCode.Moved, "MOVED"),
                 server(ErrorCode.Moved, "MOVED $SLOT"),
                 server(ErrorCode.Moved, "MOVED $SLOT 127.0.0.1:$TARGET_PORT extra"),
                 server(ErrorCode.Moved, "MOVED 16384 127.0.0.1:$TARGET_PORT"),

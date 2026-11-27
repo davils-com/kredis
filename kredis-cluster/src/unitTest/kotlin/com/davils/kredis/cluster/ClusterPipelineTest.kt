@@ -51,11 +51,11 @@ class ClusterPipelineTest : FunSpec({
             val cluster = clusterOf(connector)
 
             val queued = cluster.pipeline {
-                listOf(queue(get(HIGH_KEY)), queue(get(LOW_KEY)), queue(get(HIGH_KEY)), queue(ping))
+                listOf(queue(get(HIGH_KEY)), queue(get(LOW_KEY)), queue(get(HIGH_KEY)), queue(ping), queue(ping))
             }
 
             val results = (queued as Outcome.Success).value.map { entry -> entry.result }
-            results shouldBe listOf(served(B), served(A), served(B), served(A))
+            results shouldBe listOf(served(B), served(A), served(B), served(A), served(A))
             connector.last(A).pipelines shouldBe 1
             connector.last(B).pipelines shouldBe 1
         }
@@ -103,6 +103,16 @@ class ClusterPipelineTest : FunSpec({
             result shouldBe Outcome.Failure(broken)
             low?.result shouldBe served(A)
             high?.result shouldBe Outcome.Failure(broken)
+        }
+
+        test("passes a malformed redirect through as the result of its command") {
+            val fake = FakeCluster(HALVES)
+            fake.forge(HIGH_SLOT, "MOVED nonsense")
+            val cluster = clusterOf(connectorOf(fake))
+
+            val queued = cluster.pipeline { queue(get(HIGH_KEY)) }
+
+            (queued as Outcome.Success).value.result.serverCode() shouldBe ErrorCode.Moved
         }
 
         test("refuses more commands than one pipeline may hold") {

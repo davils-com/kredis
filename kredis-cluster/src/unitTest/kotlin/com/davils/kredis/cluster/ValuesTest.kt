@@ -31,6 +31,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 
+private val OTHER_FAILURE: ClientFailure = ClientFailure.Unsupported(UnsupportedReason.TooLarge)
 private val FIRST_SLOTS: List<IntRange> = listOf(0..9)
 private val OTHER_SLOTS: List<IntRange> = listOf(0..8)
 private val PRIMARY: Node = Node(id = "a", address = A, announced = A, isPrimary = true, isHealthy = true)
@@ -114,17 +115,25 @@ class ValuesTest : FunSpec({
                 ClusterEvent.Closed("c"),
             )
             val others = listOf(
-                ClusterEvent.Refreshed(cluster = "c", shards = 2, nodes = 2),
-                ClusterEvent.RefreshFailed("d", failure),
-                ClusterEvent.Moved(cluster = "c", slot = 1, node = B),
-                ClusterEvent.RedirectRefused("c", 2),
-                ClusterEvent.RedirectsExhausted("c", 2),
-                ClusterEvent.Closed("d"),
+                listOf(
+                    ClusterEvent.Refreshed(cluster = "d", shards = 1, nodes = 2),
+                    ClusterEvent.Refreshed(cluster = "c", shards = 2, nodes = 2),
+                    ClusterEvent.Refreshed(cluster = "c", shards = 1, nodes = 1),
+                ),
+                listOf(ClusterEvent.RefreshFailed("d", failure), ClusterEvent.RefreshFailed("c", OTHER_FAILURE)),
+                listOf(
+                    ClusterEvent.Moved(cluster = "d", slot = 1, node = A),
+                    ClusterEvent.Moved(cluster = "c", slot = 2, node = A),
+                    ClusterEvent.Moved(cluster = "c", slot = 1, node = B),
+                ),
+                listOf(ClusterEvent.RedirectRefused("d", 1), ClusterEvent.RedirectRefused("c", 2)),
+                listOf(ClusterEvent.RedirectsExhausted("d", 1), ClusterEvent.RedirectsExhausted("c", 2)),
+                listOf(ClusterEvent.Closed("d")),
             )
 
             events shouldBe same
             events.map(ClusterEvent::hashCode) shouldBe same.map(ClusterEvent::hashCode)
-            events.zip(others).forEach { (event, other) -> event shouldNotBe other }
+            events.zip(others).forEach { (event, variants) -> variants.forEach { other -> event shouldNotBe other } }
             events.forEach { event -> event shouldNotBe "event" }
             events.map(ClusterEvent::cluster) shouldBe List(events.size) { "c" }
         }
