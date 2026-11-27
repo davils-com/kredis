@@ -49,5 +49,22 @@ class HealthTest : FunSpec({
             }
             expired.check().status shouldBe HealthStatus.Down
         }
+
+        test("knows no expiry without a client certificate and judges by the earliest of several") {
+            val pki = TestPki.shared()
+            val anonymous = clientOf(ScriptedTransport(ScriptedServer()), isTimed = false, isPlain = false) {
+                tls { context = pki.context() }
+            }
+            anonymous.check().status shouldBe HealthStatus.Up
+            val first = pki.client("first")
+            val second = pki.client("second")
+            val earliest = minOf(a = first.certificate.notAfter, b = second.certificate.notAfter)
+            val both = pki.context { identities = listOf(second, first, second) }
+            val expiring = clientOf(ScriptedTransport(ScriptedServer()), isTimed = false, isPlain = false) {
+                tls { context = both }
+                telemetry { clock = FixedClock(earliest - 1.days) }
+            }
+            expiring.check().status shouldBe HealthStatus.Degraded
+        }
     }
 })
