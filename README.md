@@ -9,7 +9,208 @@ rate limiters and work queues. It is built on [Kore](https://github.com/davils-c
 [Konnect](https://github.com/davils-com/konnect), [kollect](https://github.com/davils-com/kollect) and
 [konfetti](https://github.com/davils-com/konfetti), and it is built for critical infrastructure: TLS 1.3 is on,
 nothing blocks a thread, nothing is read from or written to the file system and nothing is retried that could already
-have happened.
+have happened. It is published under the [Apache License 2.0](LICENSE).
+
+| Module | Artifact | What it holds |
+|---|---|---|
+| `kredis-core` | `com.davils:kredis-core` | The client: configuration, the transport, TLS, credentials, multiplexed connections, pools, pipelines, transactions, replicas, client-side caching, failures, telemetry, health and drain |
+| `kredis-commands` | `com.davils:kredis-commands` | Strings, keys, hashes, lists, sets, sorted sets, streams, bitmaps, geo, HyperLogLog, server commands and scans as flows |
+| `kredis-pubsub` | `com.davils:kredis-pubsub` | Channels, patterns and shard channels as flows, resubscribed after a reconnect, and keyspace notifications |
+| `kredis-scripting` | `com.davils:kredis-scripting` | Lua scripts through their digest and Redis functions |
+| `kredis-cluster` | `com.davils:kredis-cluster` | Redis Cluster: slot routing, redirects, topology, pipelines and transactions per slot, sharded Pub/Sub and replica reads |
+| `kredis-sentinel` | `com.davils:kredis-sentinel` | Redis Sentinel: discovery of the primary, failover and replica reads |
+| `kredis-search` | `com.davils:kredis-search` | Indexes, queries, aggregations and cursors of the search of Redis |
+| `kredis-timeseries` | `com.davils:kredis-timeseries` | Series, samples, ranges, compaction rules and label filters |
+| `kredis-probabilistic` | `com.davils:kredis-probabilistic` | Bloom and cuckoo filters, count-min sketches, top-k and t-digest |
+| `kredis-serialization` | `com.davils:kredis-serialization` | Codecs from kotlinx-serialization for JSON, CBOR and ProtoBuf within limits, and the JSON documents of Redis |
+| `kredis-cache` | `com.davils:kredis-cache` | A shared cache with namespaces, tenants, single-flight loading, invalidation and a near cache through client tracking |
+| `kredis-patterns` | `com.davils:kredis-patterns` | Locks with fencing tokens, leader election, rate limiters, an idempotency store and a work queue on streams |
+| `kredis-shutdown` | `com.davils:kredis-shutdown` | Clients and subscriptions in the orderly shutdown of [Knot](https://github.com/davils-com/knot) |
+| `kredis-kheck` | `com.davils:kredis-kheck` | The events of Kredis as structured logs of [kheck](https://github.com/davils-com/kheck) |
+| `kredis-environment` | `com.davils:kredis-environment` | A client described from the `REDIS_*` variables through the environment of Knot |
+| `kredis-bom` | `com.davils:kredis-bom` | The bill of materials of every module |
+
+Every module requires JDK 25 and Kotlin 2.4 or newer, and Redis 8 or newer on the server.
+
+## Installation
+
+Kredis is published to the Davils repository, not to Maven Central. Declare it for the `com.davils` group only:
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        exclusiveContent {
+            forRepository { maven("https://repo.davils.com/releases") }
+            filter { includeGroupAndSubgroups("com.davils") }
+        }
+        mavenCentral()
+    }
+}
+```
+
+```kotlin
+// build.gradle.kts
+dependencies {
+    implementation(platform("com.davils:kredis-bom:1.0.0"))
+    implementation("com.davils:kredis-core")
+    implementation("com.davils:kredis-commands")
+}
+```
+
+## A client
+
+A client is described once and connects lazily. TLS needs a client `TlsContext` of krypt, which also holds the trust
+anchors; Kredis never reads the trust store of the JDK or a file. Every coroutine of the client runs in the scope and
+on the dispatcher it is given.
+
+```kotlin
+val client = redis(scope, Dispatchers.IO) {
+    name = "billing"
+    endpoint {
+        host = "cache.internal"
+        port = Port(6380)
+        database = 2
+    }
+    tls { context = clientContext }
+    credentials("billing", SecretText.of(password))
+}
+```
+
+A password over a connection without TLS is refused unless `isPlaintextCredentialsAllowed` is set, and turning TLS off
+needs `tls { isDisabled = true }`. Credentials can also come from a `CredentialsProvider`; with `reauthentication` set,
+long-lived connections authenticate again with the rotated secret.
+
+## Commands
+
+A command is a value: an array of bulk strings with a decoder and a safety. Running it returns an `Outcome` instead of
+throwing; a failure is a `ClientFailure`, classified as transient, uncertain or permanent.
+
+```kotlin
+val stored = client.execute(Strings.set(Key.of("order:42"), Value.of(json), lifetime = Expiry.In(10.minutes)))
+when (val found = client.execute(Strings.get(Key.of("order:42")))) {
+    is Outcome.Success -> found.value?.let(::render)
+    is Outcome.Failure -> report(found.failure)
+}
+```
+
+Every command declares whether it is read-only, idempotent or unsafe. The resilience policies of kontinuity retry a
+read-only or idempotent command after a transient failure, but an unsafe command only when it provably never reached
+the server. Scans are cold flows that page with their cursor.
+
+## Pipelines and transactions
+
+```kotlin
+val counts = client.pipeline {
+    keys.map { key -> queue(Strings.increment(key)) }
+}
+
+val result = client.transaction {
+    when (val watched = watch(listOf(balance))) {
+        is Outcome.Failure -> TransactionResult.Failed(watched.failure)
+        is Outcome.Success -> commit { queue(Strings.increment(balance, by = -amount)) }
+    }
+}
+```
+
+A pipeline writes every command at once and reads the replies in order. A transaction runs on an exclusive
+connection: `WATCH`, then `MULTI` and `EXEC`, and ends `Committed`, `Aborted` when a watched key changed, or `Failed`.
+
+## Replicas and client-side caching
+
+```kotlin
+val client = redis(scope, Dispatchers.IO) {
+    endpoint { host = "cache-primary.internal" }
+    tls { context = clientContext }
+    replicas {
+        replica("cache-replica-1.internal")
+        readFrom = ReadFrom.PreferReplica
+    }
+    tracking { isEnabled = true }
+}
+```
+
+Read-only commands go to a replica that reports itself as one through `ROLE`. With tracking, the server reports changed
+keys over RESP3, which the near cache of `kredis-cache` uses.
+
+## Pub/Sub
+
+```kotlin
+val messages = pubSub(client, scope)
+messages.subscribe(listOf(Key.of("orders"))).collect { message -> handle(message) }
+client.execute(Publishing.publish(Key.of("orders"), Value.of(payload)))
+```
+
+All subscriptions share one connection of their own, over RESP3 or RESP2, which is opened again after a backoff and
+subscribes every topic again. Every subscriber has a bounded buffer; one that falls behind loses messages as configured
+instead of stalling the others.
+
+## Scripts and functions
+
+```kotlin
+val release = Script(source = RELEASE_LUA, decoder = Decoders.integer)
+client.evaluate(release, keys = listOf(lock), arguments = listOf(token))
+```
+
+A script runs by its SHA-1 digest and once more from its source when the server answers `NOSCRIPT`. Functions are
+loaded, listed, dumped and restored, and called with `FCALL`.
+
+## Serialization and JSON documents
+
+```kotlin
+val codec = Serialized.json<Order>()
+val documents = JsonDocuments()
+client.execute(documents.set(Key.of("order:42"), order))
+```
+
+Every codec refuses bytes past its size limit and JSON nested past its depth limit before it decodes them.
+
+## The shared cache
+
+```kotlin
+val cache = cache(client, scope) {
+    name = "billing"
+    nearCache { isEnabled = true }
+}
+val orders = Namespace.of("orders", Serialized.json<Order>())
+val order = cache.forTenant(Tenant.parse("acme")).getOrLoad(orders.key("42"), 10.minutes) { repository.load(42) }
+```
+
+Callers that ask for the same missing value at once share one load. A namespace is invalidated by scanning its escaped
+prefix; the near cache keeps hot values in memory and forgets them when the server reports a change or a connection
+breaks. `memoryCache {}` runs the same API without Redis.
+
+## Optional integrations
+
+```kotlin
+val client = redis(scope, Dispatchers.IO) {
+    environment()
+    tls { context = clientContext }
+}
+
+shutdown(scope) {
+    redis(client)
+    redis(messages)
+}
+
+logEvents(bus, logger, scope)
+```
+
+`environment()` reads `REDIS_URL` or `REDIS_HOST`, `REDIS_PORT`, `REDIS_DATABASE`, `REDIS_USERNAME`,
+`REDIS_PASSWORD`, `REDIS_PROTOCOL` and `REDIS_CLIENT_NAME`; no variable names a file. The shutdown lets the calls of a
+client finish before it closes and stops a Pub/Sub first. `logEvents` writes the events of clients and Pub/Subs to a
+kheck logger without keys, values or secrets.
+
+## Telemetry
+
+Kredis never logs. It publishes events through konfetti, records meters named `kredis.*` and spans with the database
+conventions of OpenTelemetry through kollect, and reports health that an idle client never degrades. No event, span,
+meter or message carries a key, a value or a secret unless the diagnostics are switched on.
+
+## Security
+
+Kredis treats everything the network answers as hostile: every reply is parsed within limits, redirects go only to
+known nodes and every glob pattern built from input is escaped. See [SECURITY.md](SECURITY.md) for the threat model.
 
 ## License
 

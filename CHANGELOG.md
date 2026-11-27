@@ -6,3 +6,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+
+## 1.0.0 - 2026-11-27
+
+### Added
+
+- **`kredis-core`, the client.** An own RESP2 and RESP3 codec that reads every reply within limits; a non-blocking
+  transport on `AsynchronousSocketChannel` with an own `SSLEngine` channel through a krypt `TlsContext`, TLS 1.3 by
+  default and the system trust refused, so nothing is read from the file system; a handshake with `HELLO`, `AUTH`,
+  `CLIENT SETNAME`, `CLIENT SETINFO` and `SELECT` and a fallback to RESP2; credentials as `SecretText` through a
+  provider with reauthentication of long-lived connections; multiplexed connections with orphaned replies, a pool
+  with eviction and heartbeats as coroutines of the caller's scope; host resolution through a `Resolver` on the
+  caller's dispatcher.
+- **Commands as values.** Every command carries its decoder and its safety; `execute`, `pipeline`, `exclusive` and
+  `transaction` with `WATCH` return an `Outcome` with a classified `ClientFailure`; retries, breaker, bulkhead, rate
+  limiter and time limiter of kontinuity that never repeat an unsafe command that may have reached the server;
+  replica reads through `ROLE`; client tracking with invalidations; events, meters, spans, health and drain.
+- **`kredis-commands`.** Strings, keys, hashes with field expiry, lists with blocking pops, sets, sorted sets, streams
+  with consumer groups, bitmaps and `BITFIELD`, geo, HyperLogLog, server and connection commands, `WAIT` and
+  `WAITAOF`, and scans as flows.
+- **`kredis-pubsub`.** Channels, patterns and shard channels as cold flows on one connection of their own over RESP3 or
+  RESP2, counted topics, resubscription after a backoff, bounded buffers per subscriber, publishing and keyspace
+  channels with escaped globs.
+- **`kredis-scripting`.** Scripts by their digest with one fallback to their source on `NOSCRIPT`, read-only scripts,
+  and functions: load, list, call, delete, dump and restore.
+- **`kredis-search`, `kredis-timeseries` and `kredis-probabilistic`.** Indexes, queries with escaping of every term,
+  aggregations and cursors as flows; series, samples, ranges, compaction rules and label filters that refuse
+  keywords; Bloom and cuckoo filters, count-min sketches, top-k and t-digest.
+- **`kredis-serialization`.** Codecs of kotlinx-serialization for JSON, CBOR and ProtoBuf with size and depth limits,
+  and the JSON documents of Redis with validated paths.
+- **`kredis-cache`.** A shared cache with namespaces, tenants, expiry, single-flight loading, invalidation of a
+  namespace by an escaped prefix, a near cache through client tracking and a backend in memory.
+- **`kredis-shutdown`, `kredis-kheck` and `kredis-environment`.** Clients and Pub/Subs in the orderly shutdown of
+  Knot, the events of Kredis as logs of kheck, and a client described from the `REDIS_*` variables.
