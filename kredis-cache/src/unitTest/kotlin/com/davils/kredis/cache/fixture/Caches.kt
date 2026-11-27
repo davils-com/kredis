@@ -16,6 +16,7 @@
 
 package com.davils.kredis.cache.fixture
 
+import com.davils.kollect.core.MeterRegistry
 import com.davils.kore.core.annotation.DavilsExperimental
 import com.davils.kore.core.concurrency.SingleFlight
 import com.davils.kredis.cache.Cache
@@ -27,9 +28,9 @@ import com.davils.kredis.serialization.Serialized
 internal val PROFILES: Namespace<Profile> = Namespace.of("profiles", Serialized.json<Profile>())
 
 @OptIn(DavilsExperimental::class)
-internal fun cacheOf(backend: Backend, name: String = "test"): Cache = Cache(
+internal fun cacheOf(backend: Backend, name: String = "test", registry: MeterRegistry? = null): Cache = Cache(
     backend = backend,
-    telemetry = CacheTelemetry(name = name, kind = backend.kind, registry = null),
+    telemetry = CacheTelemetry(name = name, kind = backend.kind, registry = registry),
     flights = SingleFlight(),
     name = name,
     tenant = null,

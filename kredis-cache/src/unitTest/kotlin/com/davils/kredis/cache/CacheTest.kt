@@ -55,6 +55,7 @@ private const val DEGRADED: Int = 3
 private const val DOWN: Int = 7
 private val ALICE: Profile = Profile(name = "alice", age = AGE)
 private val LIFETIME: Duration = 1.minutes
+private val DOWN_REPLY: Reply = Reply.Error("ERR down")
 
 private fun pageOf(cursor: String, keys: List<String>): Reply {
     val found = Reply.Elements(keys.map { key -> Reply.Bulk(key.encodeToByteString()) })
@@ -159,7 +160,7 @@ class CacheTest : FunSpec({
 
         test("reports a backend that does not answer and loads instead") {
             val failure = ClientFailure.Connection(Phase.Connect)
-            val fake = FakeCommands { Reply.Error("ERR down") }
+            val fake = FakeCommands { DOWN_REPLY }
             val cache = cacheOf(RedisBackend(fake))
             cache.get(PROFILES.key("1")).shouldBeInstanceOf<Outcome.Failure<CacheFailure.Unavailable>>()
             cache.getOrLoad(PROFILES.key("1"), LIFETIME) { ALICE } shouldBe ALICE
@@ -167,7 +168,7 @@ class CacheTest : FunSpec({
         }
 
         test("degrades after three failures in a row and is down after ten") {
-            val cache = cacheOf(RedisBackend(FakeCommands { Reply.Error("ERR down") }))
+            val cache = cacheOf(RedisBackend(FakeCommands { DOWN_REPLY }))
             cache.check().status shouldBe HealthStatus.Up
             repeat(DEGRADED) { cache.get(PROFILES.key("1")) }
             cache.check().status shouldBe HealthStatus.Degraded
@@ -225,6 +226,66 @@ class CacheTest : FunSpec({
             cache.get(PROFILES.key("1"))
             val names = registry.snapshot().families.map { family -> family.descriptor.name.value }
             names shouldContainAll listOf(CacheTelemetry.OPERATIONS, CacheTelemetry.LOOKUPS, CacheTelemetry.LOADS)
+        }
+    }
+
+    context("the outcomes") {
+        test("are counted for every kind of failure and for joined loads") {
+            val registry = meterRegistry()
+            val down = cacheOf(RedisBackend(FakeCommands { DOWN_REPLY }), registry = registry)
+            down.get(PROFILES.key("1"))
+            val corrupt = cacheOf(
+                RedisBackend(FakeCommands { Reply.Bulk("x".encodeToByteString()) }),
+                registry = registry,
+            )
+            corrupt.get(PROFILES.key("1")) shouldBe Outcome.Failure(CacheFailure.Corrupt)
+            val memory = memoryCache { meters = registry }
+            memory.put(PROFILES.key("1"), ALICE, Duration.ZERO) shouldBe
+                Outcome.Failure(CacheFailure.InvalidLifetime(Duration.ZERO))
+            coroutineScope {
+                val loads = (1..CALLERS).map {
+                    async {
+                        memory.getOrLoad(PROFILES.key("2"), LIFETIME) {
+                            delay(10.milliseconds)
+                            ALICE
+                        }
+                    }
+                }
+                loads.awaitAll()
+            }
+            val names = registry.snapshot().families.map { family -> family.descriptor.name.value }
+            names shouldContainAll listOf(CacheTelemetry.OPERATIONS, CacheTelemetry.LOADS)
+        }
+    }
+
+    context("a scan") {
+        test("fails on a page without a list of keys or without a cursor") {
+            val shapes = listOf(
+                Reply.Elements(listOf(Reply.Bulk("0".encodeToByteString()), Reply.Integer(1))),
+                Reply.Elements(emptyList()),
+            )
+            shapes.forEach { shape ->
+                val cache = cacheOf(RedisBackend(FakeCommands { shape }))
+                cache.invalidateAll(PROFILES).shouldBeInstanceOf<Outcome.Failure<CacheFailure.Unavailable>>()
+            }
+        }
+
+        test("stops when the keys it found cannot be unlinked") {
+            val fake = FakeCommands { command ->
+                val isScan = command.name == "SCAN"
+                Reply.Error("ERR no").takeUnless { isScan } ?: pageOf("0", listOf("k1"))
+            }
+            val cache = cacheOf(RedisBackend(fake))
+            cache.invalidateAll(PROFILES).shouldBeInstanceOf<Outcome.Failure<CacheFailure.Unavailable>>()
+        }
+    }
+
+    context("a cache in memory with few entries") {
+        test("keeps its index of keys small") {
+            val cache = memoryCache { maxEntries = 2 }
+            repeat(CALLERS) { index -> cache.put(PROFILES.key("$index"), ALICE, LIFETIME) }
+            cache.invalidateAll(PROFILES) shouldBe Outcome.Success(Unit)
+            cache.get(PROFILES.key("1")) shouldBe Outcome.Success(null)
         }
     }
 })

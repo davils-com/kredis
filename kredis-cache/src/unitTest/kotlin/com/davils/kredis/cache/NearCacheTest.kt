@@ -80,5 +80,24 @@ class NearCacheTest : FunSpec({
             invalidations.emit(Invalidation.Changed(listOf(Key.of("unrelated"))))
             near.kind shouldBe "redis+near"
         }
+
+        test("asks the server again for a value it does not have") {
+            val fake = FakeCommands { Reply.Nil }
+            val configuration = run {
+                val builder = CacheBuilder()
+                builder.isTracked = true
+                builder.nearCache { isEnabled = true }
+                builder.build()
+            }
+            val near = NearBackend(
+                remote = RedisBackend(fake),
+                configuration = configuration,
+                invalidations = MutableSharedFlow(),
+                scope = backgroundScope,
+            )
+            val cache = cacheOf(near)
+            repeat(2) { cache.get(PROFILES.key("1")) shouldBe Outcome.Success(null) }
+            fake.commands.size shouldBe 2
+        }
     }
 })
