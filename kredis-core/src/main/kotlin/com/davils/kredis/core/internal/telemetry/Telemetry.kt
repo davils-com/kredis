@@ -143,9 +143,12 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
     }
 
     private fun ended(span: Span, result: Outcome<*, ClientFailure>?) {
-        if (result is Outcome.Success) return span.end(SpanOutcome.Ok)
-        val failure = (result as? Outcome.Failure)?.failure
-        span.attribute(key = FAILURE, value = failure?.toString() ?: CANCELLED)
+        val failure = when (result) {
+            is Outcome.Success -> return span.end(SpanOutcome.Ok)
+            is Outcome.Failure -> result.failure.toString()
+            null -> CANCELLED
+        }
+        span.attribute(key = FAILURE, value = failure)
         span.end(SpanOutcome.Error)
     }
 
