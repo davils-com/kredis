@@ -194,6 +194,8 @@ style:
       - '**/patterns/queue/Delivery.kt'
       - '**/patterns/ratelimit/RateDecision.kt'
       - '**/patterns/ratelimit/RateLimit.kt'
+      - '**/cluster/ClusterEvent.kt'
+      - '**/cluster/topology/Node.kt'
   # The compiler rejects an explicit Unit return type as redundant under warnings as errors.
   OptionalUnit:
     active: false
