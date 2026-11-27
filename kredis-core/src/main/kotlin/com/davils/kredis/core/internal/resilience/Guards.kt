@@ -84,7 +84,6 @@ internal class Guards(configuration: ClientConfiguration, environment: Environme
             config = timeLimiterConfig { timeout = commandTimeout },
             environment = environment,
         ),
-        limit = commandTimeout,
         phase = Phase.Reply,
     )
 
@@ -101,7 +100,6 @@ internal class Guards(configuration: ClientConfiguration, environment: Environme
         ),
         protections = listOfNotNull(connectBreaker),
         limiter = null,
-        limit = null,
         phase = Phase.Connect,
     )
 

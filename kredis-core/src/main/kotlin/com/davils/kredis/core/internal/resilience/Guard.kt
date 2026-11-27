@@ -28,13 +28,11 @@ import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.FailureClass
 import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.failure.RejectionKind
-import kotlin.time.Duration
 
 internal class Guard(
-    private val retrying: Retry?,
+    private val retrying: Retry,
     private val protections: List<Stage>,
     private val limiter: TimeLimiter?,
-    private val limit: Duration?,
     private val phase: Phase,
 ) {
     suspend fun <T> run(
@@ -62,8 +60,7 @@ internal class Guard(
     private suspend fun <T> guarded(block: suspend () -> Attempt<T>): Attempt<T> {
         val timed: suspend () -> Attempt<T> = { timed(block) }
         val protected = protections.foldRight(timed) { stage, inner -> { stage.execute(inner) } }
-        val retry = retrying ?: return protected()
-        return retry.execute(protected)
+        return retrying.execute(protected)
     }
 
     private suspend fun <T> timed(block: suspend () -> Attempt<T>): Attempt<T> {
@@ -71,7 +68,7 @@ internal class Guard(
         return try {
             current.execute(block)
         } catch (_: CallTimeoutException) {
-            Attempt.Failed(ClientFailure.Timeout(limit ?: Duration.ZERO, phase), isRetryable = false)
+            Attempt.Failed(ClientFailure.Timeout(current.config.timeout, phase), isRetryable = false)
         }
     }
 
