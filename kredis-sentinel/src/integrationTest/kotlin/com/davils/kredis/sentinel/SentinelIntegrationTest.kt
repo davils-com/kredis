@@ -63,6 +63,7 @@ class SentinelIntegrationTest : FunSpec({
                 piped.getOrNull()?.result shouldBe Outcome.Success(VALUE)
                 committed.getOrNull()?.let { result -> result is TransactionResult.Committed } shouldBe true
                 popped shouldBe Outcome.Success(Outcome.Success(null))
+                sentinel.block(popped("queue", 1.seconds)) shouldBe Outcome.Success(null)
                 sentinel.execute(get(FOUND)) shouldBe Outcome.Success(CHANGED)
                 sentinel.primary.value shouldBe servers.primary.address()
                 sentinel.toString() shouldContain "3 sentinels"

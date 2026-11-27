@@ -24,13 +24,15 @@ import com.davils.kollect.core.health.ReasonCode
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.flatMap
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
 import com.davils.kore.core.outcome.onFailure
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.Ticker
+import com.davils.kredis.core.command.BlockingCommand
+import com.davils.kredis.core.command.BlockingCommands
 import com.davils.kredis.core.command.Command
-import com.davils.kredis.core.command.Commands
 import com.davils.kredis.core.command.Safety
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.execution.Exclusive
@@ -78,7 +80,7 @@ public class Sentinel internal constructor(
     connector: PeerConnector,
     parent: CoroutineScope,
     dispatcher: CoroutineDispatcher,
-) : Commands, HealthIndicator, AutoCloseable {
+) : BlockingCommands, HealthIndicator, AutoCloseable {
     private val job = SupervisorJob(parent.coroutineContext[Job])
 
     private val scope = CoroutineScope(parent.coroutineContext + job + dispatcher)
@@ -136,6 +138,19 @@ public class Sentinel internal constructor(
      */
     override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> = admitted {
         followed { peer -> executed(peer, command) }
+    }
+
+    /**
+     * Runs the blocking [command] on a connection of the pool of the primary, as [exclusive] lends it, and hands back
+     * its result. It is never tried again, not even after the primary refused it with `READONLY`.
+     *
+     * @param R the type of the decoded reply.
+     * @param command the command.
+     * @return the decoded reply, or why no primary was found, no connection could be borrowed or the command failed.
+     * @since 1.0.0
+     */
+    override suspend fun <R> block(command: BlockingCommand<R>): Outcome<R, ClientFailure> = admitted {
+        followed { peer -> blocked(peer, command) }
     }
 
     /**
@@ -242,6 +257,11 @@ public class Sentinel internal constructor(
     ): Outcome<R, ClientFailure> = when (val peer = discovery.peer()) {
         is Outcome.Success -> block(peer.value)
         is Outcome.Failure -> peer
+    }
+
+    private suspend fun <R> blocked(peer: DataPeer, command: BlockingCommand<R>): Outcome<R, ClientFailure> {
+        val leased = peer.exclusive { block(command) }
+        return leased.flatMap { result -> result }.onFailure(::observed)
     }
 
     private suspend fun <R> executed(peer: DataPeer, command: Command<R>): Outcome<R, ClientFailure> {

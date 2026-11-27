@@ -27,6 +27,7 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
+import com.davils.kredis.core.command.BlockingCommand
 import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
@@ -66,7 +67,7 @@ private const val KEY: String = "key"
 private const val PEERS: Int = 20
 private const val LOOKUP: Int = 2
 private const val TWICE: Double = 2.0
-private const val CALLS: Double = 4.0
+private const val CALLS: Double = 5.0
 private const val EVENTS: Int = 3
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -303,6 +304,7 @@ class SentinelTest : FunSpec({
             sentinel.pipeline { } shouldBe Outcome.Failure(DOWN)
             sentinel.transaction { } shouldBe Outcome.Failure(DOWN)
             sentinel.exclusive { } shouldBe Outcome.Failure(DOWN)
+            sentinel.block(BlockingCommand(read("k"), null)) shouldBe Outcome.Failure(DOWN)
 
             registry.valueOf(Meters.RESOLUTIONS, "failed") shouldBe CALLS
         }
@@ -315,6 +317,7 @@ class SentinelTest : FunSpec({
             sentinel.pipeline { } shouldBe Outcome.Failure(FakeDataPeer.NOT_RUN)
             sentinel.transaction { } shouldBe Outcome.Failure(FakeDataPeer.NOT_RUN)
             sentinel.exclusive { } shouldBe Outcome.Failure(FakeDataPeer.NOT_RUN)
+            sentinel.block(BlockingCommand(read("k"), null)) shouldBe Outcome.Failure(FakeDataPeer.NOT_RUN)
         }
 
         test("hands out its client and its health") {
@@ -395,6 +398,7 @@ class SentinelTest : FunSpec({
             sentinel.pipeline { } shouldBe closed
             sentinel.transaction { } shouldBe closed
             sentinel.exclusive { } shouldBe closed
+            sentinel.block(BlockingCommand(read("k"), null)) shouldBe closed
             sentinel.client() shouldBe closed
             sentinel.check() shouldBe Health.down(ReasonCode.Reported)
             sentinel.toString() shouldBe "Sentinel(sentinel, primary=$P, 1 sentinels, closed)"
