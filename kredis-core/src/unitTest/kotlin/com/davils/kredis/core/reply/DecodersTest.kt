@@ -16,15 +16,18 @@
 
 package com.davils.kredis.core.reply
 
+import com.davils.kredis.core.fixture.MARKER
 import com.davils.kredis.core.fixture.bulk
 import com.davils.kredis.core.fixture.elements
 import com.davils.kredis.core.fixture.entries
 import com.davils.kredis.core.fixture.integer
+import com.davils.kredis.core.fixture.replies
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.property.checkAll
 import kotlinx.io.bytestring.encodeToByteString
 
 private const val SECRET: String = "never-shown"
@@ -64,6 +67,54 @@ class DecodersTest : FunSpec({
             ).forEach { result ->
                 result.shouldBeInstanceOf<DecodeResult.Rejected>().reason shouldNotContain SECRET
             }
+        }
+
+        test("name the shape of the reply they reject but never its content") {
+            val shapes = listOf(
+                Reply.Status(SECRET) to "a status",
+                Reply.Error(SECRET) to "an error",
+                integer(1) to "an integer",
+                bulk(SECRET) to "a bulk string of 11 bytes",
+                Reply.Verbatim(format = "txt", text = SECRET) to "a verbatim string",
+                Reply.Nil to "nil",
+                Reply.Bool(true) to "a boolean",
+                Reply.Decimal(HALVES) to "a double",
+                Reply.BigNumber(SECRET) to "a big number",
+                elements(bulk(SECRET)) to "an array of 1 elements",
+                Reply.Members(listOf(bulk(SECRET), bulk(SECRET))) to "a set of 2 members",
+                entries(bulk(SECRET) to bulk(SECRET)) to "a map of 1 entries",
+                Reply.Push(emptyList()) to "a push of 0 elements",
+            )
+            shapes.forEach { (reply, shape) ->
+                Decoders.rejected("nil", reply) shouldBe DecodeResult.Rejected("expected nil but got $shape")
+            }
+        }
+
+        test("decode or reject any reply without throwing and without repeating its content") {
+            val decoders = listOf(
+                Decoders.ok,
+                Decoders.status,
+                Decoders.integer,
+                Decoders.boolean,
+                Decoders.bytes,
+                Decoders.text,
+                Decoders.decimal,
+                Decoders.list(Decoders.text),
+                Decoders.map(Decoders.text, Decoders.integer),
+                Decoders.nullable(Decoders.list(Decoders.decimal)),
+            )
+            checkAll(replies()) { reply ->
+                decoders.forEach { decoder ->
+                    val result = decoder.decode(reply)
+                    (result as? DecodeResult.Rejected)?.reason.orEmpty() shouldNotContain MARKER
+                }
+            }
+        }
+
+        test("reject an OK or a number in a reply of another type") {
+            Decoders.ok.decode(integer(1)).shouldBeInstanceOf<DecodeResult.Rejected>()
+            Decoders.decimal.decode(Reply.Nil).shouldBeInstanceOf<DecodeResult.Rejected>()
+            Decoders.decimal.decode(Reply.Bool(true)).shouldBeInstanceOf<DecodeResult.Rejected>()
         }
     }
 
