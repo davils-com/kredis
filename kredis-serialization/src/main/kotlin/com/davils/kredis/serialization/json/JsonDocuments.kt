@@ -109,7 +109,7 @@ public class JsonDocuments(
     }
 
     /**
-     * `JSON.MERGE`: merges [value] into the value at [path] as RFC 7386 describes.
+     * `JSON.MERGE`: merges [value] into the value at [path] as RFC 7396 describes.
      *
      * @param T the type of the value.
      * @param key the key.

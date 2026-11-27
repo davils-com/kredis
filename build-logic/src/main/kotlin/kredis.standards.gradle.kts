@@ -40,10 +40,10 @@ kreate {
             rfc(8259) {
                 note = "JSON: the JSON codec of kredis-serialization and the JSON documents it stores in Redis."
             }
-            rfc(7386) {
+            rfc(7396) {
                 note = "JSON Merge Patch: the patches kredis-serialization sends with JSON.MERGE."
             }
-            rfc(8446) {
+            rfc(9846) {
                 note = "TLS 1.3: the version every connection of kredis negotiates through krypt-tls."
             }
             rfc(8949) {
