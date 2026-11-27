@@ -118,6 +118,9 @@ class JsonDocumentsTest : FunSpec({
                 elements(bulk("unknown")),
             ).shouldBeInstanceOf<Outcome.Failure<ClientFailure.Decode>>()
             answered(json.type(KEY), integer(1)).shouldBeInstanceOf<Outcome.Failure<ClientFailure.Decode>>()
+            answered(json.type(KEY), elements(integer(1))).shouldBeInstanceOf<Outcome.Failure<ClientFailure.Decode>>()
+            wordsOf(json.get(KEY, Int.serializer())) shouldBe listOf("JSON.GET", "k", "$")
+            wordsOf(json.clear(KEY)) shouldBe listOf("JSON.CLEAR", "k", "$")
             answered(json.increment(KEY, PATH, HALF), elements(integer(1), Reply.Decimal(HALF), Reply.Nil)) shouldBe
                 Outcome.Success(listOf(1.0, HALF, null))
             answered(json.increment(KEY, PATH, HALF), bulk("[1.5,null]")) shouldBe Outcome.Success(listOf(SPENT, null))

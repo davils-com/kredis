@@ -50,6 +50,7 @@ class SerializedTest : FunSpec({
                 Serialized.cbor(Point.serializer()),
                 Serialized.protobuf(Point.serializer()),
                 Serialized.binary(Point.serializer(), Cbor),
+                Serialized.json(Point.serializer()),
             )
             checkAll(Arb.int(), Arb.int()) { x, y ->
                 codecs.forEach { codec ->
@@ -102,6 +103,8 @@ class SerializedTest : FunSpec({
             decodeLimits { maxBytes = Limits.MAX_BYTES }.maxBytes shouldBe Limits.MAX_BYTES
             decodeLimits { maxDepth = Limits.MAX_DEPTH }.maxDepth shouldBe Limits.MAX_DEPTH
             shouldThrow<ValidationException> { decodeLimits { maxBytes = 0 } }
+            shouldThrow<ValidationException> { decodeLimits { maxBytes = Limits.MAX_BYTES + 1 } }
+            shouldThrow<ValidationException> { decodeLimits { maxDepth = 0 } }
             shouldThrow<ValidationException> { decodeLimits { maxDepth = Limits.MAX_DEPTH + 1 } }
             DecodeLimits.DEFAULT.toString() shouldBe "DecodeLimits(maxBytes=16777216, maxDepth=64)"
         }
