@@ -88,3 +88,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "kredis"
+include(":kredis-core")
+include(":kredis-fixture")

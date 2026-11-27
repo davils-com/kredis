@@ -1,0 +1,114 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kredis.core.internal.connection
+
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kredis.core.ClientConfiguration
+import com.davils.kredis.core.endpoint.ServerAddress
+import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.core.failure.Phase
+import com.davils.kredis.core.internal.resilience.Guard
+import com.davils.kredis.core.internal.telemetry.Diagnostics
+import com.davils.kredis.core.internal.transport.TransportApi
+import com.davils.kredis.core.internal.transport.TransportOpen
+import com.davils.kredis.core.internal.transport.TransportRequest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
+
+@OptIn(ExperimentalAtomicApi::class)
+internal class ConnectionFactory(
+    private val configuration: ClientConfiguration,
+    address: ServerAddress,
+    private val transport: TransportApi,
+    private val scope: CoroutineScope,
+    private val guard: Guard,
+    private val wiring: ConnectionWiring,
+) {
+    private val diagnostics = Diagnostics(configuration.telemetry.isDiagnosticsEnabled)
+
+    private val handshake = Handshake(configuration, diagnostics)
+
+    private val timeSource = configuration.telemetry.timeSource
+
+    val node: String = address.toString()
+
+    private val request = TransportRequest(
+        address = address,
+        tls = configuration.tls,
+        connectTimeout = configuration.connection.connectTimeout,
+        isTcpNoDelay = configuration.connection.isTcpNoDelay,
+        isKeepAlive = configuration.connection.isKeepAlive,
+        resolver = wiring.resolver,
+        channelGroup = configuration.connection.channelGroup,
+        diagnostics = diagnostics,
+    )
+
+    suspend fun open(isTracked: Boolean = false): Outcome<Connection, ClientFailure> = guard.connect {
+        val started = timeSource.markNow()
+        val result = attempt(isTracked)
+        when (result) {
+            is Outcome.Success -> wiring.observer.opened(
+                node = node,
+                connection = result.value.id,
+                info = checkNotNull(result.value.info),
+                duration = started.elapsedNow(),
+            )
+
+            is Outcome.Failure -> wiring.observer.failed(node, result.failure, started.elapsedNow())
+        }
+        result
+    }
+
+    suspend fun reauthenticate(connection: Connection): ClientFailure? = handshake.reauthenticate(connection)
+
+    private suspend fun attempt(isTracked: Boolean): Outcome<Connection, ClientFailure> {
+        val channel = when (val opened = transport.open(request)) {
+            is TransportOpen.Opened -> opened.channel
+            is TransportOpen.Failed -> return Outcome.Failure(opened.failure)
+        }
+        val connection = Connection(
+            id = wiring.ids.incrementAndFetch(),
+            node = node,
+            channel = channel,
+            limits = configuration.limits,
+            timeSource = timeSource,
+            listener = wiring.listener,
+            diagnostics = diagnostics,
+            pushCapacity = configuration.connection.pushCapacity,
+        )
+        connection.start(scope)
+        val timeout = configuration.connection.connectTimeout
+        val greeted = withTimeoutOrNull(timeout) { handshake.perform(connection, isTracked) }
+            ?: HandshakeResult.Failed(ClientFailure.Timeout(timeout, Phase.Handshake))
+        return when (greeted) {
+            is HandshakeResult.Ready -> ready(connection, greeted)
+            is HandshakeResult.Failed -> refused(connection, greeted.failure)
+        }
+    }
+
+    private fun ready(connection: Connection, ready: HandshakeResult.Ready): Outcome<Connection, ClientFailure> {
+        connection.negotiate(ready.info)
+        return Outcome.Success(connection)
+    }
+
+    private fun refused(connection: Connection, failure: ClientFailure): Outcome<Connection, ClientFailure> {
+        connection.close()
+        return Outcome.Failure(failure)
+    }
+}
