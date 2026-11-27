@@ -20,6 +20,7 @@ import com.davils.knot.environment.environment
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kredis.core.ClientBuilder
 import com.davils.kredis.core.ClientConfiguration
+import com.davils.kredis.core.Limits
 import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.redis
 import com.davils.kredis.fixture.pki.TestPki
@@ -27,6 +28,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.string
@@ -37,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.test.StandardTestDispatcher
 
 private const val SECRET: String = "s3cr%40t"
 private const val DATABASE: Int = 2
@@ -46,6 +49,8 @@ private const val HOST: String = "REDIS_HOST"
 private const val PORT_NAME: String = "REDIS_PORT"
 private const val DATABASE_NAME: String = "REDIS_DATABASE"
 private const val PROTOCOL_NAME: String = "REDIS_PROTOCOL"
+private const val MAX_URL: Int = 2_048
+private const val SAMPLE: String = "redis://u:p@h:1/2"
 
 private suspend fun configured(
     variables: Map<String, String>,
@@ -101,12 +106,41 @@ class EnvironmentsTest : FunSpec({
             configuration.credentials?.run { credentials().username } shouldBe null
         }
 
+        test("reads the parts without a URL and leaves the rest to the builder") {
+            val pki = TestPki.shared()
+            val configuration = configured(
+                mapOf(HOST to "cache", "REDIS_USERNAME" to "app"),
+                configure = { tls { context = pki.context() } },
+            )
+            configuration.endpoint.address.toString() shouldBe "cache:6379"
+            configuration.credentials shouldBe null
+            configuration.tls.isEnabled shouldBe true
+        }
+
+        test("reads the variables of the process unless given others") {
+            val dispatcher = StandardTestDispatcher()
+            val pki = TestPki.shared()
+            coroutineScope {
+                val owner = CoroutineScope(coroutineContext + Job())
+                val client = redis(owner, dispatcher) {
+                    environment()
+                    tls { context = pki.context() }
+                }
+                client.configuration.endpoint.database shouldBe 0
+                client.close()
+                owner.cancel()
+            }
+        }
+
         test("refuses malformed variables without showing them") {
             val refused = shouldThrow<ValidationException> { configured(mapOf(URL to "http://$SECRET")) }
             refused.message shouldNotContain SECRET
             shouldThrow<ValidationException> { configured(mapOf(PORT_NAME to "0")) }
             shouldThrow<ValidationException> { configured(mapOf(PROTOCOL_NAME to "4")) }
             shouldThrow<ValidationException> { configured(mapOf(DATABASE_NAME to "-1")) }
+            shouldThrow<ValidationException> { configured(mapOf(PORT_NAME to "65536")) }
+            shouldThrow<ValidationException> { configured(mapOf(HOST to "h".repeat(Limits.MAX_HOST_LENGTH + 1))) }
+            shouldThrow<ValidationException> { configured(mapOf(URL to "redis://" + "h".repeat(MAX_URL))) }
         }
     }
 
@@ -127,6 +161,7 @@ class EnvironmentsTest : FunSpec({
                 "redis://",
                 "redis://h:0",
                 "redis://h:x",
+                "redis://h:65536",
                 "redis://h/x",
                 "redis://h/99999999",
                 "redis://h?db=1",
@@ -138,6 +173,21 @@ class EnvironmentsTest : FunSpec({
                 "redis://%zz@h",
                 "tcp://h",
             ).forEach { text -> Urls.parseOrNull(text) shouldBe null }
+            val url = Urls.parseOrNull(SAMPLE).shouldNotBeNull()
+            val same = Urls.parseOrNull(SAMPLE).shouldNotBeNull()
+            url shouldBe same
+            url.hashCode() shouldBe same.hashCode()
+            listOf(
+                "rediss://u:p@h:1/2",
+                "redis://u:p@g:1/2",
+                "redis://u:p@h:3/2",
+                "redis://u:p@h:1/3",
+                "redis://v:p@h:1/2",
+                "redis://u:q@h:1/2",
+            ).forEach { other -> url shouldNotBe Urls.parseOrNull(other) }
+            url shouldNotBe SAMPLE
+            val bare = Urls.parseOrNull("redis://h").shouldNotBeNull()
+            bare.toString() shouldBe "Url(secured=false, port=default, database=default)"
             val secret = Urls.parseOrNull("redis://u:$SECRET@h").shouldNotBeNull()
             secret.toString() shouldNotContain SECRET
             secret.password shouldBe "s3cr@t"
