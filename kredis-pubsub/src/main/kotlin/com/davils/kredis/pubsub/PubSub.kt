@@ -17,7 +17,6 @@
 package com.davils.kredis.pubsub
 
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.command
 import com.davils.kredis.core.failure.ClientFailure
@@ -64,7 +63,8 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * opened with the first subscription, opened again after a backoff whenever it breaks and then subscribes every topic
  * again; messages published while it was down are lost. Every subscriber has a buffer of its own, and a subscriber
  * that falls behind loses messages as [PubSubConfiguration.overflow] decides instead of stalling the others; every
- * lost message is counted. The Pub/Sub needs RESP3; on RESP2 it turns [PubSubState.Unsupported].
+ * lost message is counted. It works on RESP3 and on RESP2, where the connection carries nothing but subscriptions;
+ * a connection whose protocol is unknown turns it [PubSubState.Unsupported].
  *
  * A Pub/Sub is safe to use from many coroutines at once. It runs its one coroutine in a child of the scope it was
  * built with; closing it, closing its client or cancelling that scope ends it. It never logs and never shows a
@@ -237,7 +237,7 @@ public class PubSub internal constructor(
     }
 
     private suspend fun served(connection: PushConnection, hasServed: Boolean): Boolean {
-        if (connection.protocol != Protocol.Resp3) return unsupported(connection)
+        if (connection.protocol == null) return unsupported(connection)
         try {
             listened(connection, hasServed)
         } finally {

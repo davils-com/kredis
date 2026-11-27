@@ -257,8 +257,21 @@ class PubSubTest : FunSpec({
             )
         }
 
-        test("are refused when they cannot speak RESP3") {
+        test("are carried on RESP2 as on RESP3") {
             val connection = ScriptedConnection(Protocol.Resp2)
+            val pubSub = pubSubOf(connected(connection))
+
+            val received = async { pubSub.subscribe(listOf(NEWS_KEY)).first() }
+            yield()
+            connection.send(push(MESSAGE, NEWS, HELLO))
+
+            received.await() shouldBe NEWS_MESSAGE
+            pubSub.state.value shouldBe PubSubState.Subscribed
+            pubSub.close()
+        }
+
+        test("are refused when the connection negotiated no protocol") {
+            val connection = ScriptedConnection(protocol = null)
             val registry = meterRegistry()
             val pubSub = pubSubOf(connected(connection)) { meters = registry }
 

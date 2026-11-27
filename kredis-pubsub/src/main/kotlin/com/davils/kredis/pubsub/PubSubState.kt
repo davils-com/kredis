@@ -52,8 +52,8 @@ public enum class PubSubState {
     Reconnecting,
 
     /**
-     * The server or the client speaks RESP2, on which the replies to `SUBSCRIBE` cannot be told from push messages;
-     * every subscription was completed and new ones complete at once.
+     * The connection negotiated no protocol, so its replies to `SUBSCRIBE` cannot be told from messages; every
+     * subscription was completed and new ones complete at once.
      *
      * @since 1.0.0
      */

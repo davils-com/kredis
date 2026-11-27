@@ -26,7 +26,7 @@ import com.davils.kredis.core.failure.ClientFailure
 
 internal class ClientConnector(private val client: Client) : PushConnector {
     override suspend fun connect(): Outcome<PushConnection, ClientFailure> {
-        val opened = client.dedicated()
+        val opened = client.dedicated(isSubscriber = true)
         return opened.map(::DedicatedPushConnection)
     }
 }
