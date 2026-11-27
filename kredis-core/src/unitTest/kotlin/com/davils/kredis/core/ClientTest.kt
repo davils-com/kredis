@@ -498,6 +498,7 @@ class ClientTest : FunSpec({
             val client = clientOf(ScriptedTransport(server))
             val dedicated = client.dedicated().shouldBeInstanceOf<Outcome.Success<DedicatedConnection>>().value
             dedicated.protocol shouldBe Protocol.Resp3
+            dedicated.toString() shouldBe "DedicatedConnection(1, isOpen=true)"
             dedicated.post(command("SUBSCRIBE", Decoders.unit) { token("c") }) shouldBe Outcome.Success(Unit)
             dedicated.pushes.receive() shouldBe push(bulk("subscribe"), bulk("c"), integer(1))
             dedicated.execute(get("a")) shouldBe Outcome.Success("OK")

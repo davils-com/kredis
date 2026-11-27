@@ -188,6 +188,22 @@ class TelemetryTest : FunSpec({
         }
     }
 
+    context("a reply whose caller left").config(coroutineTestScope = true) {
+        test("never reaches the next caller") {
+            val server = ScriptedServer { command -> emptyList<Reply>().takeIf { command.first() == "GET" } }
+            val transport = ScriptedTransport(server)
+            val client = clientOf(transport) { resilience { attempts = 1 } }
+            val gone = async { client.execute(get("a")) }
+            yield()
+            gone.cancel()
+            val next = async { client.execute(get("b")) }
+            yield()
+            transport.channels.single().send(bulk("first"))
+            transport.channels.single().send(bulk("second"))
+            next.await() shouldBe Outcome.Success("second")
+        }
+    }
+
     context("client tracking").config(coroutineTestScope = true) {
         test("passes on what it can read of an invalidation and ignores every other push") {
             val transport = ScriptedTransport(ScriptedServer())
