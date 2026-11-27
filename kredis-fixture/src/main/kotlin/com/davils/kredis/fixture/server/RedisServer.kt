@@ -23,14 +23,23 @@ public class RedisServer(private val container: RedisContainer) : AutoCloseable 
 
     public val port: Port get() = Port(container.getMappedPort(RedisContainer.PORT))
 
+    public val networkAddress: String
+        get() {
+            val networks = container.containerInfo.networkSettings.networks
+            val network = networks.values.first()
+            return network.ipAddress.orEmpty()
+        }
+
     public fun started(): RedisServer {
         if (!container.isRunning) container.start()
         return this
     }
 
+    public fun cli(vararg arguments: String): String = cli(arguments.toList())
+
     @Suppress("SpreadOperator")
-    public fun cli(vararg arguments: String): String {
-        val command = arrayOf("redis-cli") + arguments
+    public fun cli(arguments: List<String>): String {
+        val command = (listOf("redis-cli") + arguments).toTypedArray()
         val result = container.execInContainer(*command)
         return result.stdout.trim()
     }

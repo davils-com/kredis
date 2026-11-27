@@ -43,6 +43,8 @@ public object Servers {
     private val lock = Mutex()
     private val databases = AtomicInt(0)
     private var securedServer: RedisServer? = null
+    private var clusterServers: ClusterServers? = null
+    private var sentinelServers: SentinelServers? = null
 
     private val users: List<String> = listOf(
         "--user", "default", "off",
@@ -59,6 +61,14 @@ public object Servers {
 
     public suspend fun secured(): RedisServer = lock.withLock {
         securedServer ?: securedOf(TestPki.shared()).also { server -> securedServer = server }
+    }
+
+    public suspend fun cluster(): ClusterServers = lock.withLock {
+        clusterServers ?: ClusterServers.started().also { servers -> clusterServers = servers }
+    }
+
+    public suspend fun sentinel(): SentinelServers = lock.withLock {
+        sentinelServers ?: SentinelServers.started().also { servers -> sentinelServers = servers }
     }
 
     public fun database(): Int = databases.incrementAndFetch() % RedisContainer.DATABASES
