@@ -1,34 +1,5 @@
-public abstract interface com/davils/kredis/sentinel/AddressMap {
-	public static final field Companion Lcom/davils/kredis/sentinel/AddressMap$Companion;
-	public abstract fun map (Lcom/davils/kredis/core/endpoint/ServerAddress;)Lcom/davils/kredis/core/endpoint/ServerAddress;
-}
-
-public final class com/davils/kredis/sentinel/AddressMap$Companion {
-	public final fun getIdentity ()Lcom/davils/kredis/sentinel/AddressMap;
-}
-
-public final class com/davils/kredis/sentinel/AddressMapBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
-	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
-	protected fun assemble ()Lcom/davils/kredis/sentinel/AddressTable;
-	public final fun from-CRs6AN8 (Ljava/lang/String;I)Lcom/davils/kredis/sentinel/AddressMapBuilder$Origin;
-	public static synthetic fun from-CRs6AN8$default (Lcom/davils/kredis/sentinel/AddressMapBuilder;Ljava/lang/String;IILjava/lang/Object;)Lcom/davils/kredis/sentinel/AddressMapBuilder$Origin;
-	protected fun getSubject ()Ljava/lang/String;
-}
-
-public final class com/davils/kredis/sentinel/AddressMapBuilder$Origin {
-	public final fun to-CRs6AN8 (Ljava/lang/String;I)V
-	public static synthetic fun to-CRs6AN8$default (Lcom/davils/kredis/sentinel/AddressMapBuilder$Origin;Ljava/lang/String;IILjava/lang/Object;)V
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/davils/kredis/sentinel/AddressTable : com/davils/kredis/sentinel/AddressMap, com/davils/kore/core/validation/Validatable {
-	public final fun getEntries ()Ljava/util/Map;
-	public fun map (Lcom/davils/kredis/core/endpoint/ServerAddress;)Lcom/davils/kredis/core/endpoint/ServerAddress;
-	public fun toString ()Ljava/lang/String;
-	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
-}
-
-public final class com/davils/kredis/sentinel/Sentinel : com/davils/kredis/core/command/Commands, com/davils/kollect/core/health/HealthIndicator, java/lang/AutoCloseable {
+public final class com/davils/kredis/sentinel/Sentinel : com/davils/kredis/core/command/BlockingCommands, com/davils/kollect/core/health/HealthIndicator, java/lang/AutoCloseable {
+	public fun block (Lcom/davils/kredis/core/command/BlockingCommand;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun check (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun client (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun close ()V
@@ -54,7 +25,7 @@ public final class com/davils/kredis/sentinel/SentinelBuilder : com/davils/kore/
 	public final fun addressMap (Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kredis/sentinel/SentinelConfiguration;
-	public final fun getAddressMap ()Lcom/davils/kredis/sentinel/AddressMap;
+	public final fun getAddressMap ()Lcom/davils/kredis/core/endpoint/AddressMap;
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
 	public final fun getMaster ()Ljava/lang/String;
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
@@ -66,7 +37,7 @@ public final class com/davils/kredis/sentinel/SentinelBuilder : com/davils/kore/
 	public final fun sentinel-CRs6AN8 (Ljava/lang/String;I)V
 	public static synthetic fun sentinel-CRs6AN8$default (Lcom/davils/kredis/sentinel/SentinelBuilder;Ljava/lang/String;IILjava/lang/Object;)V
 	public final fun sentinelNode (Lkotlin/jvm/functions/Function1;)V
-	public final fun setAddressMap (Lcom/davils/kredis/sentinel/AddressMap;)V
+	public final fun setAddressMap (Lcom/davils/kredis/core/endpoint/AddressMap;)V
 	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
 	public final fun setMaster (Ljava/lang/String;)V
 	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
@@ -81,7 +52,7 @@ public final class com/davils/kredis/sentinel/SentinelBuilder$Companion {
 }
 
 public final class com/davils/kredis/sentinel/SentinelConfiguration : com/davils/kore/core/validation/Validatable {
-	public final fun getAddressMap ()Lcom/davils/kredis/sentinel/AddressMap;
+	public final fun getAddressMap ()Lcom/davils/kredis/core/endpoint/AddressMap;
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
 	public final fun getMaster ()Ljava/lang/String;
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
@@ -143,7 +114,6 @@ public final class com/davils/kredis/sentinel/SentinelsKt {
 
 public final class com/davils/kredis/sentinel/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kredis/sentinel/ViolationCodes;
-	public final fun getINVALID_ADDRESS_MAP-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_MASTER-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;

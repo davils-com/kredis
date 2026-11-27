@@ -1,4 +1,6 @@
-public final class com/davils/kredis/core/Client : com/davils/kredis/core/command/Commands, com/davils/kollect/core/health/HealthIndicator, java/lang/AutoCloseable {
+public final class com/davils/kredis/core/Client : com/davils/kredis/core/command/BlockingCommands, com/davils/kollect/core/health/HealthIndicator, java/lang/AutoCloseable {
+	public final fun asking (Lcom/davils/kredis/core/command/Command;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun block (Lcom/davils/kredis/core/command/BlockingCommand;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun check (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun close ()V
 	public final fun connect (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -39,6 +41,7 @@ public final class com/davils/kredis/core/ClientBuilder : com/davils/kore/core/d
 	public final fun setPlaintextCredentialsAllowed (Z)V
 	public final fun setProtocol (Lcom/davils/kredis/core/Protocol;)V
 	public final fun setReauthentication-BwNAW2A (Lkotlin/time/Duration;)V
+	public final fun setup (Lcom/davils/kredis/core/command/Command;)V
 	public final fun telemetry (Lkotlin/jvm/functions/Function1;)V
 	public final fun tls (Lkotlin/jvm/functions/Function1;)V
 	public final fun tracking (Lkotlin/jvm/functions/Function1;)V
@@ -95,6 +98,7 @@ public final class com/davils/kredis/core/Limits {
 	public static final field MAX_POOL_SIZE I
 	public static final field MAX_PUSH_CAPACITY I
 	public static final field MAX_REPLICAS I
+	public static final field MAX_SETUP_COMMANDS I
 	public static final field MAX_TRACKING_PREFIXES I
 }
 
@@ -133,12 +137,14 @@ public final class com/davils/kredis/core/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kredis/core/ViolationCodes;
 	public final fun getDIAGNOSTICS_ENABLED-J_S2PC0 ()Ljava/lang/String;
 	public final fun getDUPLICATE_ADDRESS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_ADDRESS_MAP-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_ARGUMENT-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_DATABASE-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_DURATION-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_HOST-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_NAME-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_PREFIX-J_S2PC0 ()Ljava/lang/String;
+	public final fun getINVALID_SETUP-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_SIZE-J_S2PC0 ()Ljava/lang/String;
 	public final fun getPLAINTEXT_CREDENTIALS-J_S2PC0 ()Ljava/lang/String;
 	public final fun getPROTOCOL_REQUIRED-J_S2PC0 ()Ljava/lang/String;
@@ -266,6 +272,12 @@ public final class com/davils/kredis/core/command/Safety : java/lang/Enum {
 	public static fun values ()[Lcom/davils/kredis/core/command/Safety;
 }
 
+public final class com/davils/kredis/core/command/ValidatedCommandsKt {
+	public static final fun checked (Ljava/lang/String;Lcom/davils/kore/core/validation/Validatable;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static final fun commandOf (Lcom/davils/kore/core/dsl/ValidatingBuilder;Lkotlin/jvm/functions/Function1;)Lcom/davils/kore/core/outcome/Outcome;
+	public static final fun execute (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kore/core/outcome/Outcome;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class com/davils/kredis/core/command/Value {
 	public static final field Companion Lcom/davils/kredis/core/command/Value$Companion;
 	public static final synthetic fun box-impl (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Value;
@@ -312,6 +324,7 @@ public final class com/davils/kredis/core/connection/ConnectionBuilder : com/dav
 	public final fun setPushCapacity (I)V
 	public final fun setResolver (Lcom/davils/kredis/core/connection/Resolver;)V
 	public final fun setTcpNoDelay (Z)V
+	public final fun setup (Lcom/davils/kredis/core/command/Command;)V
 }
 
 public final class com/davils/kredis/core/connection/ConnectionBuilder$Companion {
@@ -328,6 +341,7 @@ public final class com/davils/kredis/core/connection/ConnectionConfiguration : c
 	public final fun getMultiplexing ()I
 	public final fun getPushCapacity ()I
 	public final fun getResolver ()Lcom/davils/kredis/core/connection/Resolver;
+	public final fun getSetup ()Ljava/util/List;
 	public final fun isKeepAlive ()Z
 	public final fun isTcpNoDelay ()Z
 	public fun toString ()Ljava/lang/String;
@@ -391,6 +405,37 @@ public abstract interface com/davils/kredis/core/credentials/CredentialsProvider
 
 public final class com/davils/kredis/core/credentials/CredentialsProvider$Companion {
 	public final fun of (Lcom/davils/kredis/core/credentials/Credentials;)Lcom/davils/kredis/core/credentials/CredentialsProvider;
+}
+
+public abstract interface com/davils/kredis/core/endpoint/AddressMap {
+	public static final field Companion Lcom/davils/kredis/core/endpoint/AddressMap$Companion;
+	public abstract fun map (Lcom/davils/kredis/core/endpoint/ServerAddress;)Lcom/davils/kredis/core/endpoint/ServerAddress;
+}
+
+public final class com/davils/kredis/core/endpoint/AddressMap$Companion {
+	public final fun getIdentity ()Lcom/davils/kredis/core/endpoint/AddressMap;
+}
+
+public final class com/davils/kredis/core/endpoint/AddressMapBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
+	public fun <init> ()V
+	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
+	protected fun assemble ()Lcom/davils/kredis/core/endpoint/AddressTable;
+	public final fun from-CRs6AN8 (Ljava/lang/String;I)Lcom/davils/kredis/core/endpoint/AddressMapBuilder$Origin;
+	public static synthetic fun from-CRs6AN8$default (Lcom/davils/kredis/core/endpoint/AddressMapBuilder;Ljava/lang/String;IILjava/lang/Object;)Lcom/davils/kredis/core/endpoint/AddressMapBuilder$Origin;
+	protected fun getSubject ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/core/endpoint/AddressMapBuilder$Origin {
+	public final fun to-CRs6AN8 (Ljava/lang/String;I)V
+	public static synthetic fun to-CRs6AN8$default (Lcom/davils/kredis/core/endpoint/AddressMapBuilder$Origin;Ljava/lang/String;IILjava/lang/Object;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/core/endpoint/AddressTable : com/davils/kredis/core/endpoint/AddressMap, com/davils/kore/core/validation/Validatable {
+	public final fun getEntries ()Ljava/util/Map;
+	public fun map (Lcom/davils/kredis/core/endpoint/ServerAddress;)Lcom/davils/kredis/core/endpoint/ServerAddress;
+	public fun toString ()Ljava/lang/String;
+	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
 public final class com/davils/kredis/core/endpoint/Endpoint : com/davils/kore/core/validation/Validatable {
@@ -466,12 +511,16 @@ public final class com/davils/kredis/core/execution/Exclusive : com/davils/kredi
 }
 
 public final class com/davils/kredis/core/execution/Pipeline {
+	public fun <init> ()V
+	public final fun getQueued ()Ljava/util/List;
 	public final fun queue (Lcom/davils/kredis/core/command/Command;)Lcom/davils/kredis/core/execution/Queued;
 }
 
 public final class com/davils/kredis/core/execution/Queued {
+	public fun <init> (Lcom/davils/kredis/core/command/Command;)V
 	public final fun getCommand ()Lcom/davils/kredis/core/command/Command;
 	public final fun getResult ()Lcom/davils/kore/core/outcome/Outcome;
+	public final fun settle (Lcom/davils/kore/core/outcome/Outcome;)V
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -582,6 +631,7 @@ public final class com/davils/kredis/core/failure/ClientFailure$Server : com/dav
 	public final fun getDetail ()Ljava/lang/String;
 	public final fun getDiagnostic ()Ljava/lang/String;
 	public fun getMessage ()Ljava/lang/String;
+	public final fun hasMessage (Ljava/lang/String;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -605,6 +655,16 @@ public final class com/davils/kredis/core/failure/ClientFailure$Tls : com/davils
 	public fun getClassification ()Lcom/davils/kredis/core/failure/FailureClass;
 	public final fun getDiagnostic ()Ljava/lang/String;
 	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/core/failure/ClientFailure$Unavailable : com/davils/kredis/core/failure/ClientFailure {
+	public fun <init> (Lcom/davils/kredis/core/failure/UnavailableReason;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getClassification ()Lcom/davils/kredis/core/failure/FailureClass;
+	public fun getMessage ()Ljava/lang/String;
+	public final fun getReason ()Lcom/davils/kredis/core/failure/UnavailableReason;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -686,6 +746,14 @@ public final class com/davils/kredis/core/failure/RejectionKind : java/lang/Enum
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/core/failure/RejectionKind;
 	public static fun values ()[Lcom/davils/kredis/core/failure/RejectionKind;
+}
+
+public final class com/davils/kredis/core/failure/UnavailableReason : java/lang/Enum {
+	public static final field NoPrimary Lcom/davils/kredis/core/failure/UnavailableReason;
+	public static final field SlotUnserved Lcom/davils/kredis/core/failure/UnavailableReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/kredis/core/failure/UnavailableReason;
+	public static fun values ()[Lcom/davils/kredis/core/failure/UnavailableReason;
 }
 
 public final class com/davils/kredis/core/failure/UnsupportedReason : java/lang/Enum {
@@ -824,6 +892,13 @@ public final class com/davils/kredis/core/reply/Decoders {
 	public final fun mapped (Lcom/davils/kredis/core/reply/Decoder;Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/core/reply/Decoder;
 	public final fun nullable (Lcom/davils/kredis/core/reply/Decoder;)Lcom/davils/kredis/core/reply/Decoder;
 	public final fun rejected (Ljava/lang/String;Lcom/davils/kredis/core/reply/Reply;)Lcom/davils/kredis/core/reply/DecodeResult;
+}
+
+public final class com/davils/kredis/core/reply/Fields {
+	public static final field INSTANCE Lcom/davils/kredis/core/reply/Fields;
+	public final fun integerOf (Lcom/davils/kredis/core/reply/Reply;)Ljava/lang/Long;
+	public final fun of (Lcom/davils/kredis/core/reply/Reply;)Ljava/util/Map;
+	public final fun textOf (Lcom/davils/kredis/core/reply/Reply;)Ljava/lang/String;
 }
 
 public abstract interface com/davils/kredis/core/reply/Reply {
@@ -1073,6 +1148,17 @@ public final class com/davils/kredis/core/telemetry/ClientEvent$Reauthenticated 
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getClient ()Ljava/lang/String;
 	public final fun getConnections ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/core/telemetry/ClientEvent$ReauthenticationFailed : com/davils/kredis/core/telemetry/ClientEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JLcom/davils/kredis/core/failure/ClientFailure;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getClient ()Ljava/lang/String;
+	public final fun getConnection ()J
+	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
+	public final fun getNode ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
