@@ -30,6 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   channels with escaped globs.
 - **`kredis-scripting`.** Scripts by their digest with one fallback to their source on `NOSCRIPT`, read-only scripts,
   and functions: load, list, call, delete, dump and restore.
+- **`kredis-cluster`.** Slot routing with hash tags through the topology of `CLUSTER SHARDS`, capped `MOVED` and
+  `ASK` redirects only inside the topology or the address map, refreshes on an interval and after a redirect,
+  pipelines split per node, transactions and exclusive scopes pinned to a slot, replica reads through `READONLY` and
+  drain.
+- **`kredis-sentinel`.** Discovery of the primary through the sentinels, failover through `+switch-master`, one retry
+  of a write a demoted primary refused, pipelines, transactions and exclusive scopes on the primary, replica reads,
+  an address map, an own client configuration for the sentinels and drain.
 - **`kredis-search`, `kredis-timeseries` and `kredis-probabilistic`.** Indexes, queries with escaping of every term,
   aggregations and cursors as flows; series, samples, ranges, compaction rules and label filters that refuse
   keywords; Bloom and cuckoo filters, count-min sketches, top-k and t-digest.
@@ -41,5 +48,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unconfirmed, leader election as a `StateFlow`, token bucket and sliding window rate limiters as Lua scripts and as a
   stage of kontinuity, an idempotency store with owner-checked claims and a work queue on streams with redelivery and
   dead letters.
-- **`kredis-shutdown`, `kredis-kheck` and `kredis-environment`.** Clients, Pub/Subs and consumers in the orderly shutdown of
+- **`kredis-shutdown`, `kredis-kheck` and `kredis-environment`.** Clients, clusters, sentinels, Pub/Subs and consumers in the orderly shutdown of
   Knot, the events of Kredis as logs of kheck, and a client described from the `REDIS_*` variables.

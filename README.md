@@ -133,6 +133,37 @@ val client = redis(scope, Dispatchers.IO) {
 Read-only commands go to a replica that reports itself as one through `ROLE`. With tracking, the server reports changed
 keys over RESP3, which the near cache of `kredis-cache` uses.
 
+## Cluster and Sentinel
+
+```kotlin
+val cluster = cluster(scope, Dispatchers.IO) {
+    seed("cache-0.internal")
+    seed("cache-1.internal")
+    node {
+        tls { context = clientContext }
+        credentials("billing", SecretText.of(password))
+    }
+    readFrom = ReadFrom.PreferReplica
+    addressMap { from("node-1", Port(6379)).to("cache-1.internal", Port(6379)) }
+}
+cluster.execute(Strings.set(Key.of("{order:42}:state"), Value.of("paid")))
+cluster.transaction(Key.of("{order:42}")) { commit { queue(Strings.increment(Key.of("{order:42}:version"))) } }
+
+val sentinel = sentinel(scope, Dispatchers.IO) {
+    master = "billing"
+    sentinel("sentinel-0.internal")
+    sentinel("sentinel-1.internal")
+    node { tls { context = clientContext } }
+    sentinelNode { tls { context = clientContext } }
+}
+```
+
+A cluster reads its topology through `CLUSTER SHARDS`, routes every command by the hash slot of its keys and follows
+`MOVED` and `ASK` only to nodes of the known topology or of the address map, at most a capped number of times.
+Pipelines are split per node, and transactions and exclusive scopes are pinned to the slot of a key. A sentinel finds
+the primary through the sentinels, follows `+switch-master` and retries a write the old primary refused as a replica
+once. Both read from replicas when asked and refuse a command whose keys span slots.
+
 ## Pub/Sub
 
 ```kotlin
@@ -217,6 +248,7 @@ val client = redis(scope, Dispatchers.IO) {
 
 shutdown(scope) {
     redis(client)
+    redis(cluster)
     redis(messages)
     consumer(worker)
 }
@@ -226,7 +258,7 @@ logEvents(bus, logger, scope)
 
 `environment()` reads `REDIS_URL` or `REDIS_HOST`, `REDIS_PORT`, `REDIS_DATABASE`, `REDIS_USERNAME`,
 `REDIS_PASSWORD`, `REDIS_PROTOCOL` and `REDIS_CLIENT_NAME`; no variable names a file. The shutdown lets the calls of a
-client finish before it closes and stops a Pub/Sub and the coroutine of a queue consumer first. `logEvents` writes the events of clients and Pub/Subs to a
+client, a cluster or a sentinel finish before it closes and stops a Pub/Sub and the coroutine of a queue consumer first. `logEvents` writes the events of clients and Pub/Subs to a
 kheck logger without keys, values or secrets.
 
 ## Telemetry
