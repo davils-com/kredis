@@ -82,9 +82,13 @@ public class Cache internal constructor(
      * @since 1.0.0
      */
     public suspend fun <T : Any> put(key: CacheKey<T>, value: T, lifetime: Duration): Outcome<Unit, CacheFailure> {
-        if (!isLasting(lifetime)) return Outcome.Failure(CacheFailure.InvalidLifetime(lifetime))
-        val bytes = key.namespace.codec.encode(value)
-        return telemetry.observed(PUT) { backend.put(entryOf(key), bytes, lifetime) }
+        val isValid = isLasting(lifetime)
+        val codec = key.namespace.codec
+        val bytes = codec.encode(value).takeIf { isValid }
+        return telemetry.observed(PUT) {
+            bytes?.let { encoded -> backend.put(entryOf(key), encoded, lifetime) }
+                ?: Outcome.Failure(CacheFailure.InvalidLifetime(lifetime))
+        }
     }
 
     /**
