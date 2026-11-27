@@ -1,0 +1,195 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@file:OptIn(ExperimentalAtomicApi::class)
+
+package com.davils.kredis.sentinel.internal
+
+import com.davils.kore.core.failure.contained
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.flatMap
+import com.davils.kore.core.outcome.getOrNull
+import com.davils.kore.core.outcome.onFailure
+import com.davils.kore.core.outcome.onSuccess
+import com.davils.kredis.core.endpoint.ServerAddress
+import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.core.failure.Phase
+import com.davils.kredis.core.replica.ReadFrom
+import com.davils.kredis.sentinel.SentinelBuilder
+import com.davils.kredis.sentinel.SentinelConfiguration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+
+internal class Discovery(
+    private val configuration: SentinelConfiguration,
+    private val connector: PeerConnector,
+    private val telemetry: Telemetry,
+    private val scope: CoroutineScope,
+) {
+    private val known = AtomicReference(configuration.sentinels)
+
+    private val sentinels = ConcurrentHashMap<ServerAddress, SentinelPeer>()
+
+    private val current = AtomicReference<DataPeer?>(null)
+
+    private val mutablePrimary = MutableStateFlow<ServerAddress?>(null)
+
+    private val guard = Mutex()
+
+    private val refreshing = AtomicBoolean(false)
+
+    private val failed = AtomicBoolean(false)
+
+    private val prefix: String = "${configuration.master} "
+
+    val primary: StateFlow<ServerAddress?> = mutablePrimary.asStateFlow()
+
+    val followed: DataPeer? get() = current.load()
+
+    val hasFailed: Boolean get() = failed.load()
+
+    val sentinelCount: Int get() = known.load().size
+
+    init {
+        configuration.sentinels.forEach(::sentinelAt)
+    }
+
+    suspend fun peer(): Outcome<DataPeer, ClientFailure> {
+        val found = current.load() ?: return resolve()
+        return Outcome.Success(found)
+    }
+
+    suspend fun resolve(): Outcome<DataPeer, ClientFailure> = guard.withLock {
+        val located = located().onSuccess(::adopted)
+        located.onFailure(::unresolved)
+    }
+
+    fun requestRefresh() {
+        if (!refreshing.compareAndSet(expectedValue = false, newValue = true)) return
+        scope.launch {
+            try {
+                resolve()
+            } finally {
+                refreshing.store(false)
+            }
+        }
+    }
+
+    fun close() {
+        sentinels.values.forEach(SentinelPeer::close)
+        sentinels.clear()
+        current.exchange(null)?.close()
+    }
+
+    private suspend fun located(): Outcome<DataPeer, ClientFailure> {
+        var last: Outcome<DataPeer, ClientFailure> = Outcome.Failure(UNRESOLVED)
+        for (address in known.load()) {
+            last = askedAt(sentinelAt(address))
+            if (last is Outcome.Success) return last
+        }
+        return last
+    }
+
+    private suspend fun askedAt(sentinel: SentinelPeer): Outcome<DataPeer, ClientFailure> {
+        val announced = sentinel.execute(SentinelCommands.primaryOf(configuration.master))
+        return announced.flatMap { address -> verifiedOrUnknown(sentinel, address) }
+    }
+
+    private suspend fun verifiedOrUnknown(
+        sentinel: SentinelPeer,
+        address: ServerAddress?,
+    ): Outcome<DataPeer, ClientFailure> {
+        if (address == null) return Outcome.Failure(UNRESOLVED)
+        learned(sentinel)
+        return verified(primary = mapped(address), replicas = replicasOf(sentinel))
+    }
+
+    private suspend fun verified(
+        primary: ServerAddress,
+        replicas: List<ServerAddress>,
+    ): Outcome<DataPeer, ClientFailure> {
+        val existing = current.load()?.takeIf { peer -> peer.primary == primary && peer.replicas == replicas }
+        val peer = existing ?: connector.data(primary, replicas)
+        val role = peer.execute(SentinelCommands.role)
+        val isPrimary = role.getOrNull() == SentinelCommands.PRIMARY
+        if (!isPrimary && peer !== existing) peer.close()
+        return Outcome.Success(peer).takeIf { isPrimary } ?: Outcome.Failure(role.failureOrNull() ?: UNRESOLVED)
+    }
+
+    private suspend fun replicasOf(sentinel: SentinelPeer): List<ServerAddress> {
+        if (configuration.readFrom == ReadFrom.Primary) return emptyList()
+        val listed = sentinel.execute(SentinelCommands.replicasOf(configuration.master))
+        val replicas = listed.getOrNull().orEmpty()
+        return replicas.map(::mapped)
+    }
+
+    private suspend fun learned(sentinel: SentinelPeer) {
+        val answered = sentinel.execute(SentinelCommands.peersOf(configuration.master))
+        val listed = answered.getOrNull().orEmpty()
+        val peers = listed.map(::mapped)
+        val all = (known.load() + peers).distinct()
+        known.store(all.take(SentinelBuilder.MAX_SENTINELS))
+        known.load().forEach(::sentinelAt)
+    }
+
+    private fun adopted(peer: DataPeer) {
+        val previous = current.exchange(peer)
+        val isChanged = previous !== peer
+        failed.store(false)
+        mutablePrimary.value = peer.primary
+        telemetry.resolved(peer, isChanged)
+        if (previous != null && isChanged) scope.launch { previous.retire() }
+    }
+
+    private fun unresolved(failure: ClientFailure) {
+        failed.store(true)
+        telemetry.unresolved(failure)
+    }
+
+    private fun sentinelAt(address: ServerAddress): SentinelPeer = sentinels.computeIfAbsent(address) { missing ->
+        val peer = connector.sentinel(missing)
+        scope.launch { watched(peer) }
+        peer
+    }
+
+    private suspend fun watched(peer: SentinelPeer) {
+        val switches = peer.switches().filter { payload -> payload.startsWith(prefix) }
+        switches.collect {
+            telemetry.switched()
+            requestRefresh()
+        }
+    }
+
+    private fun mapped(address: ServerAddress): ServerAddress {
+        val map = configuration.addressMap
+        return contained { map.map(address) }.getOrNull() ?: address
+    }
+
+    companion object {
+        val UNRESOLVED: ClientFailure = ClientFailure.Connection(Phase.Connect)
+    }
+}
