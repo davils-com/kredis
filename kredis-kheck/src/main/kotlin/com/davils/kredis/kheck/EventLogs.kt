@@ -80,6 +80,14 @@ public object EventLogs {
                 "The connections to Redis authenticated again"
             }
 
+            is ClientEvent.ReauthenticationFailed -> logger.log(LogLevel.Warn) {
+                field(name = CLIENT, value = event.client)
+                field(name = NODE, value = event.node)
+                field(name = CONNECTION, value = event.connection)
+                field(name = FAILURE, value = event.failure.toString())
+                "A connection to Redis could not authenticate again and keeps its identity"
+            }
+
             is ClientEvent.ReplicaChanged -> replica(event, logger)
 
             is ClientEvent.Closed -> logger.log(LogLevel.Info) { closed(event.client) }
