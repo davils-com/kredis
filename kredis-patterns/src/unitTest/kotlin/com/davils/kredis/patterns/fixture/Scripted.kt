@@ -19,7 +19,6 @@ package com.davils.kredis.patterns.fixture
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.BlockingCommand
 import com.davils.kredis.core.command.BlockingCommands
-import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.fixture.fake.FakeCommands
@@ -33,23 +32,16 @@ class Scripted {
 
     private val plain = mutableMapOf<String, (RecordedCommand) -> Reply>()
 
-    private val fake: FakeCommands = FakeCommands(::respond)
-
     var outage: ClientFailure? = null
 
-    var calls: Int = 0
-        private set
+    private val fake: FakeCommands = FakeCommands(responder = ::respond, failure = { outage })
 
-    val commands: BlockingCommands = object : BlockingCommands {
-        override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> {
-            calls++
-            return outage?.let { failure -> Outcome.Failure(failure) } ?: fake.execute(command)
-        }
+    val calls: Int get() = fake.commands.size
 
+    val commands: BlockingCommands = object : BlockingCommands by fake {
         override suspend fun <R> block(command: BlockingCommand<R>): Outcome<R, ClientFailure> {
-            calls++
             delay(command.timeout ?: Duration.ZERO)
-            return outage?.let { failure -> Outcome.Failure(failure) } ?: fake.block(command)
+            return fake.block(command)
         }
     }
 
