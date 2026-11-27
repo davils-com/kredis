@@ -32,8 +32,14 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import java.nio.channels.AsynchronousChannelGroup
+import java.util.concurrent.Executors
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 private const val CLOSED_PORT: Int = 1
+private const val LOOPBACK: String = "127.0.0.1"
 
 private fun plainClient(
     scope: CoroutineScope,
@@ -56,12 +62,59 @@ class TransportIntegrationTest : FunSpec({
             }
         }
 
+        test("reports a host the system cannot resolve") {
+            coroutineScope {
+                val client = plainClient(this) {
+                    tls { isDisabled = true }
+                    endpoint { host = "nowhere.invalid" }
+                    resilience { attempts = 1 }
+                }
+                client.connect().failsWith<ClientFailure.Connection>().phase shouldBe Phase.Connect
+                client.close()
+            }
+        }
+
+        test("times out when resolving the host takes longer than connecting may") {
+            coroutineScope {
+                val client = plainClient(this) {
+                    tls { isDisabled = true }
+                    endpoint { host = "slow.invalid" }
+                    resilience { attempts = 1 }
+                    connection {
+                        connectTimeout = 100.milliseconds
+                        resolver = Resolver {
+                            delay(1.minutes)
+                            emptyList()
+                        }
+                    }
+                }
+                client.connect().failsWith<ClientFailure.Timeout>() shouldBe
+                    ClientFailure.Timeout(100.milliseconds, Phase.Connect)
+                client.close()
+            }
+        }
+
+        test("reports a socket it cannot open in a group that was shut down") {
+            coroutineScope {
+                val group = AsynchronousChannelGroup.withThreadPool(Executors.newSingleThreadExecutor())
+                group.shutdownNow()
+                val client = plainClient(this) {
+                    tls { isDisabled = true }
+                    endpoint { host = LOOPBACK }
+                    resilience { attempts = 1 }
+                    connection { channelGroup = group }
+                }
+                client.connect().failsWith<ClientFailure.Connection>().phase shouldBe Phase.Connect
+                client.close()
+            }
+        }
+
         test("reports a port nobody listens on") {
             coroutineScope {
                 val client = plainClient(this) {
                     tls { isDisabled = true }
                     endpoint {
-                        host = "127.0.0.1"
+                        host = LOOPBACK
                         port = Port(CLOSED_PORT)
                     }
                     resilience { attempts = 1 }
@@ -77,7 +130,7 @@ class TransportIntegrationTest : FunSpec({
         test("tries every address a name resolves to").config(enabledIf = { Docker.isAvailable }) {
             coroutineScope {
                 val server = Servers.plain
-                val addresses = listOfNotNull(IpAddress.parseOrNull("192.0.2.1"), IpAddress.parseOrNull("127.0.0.1"))
+                val addresses = listOfNotNull(IpAddress.parseOrNull("192.0.2.1"), IpAddress.parseOrNull(LOOPBACK))
                 val client = plainClient(this) {
                     tls { isDisabled = true }
                     endpoint {
