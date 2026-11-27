@@ -20,6 +20,7 @@ import com.davils.kollect.core.health.HealthStatus
 import com.davils.kontinuity.bulkhead.bulkheadConfig
 import com.davils.kontinuity.circuitbreaker.circuitBreakerConfig
 import com.davils.kontinuity.core.backoff.fixed
+import com.davils.kontinuity.ratelimiter.rateLimiterConfig
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.BlockingCommand
@@ -67,7 +68,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.yield
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val CONNECTIONS: Int = 3
@@ -79,6 +82,8 @@ private const val WRONG_TYPE: String = "WRONGTYPE Operation against a key"
 private const val REPLICA: String = "replica-1"
 private const val SELECT: String = "SELECT"
 private const val BLPOP: String = "BLPOP"
+private const val EXEC: String = "EXEC"
+private const val UNWATCH: String = "UNWATCH"
 
 private fun storeServer(): ScriptedServer {
     val store = Store()
@@ -251,6 +256,33 @@ class ClientTest : FunSpec({
             client.check().status shouldBe HealthStatus.Down
         }
 
+        test("rejects calls past the rate it may send at") {
+            val client = clientOf(ScriptedTransport(storeServer())) {
+                resilience {
+                    attempts = 1
+                    rateLimiter = rateLimiterConfig {
+                        limitForPeriod = 1
+                        limitRefreshPeriod = 1.minutes
+                        timeout = Duration.ZERO
+                    }
+                }
+            }
+            client.execute(get("a")) shouldBe Outcome.Success(null)
+            client.execute(get("a")).failure() shouldBe ClientFailure.Rejected(RejectionKind.RateLimited)
+        }
+
+        test("opens a circuit breaker of its own for connecting") {
+            val client = clientOf(failedTransport(count = BREAKER_CALLS)) {
+                resilience {
+                    attempts = 1
+                    connectCircuitBreaker = circuitBreakerConfig {}
+                }
+            }
+            repeat(BREAKER_CALLS) { client.connect() }
+            client.connect().failure() shouldBe ClientFailure.Rejected(RejectionKind.CircuitOpen)
+            client.check().status shouldBe HealthStatus.Down
+        }
+
         test("rejects calls the bulkhead has no room for") {
             val client = clientOf(ScriptedTransport(ScriptedServer { emptyList() }, isAnswering = false)) {
                 resilience {
@@ -295,6 +327,18 @@ class ClientTest : FunSpec({
             server.commands shouldBe emptyList()
             val refused = client.pipeline { queue(command("MULTI", Decoders.ok)) }
             refused.failure() shouldBe ClientFailure.Unsupported(UnsupportedReason.StatefulCommand)
+        }
+
+        test("refuse more commands or a command with more arguments than the limits allow, before writing") {
+            val server = storeServer()
+            val client = clientOf(ScriptedTransport(server))
+            val tooLarge = ClientFailure.Unsupported(UnsupportedReason.TooLarge)
+            val long = client.pipeline { repeat(Limits.MAX_PIPELINE_COMMANDS + 1) { queue(get("a")) } }
+            long.failure() shouldBe tooLarge
+            val wide = command("MSET", Decoders.ok) { repeat(Limits.MAX_ARGUMENTS + 1) { number(0L) } }
+            client.execute(wide).failure() shouldBe tooLarge
+            client.pipeline { queue(wide) }.failure() shouldBe tooLarge
+            server.commands shouldBe emptyList()
         }
 
         test("fail every queued command when the connection breaks") {
@@ -368,6 +412,49 @@ class ClientTest : FunSpec({
                 commit { 2 }.shouldBeInstanceOf<TransactionResult.Failed>()
                 execute(get("a")).failure() shouldBe ClientFailure.Unsupported(UnsupportedReason.ScopeEnded)
                 watch(emptyList()).failure() shouldBe ClientFailure.Unsupported(UnsupportedReason.ScopeEnded)
+            }
+        }
+    }
+
+    context("transactions that go wrong").config(coroutineTestScope = true) {
+        test("fail every queued command and give up their connection when EXEC is not answered") {
+            val server = ScriptedServer { command -> emptyList<Reply>().takeIf { command.first() == EXEC } }
+            val transport = ScriptedTransport(server)
+            val client = clientOf(transport) { pool { healthCheck = HealthCheck.Never } }
+            val queued = mutableListOf<Queued<Long>>()
+            val result = client.transaction { commit { queued += queue(incr("a")) } }
+            val timeout = ClientFailure.Timeout(5.seconds, Phase.Reply)
+            result shouldBe Outcome.Success(TransactionResult.Failed(timeout))
+            queued.single().result shouldBe Outcome.Failure(timeout)
+            queued.single().toString() shouldBe "Queued(INCR)"
+            client.transaction { 1 }
+            transport.channels.size shouldBe 2
+        }
+
+        test("refuse an EXEC whose answer holds not one reply per queued command") {
+            listOf(integer(1), elements(Reply.Status("OK"))).forEach { answer ->
+                val server = ScriptedServer { command -> listOf(answer).takeIf { command.first() == EXEC } }
+                val client = clientOf(ScriptedTransport(server))
+                val result = client.transaction {
+                    commit {
+                        queue(incr("a"))
+                        queue(incr("b"))
+                    }
+                }
+                result shouldBe Outcome.Success(TransactionResult.Failed(ClientFailure.Decode(EXEC)))
+            }
+        }
+
+        test("give up a connection whose watch could not be lifted") {
+            val refusing = ScriptedServer { command -> listOf(error("ERR no")).takeIf { command.first() == UNWATCH } }
+            val silent = ScriptedServer { command -> emptyList<Reply>().takeIf { command.first() == UNWATCH } }
+            listOf(refusing, silent).forEach { server ->
+                val transport = ScriptedTransport(server)
+                val client = clientOf(transport) { pool { healthCheck = HealthCheck.Never } }
+                client.transaction { watch(listOf(Key.of("a"))) }
+                client.transaction { 1 }
+                transport.channels.size shouldBe 2
+                server.names shouldContain UNWATCH
             }
         }
     }
