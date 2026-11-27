@@ -182,6 +182,18 @@ style:
       - '**/scripting/FunctionLibrary.kt'
       - '**/pubsub/Message.kt'
       - '**/pubsub/PubSubEvent.kt'
+      - '**/patterns/PatternEvent.kt'
+      - '**/patterns/idempotency/Claim.kt'
+      - '**/patterns/idempotency/OnceResult.kt'
+      - '**/patterns/idempotency/Ticket.kt'
+      - '**/patterns/internal/ClaimReply.kt'
+      - '**/patterns/internal/Interruption.kt'
+      - '**/patterns/internal/LockGrant.kt'
+      - '**/patterns/lock/Leadership.kt'
+      - '**/patterns/lock/LockFailure.kt'
+      - '**/patterns/queue/Delivery.kt'
+      - '**/patterns/ratelimit/RateDecision.kt'
+      - '**/patterns/ratelimit/RateLimit.kt'
   # The compiler rejects an explicit Unit return type as redundant under warnings as errors.
   OptionalUnit:
     active: false
