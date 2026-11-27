@@ -28,9 +28,16 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val TASKS: Int = 3
@@ -79,6 +86,38 @@ class ShutdownsTest : FunSpec({
                 }
                 client.close()
                 owner.cancel()
+            }
+        }
+    }
+
+    context("the shutdown of a consumer") {
+        test("cancels the coroutine and waits for it to end") {
+            coroutineScope {
+                val consumer = launch { awaitCancellation() }
+                val report = shutdown(this) { consumer(consumer) }.initiate()
+                report.isClean shouldBe true
+                report.tasks.map { task -> task.name.value } shouldBe listOf("redis-consumer")
+                consumer.isCancelled shouldBe true
+            }
+        }
+
+        test("fails its task when the coroutine does not end in time") {
+            coroutineScope {
+                val consumer = launch {
+                    withContext(NonCancellable) { delay(1.minutes) }
+                }
+                val report = shutdown(this) { consumer(consumer, stopTimeout = 10.milliseconds) }.initiate()
+                report.isClean shouldBe false
+                consumer.cancel()
+            }
+        }
+
+        test("refuses a stop timeout that is negative or not finite") {
+            coroutineScope {
+                shouldThrow<IllegalArgumentException> { shutdown(this) { consumer(Job(), stopTimeout = (-1).seconds) } }
+                shouldThrow<IllegalArgumentException> {
+                    shutdown(this) { consumer(Job(), stopTimeout = Duration.INFINITE) }
+                }
             }
         }
     }

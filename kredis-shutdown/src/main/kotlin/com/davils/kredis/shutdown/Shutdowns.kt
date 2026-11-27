@@ -19,6 +19,9 @@ package com.davils.kredis.shutdown
 import com.davils.knot.shutdown.ShutdownPlanBuilder
 import com.davils.kredis.core.Client
 import com.davils.kredis.pubsub.PubSub
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -26,6 +29,7 @@ private const val DRAIN_SUFFIX: String = "-drain"
 private const val CLOSE_SUFFIX: String = "-close"
 private const val DEFAULT_CLIENT_NAME: String = "redis"
 private const val DEFAULT_PUB_SUB_NAME: String = "redis-pubsub"
+private const val DEFAULT_CONSUMER_NAME: String = "redis-consumer"
 private val drainMargin: Duration = 1.seconds
 
 /**
@@ -72,5 +76,35 @@ public fun ShutdownPlanBuilder<*>.redis(
 public fun ShutdownPlanBuilder<*>.redis(pubSub: PubSub, name: String = DEFAULT_PUB_SUB_NAME) {
     stop {
         task(name) { action { pubSub.close() } }
+    }
+}
+
+/**
+ * Cancels [consumer] in the stop phase of the shutdown and waits for it to end, at most [stopTimeout] and never longer
+ * than the task still has, less a second; the task fails when the coroutine does not end in time. Meant for the
+ * coroutine that collects `Queue.consume()` of `kredis-patterns` or holds a leader election: a delivery it did not
+ * acknowledge stays pending and is delivered again once its claim ran out, and a leadership ends.
+ *
+ * @param consumer the coroutine.
+ * @param stopTimeout how long the coroutine may take to end; ten seconds by default.
+ * @param name the name of the task, `redis-consumer` by default; it must be unique in the shutdown.
+ * @throws IllegalArgumentException if [stopTimeout] is negative or not finite.
+ * @since 1.0.0
+ */
+public fun ShutdownPlanBuilder<*>.consumer(
+    consumer: Job,
+    stopTimeout: Duration = 10.seconds,
+    name: String = DEFAULT_CONSUMER_NAME,
+) {
+    require(!stopTimeout.isNegative() && stopTimeout.isFinite()) { "A stop timeout is finite and not negative" }
+    stop {
+        task(name) {
+            timeout = stopTimeout + drainMargin
+            action {
+                val budget = minOf(a = stopTimeout, b = remaining - drainMargin).coerceAtLeast(Duration.ZERO)
+                val ended = withTimeoutOrNull(budget) { consumer.cancelAndJoin() }
+                checkNotNull(ended) { "The consumer did not end within $budget" }
+            }
+        }
     }
 }
