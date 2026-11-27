@@ -1,0 +1,29 @@
+# Default owner for everything in the repository.
+*                             @davils-com/maintainers
+
+# The build's own logic and the published API surface change what consumers get.
+/build-logic/                 @davils-com/maintainers
+/gradle/                      @davils-com/maintainers
+/kredis-core/api/                       @davils-com/maintainers
+/kredis-commands/api/                   @davils-com/maintainers
+/kredis-pubsub/api/                     @davils-com/maintainers
+/kredis-scripting/api/                  @davils-com/maintainers
+/kredis-cluster/api/                    @davils-com/maintainers
+/kredis-sentinel/api/                   @davils-com/maintainers
+/kredis-json/api/                       @davils-com/maintainers
+/kredis-search/api/                     @davils-com/maintainers
+/kredis-timeseries/api/                 @davils-com/maintainers
+/kredis-probabilistic/api/              @davils-com/maintainers
+/kredis-serialization/api/              @davils-com/maintainers
+/kredis-cache/api/                      @davils-com/maintainers
+/kredis-patterns/api/                   @davils-com/maintainers
+/kredis-shutdown/api/                   @davils-com/maintainers
+/kredis-kheck/api/                      @davils-com/maintainers
+/kredis-environment/api/                @davils-com/maintainers
+
+# Anything that decides what CI trusts or what leaves the build.
+/.github/workflows/           @davils-com/maintainers
+/.github/kotlin-workflow.yml  @davils-com/maintainers
+/detekt.yaml                  @davils-com/maintainers
+/trivy-secret.yaml            @davils-com/maintainers
+/SECURITY.md                  @davils-com/maintainers
