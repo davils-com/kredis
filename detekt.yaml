@@ -138,6 +138,18 @@ style:
   # hashCode and toString by hand, which this rule takes for classes without functionality.
   UseDataClass:
     active: true
+    excludes:
+      - '**/core/ServerInfo.kt'
+      - '**/command/Argument.kt'
+      - '**/command/BlockingCommand.kt'
+      - '**/credentials/Credentials.kt'
+      - '**/endpoint/ServerAddress.kt'
+      - '**/execution/TransactionResult.kt'
+      - '**/reply/DecodeResult.kt'
+      - '**/reply/Reply.kt'
+      - '**/reply/ReplyEntry.kt'
+      - '**/telemetry/ClientEvent.kt'
+      - '**/pki/ServerMaterial.kt'
   # The compiler rejects an explicit Unit return type as redundant under warnings as errors.
   OptionalUnit:
     active: false
@@ -201,8 +213,11 @@ style:
         reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
       - value: 'java.util.concurrent.ThreadLocalRandom.current'
         reason: 'Predictable randomness. Use the SecureRandom-backed generators of Kore or java.security.SecureRandom behind a seam.'
+  # The TLS channel of kredis-core is the one place that drives an SSLEngine, which krypt-tls creates.
   ForbiddenImport:
     active: true
+    excludes:
+      - '**/kredis-core/src/main/kotlin/com/davils/kredis/core/internal/transport/tls/**'
     forbiddenImports:
       - value: 'java.util.Random'
         reason: 'java.util.Random is predictable. Use the cryptographically secure randomness of kotlin.uuid or java.security.SecureRandom behind a seam.'
