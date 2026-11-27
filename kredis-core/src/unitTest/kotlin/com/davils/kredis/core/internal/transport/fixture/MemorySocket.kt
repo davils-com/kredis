@@ -37,9 +37,25 @@ internal class MemorySocket private constructor() : AsynchronousSocketChannel(As
 
     private var isClosed = false
 
+    private val held = ArrayDeque<() -> Unit>()
+
+    private var isHolding = false
+
     private var completedWrites = 0
 
     val writes: Int get() = synchronized(lock) { completedWrites }
+
+    var isWriteHeld: Boolean
+        get() = synchronized(lock) { isHolding }
+        set(value) {
+            val waiting = synchronized(lock) {
+                isHolding = value
+                val taken = held.toList()
+                if (!isHolding) held.clear()
+                taken.takeUnless { isHolding }.orEmpty()
+            }
+            waiting.forEach { write -> write() }
+        }
 
     @Volatile
     var isReadFailing: Boolean = false
@@ -76,6 +92,15 @@ internal class MemorySocket private constructor() : AsynchronousSocketChannel(As
         handler: CompletionHandler<Int, in A>,
     ) {
         if (isWriteFailing) return handler.failed(IOException(WRITE_FAILED), attachment)
+        val isHeld = synchronized(lock) {
+            if (isHolding) {
+                held.addLast {
+                    write(src = src, timeout = timeout, unit = unit, attachment = attachment, handler = handler)
+                }
+            }
+            isHolding
+        }
+        if (isHeld) return
         val bytes = ByteArray(src.remaining())
         src.get(bytes)
         synchronized(lock) { completedWrites++ }

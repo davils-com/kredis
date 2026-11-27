@@ -28,17 +28,25 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.io.Buffer
 import kotlinx.io.bytestring.decodeToString
 import kotlinx.io.readByteArray
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 @OptIn(ExperimentalAtomicApi::class)
-internal class ScriptedChannel(private val server: ScriptedServer, private val isAnswering: Boolean = true) :
-    TransportChannel {
+internal class ScriptedChannel(
+    private val server: ScriptedServer,
+    private val isAnswering: Boolean = true,
+    private val gate: Channel<Unit>? = null,
+) : TransportChannel {
     private val inbound = Channel<ByteArray>(Channel.UNLIMITED)
 
     private val closed = AtomicBoolean(false)
 
+    private val written = ConcurrentLinkedQueue<Int>()
+
     val isClosed: Boolean get() = closed.load()
+
+    val writes: List<Int> get() = written.toList()
 
     override suspend fun read(buffer: Buffer): TransportRead {
         val bytes = inbound.receiveCatching().getOrNull() ?: return TransportRead.Ended(HUNG_UP)
@@ -47,7 +55,9 @@ internal class ScriptedChannel(private val server: ScriptedServer, private val i
     }
 
     override suspend fun write(buffer: Buffer): TransportWrite {
+        gate?.receive()
         val commands = commandsOf(buffer)
+        written += commands.size
         val isRefused = server.isWriteFailing || commands.any(server::isRefused)
         if (isRefused) return TransportWrite.Failed(REFUSED)
         commands.forEach { command -> answer(command) }
