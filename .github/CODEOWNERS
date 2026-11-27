@@ -10,7 +10,6 @@
 /kredis-scripting/api/                  @davils-com/maintainers
 /kredis-cluster/api/                    @davils-com/maintainers
 /kredis-sentinel/api/                   @davils-com/maintainers
-/kredis-json/api/                       @davils-com/maintainers
 /kredis-search/api/                     @davils-com/maintainers
 /kredis-timeseries/api/                 @davils-com/maintainers
 /kredis-probabilistic/api/              @davils-com/maintainers

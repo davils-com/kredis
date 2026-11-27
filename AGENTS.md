@@ -19,11 +19,10 @@ published under the Apache License 2.0 and is built for critical infrastructure,
 | `kredis-scripting` | `com.davils:kredis-scripting` | Lua scripts through their digest and Redis functions |
 | `kredis-cluster` | `com.davils:kredis-cluster` | Redis Cluster: slot routing, redirects, topology, pipelines and transactions per slot, sharded Pub/Sub, replica reads and address mapping |
 | `kredis-sentinel` | `com.davils:kredis-sentinel` | Redis Sentinel: discovery of the primary, failover, replica reads and address mapping |
-| `kredis-json` | `com.davils:kredis-json` | The JSON documents of Redis through kotlinx-serialization |
 | `kredis-search` | `com.davils:kredis-search` | Indexes, queries, aggregations and cursors of the search of Redis |
 | `kredis-timeseries` | `com.davils:kredis-timeseries` | The time series of Redis |
 | `kredis-probabilistic` | `com.davils:kredis-probabilistic` | Bloom and cuckoo filters, count-min sketches, top-k and t-digest |
-| `kredis-serialization` | `com.davils:kredis-serialization` | Codecs from kotlinx-serialization for JSON, CBOR and ProtoBuf, within limits |
+| `kredis-serialization` | `com.davils:kredis-serialization` | Codecs from kotlinx-serialization for JSON, CBOR and ProtoBuf, within limits, and the JSON documents of Redis through them |
 | `kredis-cache` | `com.davils:kredis-cache` | The shared cache: namespaces, expiry, single-flight loading, invalidation, a near cache through client tracking and an in-memory backend |
 | `kredis-patterns` | `com.davils:kredis-patterns` | Distributed locks with fencing tokens, leader election, rate limiters, an idempotency store and a work queue on streams |
 | `kredis-shutdown` | `com.davils:kredis-shutdown` | Optional binding of clients, subscriptions and consumers to the coordinated shutdown of Knot |

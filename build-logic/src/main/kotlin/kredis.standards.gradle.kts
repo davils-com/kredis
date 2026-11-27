@@ -37,7 +37,7 @@ kreate {
                 note = "TLS extensions: the server name every TLS connection of kredis sends and verifies."
             }
             rfc(8259) {
-                note = "JSON: the documents of kredis-json and the JSON codec of kredis-serialization."
+                note = "JSON: the JSON codec of kredis-serialization and the JSON documents it stores in Redis."
             }
             rfc(8446) {
                 note = "TLS 1.3: the version every connection of kredis negotiates through krypt-tls."
@@ -46,7 +46,7 @@ kreate {
                 note = "CBOR: the binary codec of kredis-serialization."
             }
             rfc(9535) {
-                note = "JSONPath: the paths kredis-json checks before it sends them to the server."
+                note = "JSONPath: the paths kredis-serialization checks before it sends them to the server."
             }
             github("redis/redis-specifications") {
                 note = "RESP2 and RESP3: the wire protocol kredis-core reads and writes, within its limits."

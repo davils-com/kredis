@@ -30,7 +30,6 @@ check:
       - ":kredis-scripting:clean"
       - ":kredis-cluster:clean"
       - ":kredis-sentinel:clean"
-      - ":kredis-json:clean"
       - ":kredis-search:clean"
       - ":kredis-timeseries:clean"
       - ":kredis-probabilistic:clean"
@@ -47,7 +46,6 @@ check:
       - ":kredis-scripting:jar"
       - ":kredis-cluster:jar"
       - ":kredis-sentinel:jar"
-      - ":kredis-json:jar"
       - ":kredis-search:jar"
       - ":kredis-timeseries:jar"
       - ":kredis-probabilistic:jar"
@@ -64,7 +62,6 @@ check:
       - "kredis-scripting/build/libs/*.jar"
       - "kredis-cluster/build/libs/*.jar"
       - "kredis-sentinel/build/libs/*.jar"
-      - "kredis-json/build/libs/*.jar"
       - "kredis-search/build/libs/*.jar"
       - "kredis-timeseries/build/libs/*.jar"
       - "kredis-probabilistic/build/libs/*.jar"
@@ -101,7 +98,6 @@ publish:
     - ":kredis-scripting:publishAllPublicationsToDavilsRepository"
     - ":kredis-cluster:publishAllPublicationsToDavilsRepository"
     - ":kredis-sentinel:publishAllPublicationsToDavilsRepository"
-    - ":kredis-json:publishAllPublicationsToDavilsRepository"
     - ":kredis-search:publishAllPublicationsToDavilsRepository"
     - ":kredis-timeseries:publishAllPublicationsToDavilsRepository"
     - ":kredis-probabilistic:publishAllPublicationsToDavilsRepository"
@@ -139,9 +135,6 @@ release:
       - path: com/davils/kredis-sentinel
         artifact: kredis-sentinel
         task: ":kredis-sentinel:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kredis-json
-        artifact: kredis-json
-        task: ":kredis-json:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kredis-search
         artifact: kredis-search
         task: ":kredis-search:publishMavenPublicationToDavilsRepository"
@@ -180,7 +173,6 @@ release:
       - "kredis-scripting/build/libs/*.jar"
       - "kredis-cluster/build/libs/*.jar"
       - "kredis-sentinel/build/libs/*.jar"
-      - "kredis-json/build/libs/*.jar"
       - "kredis-search/build/libs/*.jar"
       - "kredis-timeseries/build/libs/*.jar"
       - "kredis-probabilistic/build/libs/*.jar"
