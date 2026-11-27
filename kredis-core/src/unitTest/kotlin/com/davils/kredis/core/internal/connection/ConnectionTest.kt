@@ -44,6 +44,7 @@ import kotlinx.coroutines.yield
 import kotlin.time.Duration.Companion.seconds
 
 private const val MESSAGE: String = "message"
+private const val SUBSCRIBE: String = "SUBSCRIBE"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.connectionOf(
@@ -150,6 +151,56 @@ class ConnectionTest : FunSpec({
             connection.post(listOf(Frame.of("PING"))).shouldBeInstanceOf<Outcome.Failure<ClientFailure>>()
         }
 
+        test("breaks when the transport refuses a post") {
+            val recorder = Recorder()
+            val server = ScriptedServer()
+            server.isWriteFailing = true
+            val channel = ScriptedChannel(server)
+            val connection = connectionOf(channel, recorder)
+            connection.post(listOf(Frame.of(SUBSCRIBE, "c"))) shouldBe Outcome.Failure(
+                ClientFailure.Connection(Phase.Write, "the scripted server refused the write"),
+            )
+            connection.isOpen shouldBe false
+            channel.isClosed shouldBe true
+            recorder.events.single() shouldBe "lost:Connection(phase=Write)"
+        }
+
+        test("reads with one reader however often it is started") {
+            val channel = ScriptedChannel(ScriptedServer())
+            val connection = connectionOf(channel)
+            connection.start(backgroundScope)
+            connection.single(Frame.of("PING")) shouldBe Outcome.Success(Reply.Status("PONG"))
+            connection.single(Frame.of("PING")) shouldBe Outcome.Success(Reply.Status("PONG"))
+            connection.isOpen shouldBe true
+        }
+
+        test("closes before it was ever started and then knows no protocol") {
+            val channel = ScriptedChannel(ScriptedServer())
+            val connection = Connection(
+                id = 2L,
+                node = "node:2",
+                channel = channel,
+                limits = ReplyLimitsBuilder().build(),
+                timeSource = testScheduler.timeSource,
+                listener = Recorder(),
+                diagnostics = Diagnostics(isEnabled = false),
+                pushCapacity = 1,
+            )
+            connection.protocol shouldBe null
+            connection.close()
+            channel.isClosed shouldBe true
+            connection.failure shouldBe ClientFailure.Closed
+        }
+
+        test("sends no heartbeat over a closed connection") {
+            val server = ScriptedServer()
+            val connection = connectionOf(ScriptedChannel(server))
+            connection.close()
+            testScheduler.advanceTimeBy(HeartbeatBuilder.DEFAULT_INTERVAL + 1.seconds)
+            connection.beat(HeartbeatBuilder().build())
+            server.names shouldBe emptyList()
+        }
+
         test("turns the arrays of Pub/Sub into pushes once it carries subscriptions") {
             val channel = ScriptedChannel(ScriptedServer { command -> listOf(bulk(command.first())) })
             val connection = connectionOf(channel)
@@ -165,9 +216,9 @@ class ConnectionTest : FunSpec({
         test("posts commands whose answers come as pushes") {
             val server = ScriptedServer { emptyList() }
             val connection = connectionOf(ScriptedChannel(server))
-            connection.post(listOf(Frame.of("SUBSCRIBE", "c"))) shouldBe Outcome.Success(Unit)
+            connection.post(listOf(Frame.of(SUBSCRIBE, "c"))) shouldBe Outcome.Success(Unit)
             yield()
-            server.names shouldBe listOf("SUBSCRIBE")
+            server.names shouldBe listOf(SUBSCRIBE)
             connection.close()
             connection.post(listOf(Frame.of("PING"))) shouldBe Outcome.Failure(ClientFailure.Closed)
         }
