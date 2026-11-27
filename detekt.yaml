@@ -153,6 +153,8 @@ style:
       - '**/timeseries/model/SeriesSample.kt'
       - '**/timeseries/option/SeriesBound.kt'
       - '**/timeseries/option/SeriesTimestamp.kt'
+      - '**/search/SortField.kt'
+      - '**/search/aggregate/AggregateCursor.kt'
       - '**/pki/ServerMaterial.kt'
       - '**/cache/CacheKey.kt'
       - '**/environment/Url.kt'
