@@ -31,7 +31,8 @@ public class Pipeline internal constructor() {
 
     internal val queued: List<Queued<*>> get() = collected.toList()
 
-    internal val safety: Safety get() = collected.minOfOrNull { entry -> entry.command.safety } ?: Safety.ReadOnly
+    internal val safety: Safety
+        get() = collected.fold(Safety.ReadOnly) { lowest, entry -> minOf(a = lowest, b = entry.command.safety) }
 
     /**
      * Queues [command].

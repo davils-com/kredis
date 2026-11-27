@@ -164,7 +164,7 @@ public class Client internal constructor(
      * @since 1.0.0
      */
     @DavilsInternal
-    public val invalidations: Flow<Invalidation> = tracker?.invalidations ?: emptyFlow()
+    public val invalidations: Flow<Invalidation> = invalidationsOf(tracker)
 
     init {
         telemetry.whenDropped { tracker?.dropped() }
@@ -419,6 +419,11 @@ public class Client internal constructor(
         dedicatedConnections.removeIf { connection -> !connection.isOpen }
         val replicas = router.replicas.flatMap { replica -> replica.fan.connections }
         return primary.connections + replicas + pool.connections + dedicatedConnections
+    }
+
+    private fun invalidationsOf(found: Tracker?): Flow<Invalidation> {
+        if (found == null) return emptyFlow()
+        return found.invalidations
     }
 
     private fun factoryOf(address: ServerAddress): ConnectionFactory = ConnectionFactory(
