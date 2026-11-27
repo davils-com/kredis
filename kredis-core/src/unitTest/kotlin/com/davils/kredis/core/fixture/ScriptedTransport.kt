@@ -17,6 +17,7 @@
 package com.davils.kredis.core.fixture
 
 import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.internal.transport.TransportApi
 import com.davils.kredis.core.internal.transport.TransportOpen
 import com.davils.kredis.core.internal.transport.TransportRequest
@@ -26,6 +27,7 @@ internal class ScriptedTransport(
     private val server: ScriptedServer,
     failures: List<ClientFailure> = emptyList(),
     private val isAnswering: Boolean = true,
+    private val unreachable: Set<String> = emptySet(),
 ) : TransportApi {
     private val pendingFailures = ConcurrentLinkedQueue(failures)
 
@@ -39,10 +41,15 @@ internal class ScriptedTransport(
 
     override suspend fun open(request: TransportRequest): TransportOpen {
         requested += request
-        val failure = pendingFailures.poll()
+        val failure = refusalOf(request) ?: pendingFailures.poll()
         if (failure != null) return TransportOpen.Failed(failure)
         val channel = ScriptedChannel(server, isAnswering)
         openedChannels += channel
         return TransportOpen.Opened(channel)
+    }
+
+    private fun refusalOf(request: TransportRequest): ClientFailure? {
+        val isUnreachable = request.address.toString() in unreachable
+        return ClientFailure.Connection(Phase.Connect).takeIf { isUnreachable }
     }
 }
