@@ -164,8 +164,10 @@ internal class TlsChannel(
     private suspend fun sent(result: SSLEngineResult): String? {
         if (result.status == SSLEngineResult.Status.CLOSED) return LOCALLY_CLOSED
         netOut.flip()
-        val outcome = io.writeFully(netOut) as? SocketOutcome.Failed
-        return outcome?.reason ?: tasksAfter(result)
+        return when (val outcome = io.writeFully(netOut)) {
+            is SocketOutcome.Failed -> outcome.reason
+            is SocketOutcome.Done -> tasksAfter(result)
+        }
     }
 
     private suspend fun tasksAfter(result: SSLEngineResult): String? {
