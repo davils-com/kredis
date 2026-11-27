@@ -27,15 +27,13 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
-import com.davils.kore.core.outcome.onFailure
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Commands
-import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.command.command
 import com.davils.kredis.core.connection.DedicatedConnection
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.execution.Exclusive
 import com.davils.kredis.core.execution.Pipeline
-import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.execution.Scoped
 import com.davils.kredis.core.execution.Transaction
 import com.davils.kredis.core.failure.ClientFailure
@@ -44,10 +42,9 @@ import com.davils.kredis.core.internal.connection.ConnectionFactory
 import com.davils.kredis.core.internal.connection.ConnectionFan
 import com.davils.kredis.core.internal.connection.ConnectionWiring
 import com.davils.kredis.core.internal.execution.Refusals
-import com.davils.kredis.core.internal.execution.Replies
+import com.davils.kredis.core.internal.execution.Shared
 import com.davils.kredis.core.internal.pool.ConnectionPool
 import com.davils.kredis.core.internal.pool.PooledConnection
-import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.internal.replica.Replica
 import com.davils.kredis.core.internal.replica.Router
 import com.davils.kredis.core.internal.resilience.Guards
@@ -58,7 +55,6 @@ import com.davils.kredis.core.internal.telemetry.Telemetry
 import com.davils.kredis.core.internal.tracking.Tracker
 import com.davils.kredis.core.internal.transport.TransportApi
 import com.davils.kredis.core.internal.transport.nio.SystemResolver
-import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.core.tracking.Invalidation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -146,6 +142,14 @@ public class Client internal constructor(
         onChanged = telemetry::replica,
     )
 
+    private val shared = Shared(
+        router = router,
+        primary = primary,
+        guards = guards,
+        telemetry = telemetry,
+        diagnostics = diagnostics,
+    )
+
     private val pool = ConnectionPool(configuration.pool, factory, configuration.telemetry.timeSource)
 
     private val dedicatedConnections = ConcurrentLinkedQueue<Connection>()
@@ -203,7 +207,25 @@ public class Client internal constructor(
      */
     override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> = admitted {
         val refusal = Refusals.ofShared(command)
-        refusal?.let { found -> Outcome.Failure(found) } ?: shared(command)
+        refusal?.let { found -> Outcome.Failure(found) } ?: shared.single(command)
+    }
+
+    /**
+     * Writes `ASKING` and [command] back to back on one multiplexed connection to the primary and hands back the
+     * result of [command], for a cluster that follows an `ASK` redirect: the server serves a slot it imports only to
+     * the command right after `ASKING` on the same connection. Nothing else is written between the two, so the
+     * connection stays shared. [command] follows the rules of [execute], so a blocking or stateful one is refused,
+     * and the pair is tried again as the safety of [command] allows. It never runs on a replica.
+     *
+     * @param R the type of the decoded reply.
+     * @param command the command.
+     * @return the decoded reply of [command], or why `ASKING` or [command] failed.
+     * @since 1.0.0
+     */
+    @DavilsInternal
+    public suspend fun <R> asking(command: Command<R>): Outcome<R, ClientFailure> = admitted {
+        val refusal = Refusals.ofShared(command)
+        refusal?.let { found -> Outcome.Failure(found) } ?: shared.asking(command)
     }
 
     /**
@@ -219,7 +241,7 @@ public class Client internal constructor(
     public suspend fun <T> pipeline(block: Pipeline.() -> T): Outcome<T, ClientFailure> = admitted {
         val pipeline = Pipeline()
         val value = pipeline.block()
-        pipelined(pipeline).map { value }
+        shared.pipelined(pipeline).map { value }
     }
 
     /**
@@ -344,14 +366,6 @@ public class Client internal constructor(
         }
     }
 
-    private suspend fun <R> routed(
-        safety: Safety,
-        block: suspend (Connection) -> Outcome<R, ClientFailure>,
-    ): Outcome<R, ClientFailure> = when (val connection = router.connection(safety)) {
-        is Outcome.Success -> block(connection.value)
-        is Outcome.Failure -> connection
-    }
-
     private suspend fun <R> leased(
         block: suspend (PooledConnection) -> Outcome<R, ClientFailure>,
     ): Outcome<R, ClientFailure> = when (val pooled = pool.borrow()) {
@@ -359,47 +373,9 @@ public class Client internal constructor(
         is Outcome.Failure -> pooled
     }
 
-    private suspend fun <R> shared(command: Command<R>): Outcome<R, ClientFailure> = telemetry.traced(command.label) {
-        guards.commands.run(guards.retried(command.safety)) {
-            routed(command.safety) { connection -> Replies.single(connection, command, diagnostics) }
-        }
-    }
-
-    private suspend fun pipelined(pipeline: Pipeline): Outcome<Unit, ClientFailure> {
-        val queued = pipeline.queued
-        val refusal = Refusals.ofBatch(queued.map(Queued<*>::command))
-        if (refusal != null) {
-            queued.forEach { entry -> entry.failWith(refusal) }
-            return Outcome.Failure(refusal)
-        }
-        return Outcome.Success(Unit).takeIf { queued.isEmpty() } ?: sent(pipeline)
-    }
-
     private fun infoOf(opened: List<Outcome<Connection, ClientFailure>>): ServerInfo {
         val connection = opened.firstNotNullOf { result -> result.getOrNull() }
         return checkNotNull(connection.info)
-    }
-
-    private suspend fun sent(pipeline: Pipeline): Outcome<Unit, ClientFailure> {
-        val queued = pipeline.queued
-        val sent = telemetry.traced(PIPELINE, queued.size) {
-            guards.commands.run(guards.retried(pipeline.safety)) {
-                routed(pipeline.safety) { connection -> batch(connection, queued) }
-            }
-        }
-        return sent.onFailure { failure -> queued.forEach { entry -> entry.failWith(failure) } }
-    }
-
-    private suspend fun batch(connection: Connection, queued: List<Queued<*>>): Outcome<Unit, ClientFailure> {
-        val replies = connection.exchange(queued.map { entry -> Frame.of(entry.command) })
-        val broken = replies.firstNotNullOfOrNull { reply -> (reply as? Outcome.Failure)?.failure }
-        if (broken != null) return Outcome.Failure(broken)
-        queued.zip(replies).forEach { (entry, reply) -> entry.settledBy(reply) }
-        return Outcome.Success(Unit)
-    }
-
-    private fun <R> Queued<R>.settledBy(reply: Outcome<Reply, ClientFailure>) {
-        settle(Replies.decoded(command, reply, diagnostics))
     }
 
     private fun opened(connection: Connection) {
@@ -451,9 +427,5 @@ public class Client internal constructor(
         override val inUse: Int get() = pool.inUse
 
         override val dedicated: Int get() = dedicatedConnections.count(Connection::isOpen)
-    }
-
-    private companion object {
-        private const val PIPELINE: String = "PIPELINE"
     }
 }
