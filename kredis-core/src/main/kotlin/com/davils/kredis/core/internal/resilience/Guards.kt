@@ -63,7 +63,7 @@ internal class Guards(configuration: ClientConfiguration, environment: Environme
         )
     }
 
-    val connectBreaker: CircuitBreaker? =
+    private val connectBreaker: CircuitBreaker? =
         resilience.connectCircuitBreaker?.let { base -> breakerOf("$name$CONNECT", base, environment) }
 
     private val bulkhead: Bulkhead? = resilience.bulkhead?.let { config ->
