@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `transaction` with `WATCH` return an `Outcome` with a classified `ClientFailure`; retries, breaker, bulkhead, rate
   limiter and time limiter of kontinuity that never repeat an unsafe command that may have reached the server;
   replica reads through `ROLE`; client tracking with invalidations; events, meters, spans, health and drain.
+- **Connection setup, blocking calls and failures.** Commands every new connection sends after its handshake through
+  `connection { setup(...) }`, validated against what Kredis owns; `block` on a client, a cluster and a sentinel for
+  blocking commands and `execute` for commands that were validated when they were built; `ClientFailure.Unavailable`
+  for a missing primary or an unserved slot; `ClientEvent.ReauthenticationFailed` and its meter for refused fresh
+  credentials; one `AddressMap` in `com.davils.kredis.core.endpoint` for the cluster and the sentinel.
 - **`kredis-commands`.** Strings, keys, hashes with field expiry, lists with blocking pops, sets, sorted sets, streams
   with consumer groups, bitmaps and `BITFIELD`, geo, HyperLogLog, server and connection commands, `WAIT` and
   `WAITAOF`, and scans as flows.
