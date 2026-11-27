@@ -33,6 +33,7 @@ import com.davils.kredis.cluster.fixture.HOST
 import com.davils.kredis.cluster.fixture.LOWER
 import com.davils.kredis.cluster.fixture.LOW_KEY
 import com.davils.kredis.cluster.fixture.REPLICA
+import com.davils.kredis.cluster.fixture.UNSERVED
 import com.davils.kredis.cluster.fixture.UPPER
 import com.davils.kredis.cluster.fixture.addressOf
 import com.davils.kredis.cluster.fixture.clusterOf
@@ -49,7 +50,6 @@ import com.davils.kredis.cluster.topology.Topology
 import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
-import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.reply.Reply
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
@@ -98,9 +98,7 @@ class ClusterTopologyTest : FunSpec({
             val cluster = clusterOf(connectorOf(fake))
 
             cluster.refresh() shouldBe Outcome.Failure(FakePeer.DOWN)
-            val failure = cluster.execute(get(LOW_KEY)).failureOrNull()
-            failure.shouldBeInstanceOf<ClientFailure.Server>()
-            failure.code shouldBe ErrorCode.ClusterDown
+            cluster.execute(get(LOW_KEY)) shouldBe UNSERVED
             cluster.topology.value shouldBe Topology.EMPTY
         }
 

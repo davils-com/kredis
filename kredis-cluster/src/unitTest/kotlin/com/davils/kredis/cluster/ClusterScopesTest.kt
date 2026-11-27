@@ -28,13 +28,13 @@ import com.davils.kredis.cluster.fixture.HIGH_KEY
 import com.davils.kredis.cluster.fixture.HIGH_SLOT
 import com.davils.kredis.cluster.fixture.LOWER
 import com.davils.kredis.cluster.fixture.LOW_KEY
+import com.davils.kredis.cluster.fixture.UNSERVED
 import com.davils.kredis.cluster.fixture.clusterOf
 import com.davils.kredis.cluster.fixture.connectorOf
 import com.davils.kredis.cluster.fixture.get
 import com.davils.kredis.cluster.fixture.keys
 import com.davils.kredis.cluster.fixture.ping
 import com.davils.kredis.cluster.fixture.served
-import com.davils.kredis.cluster.fixture.serverCode
 import com.davils.kredis.cluster.fixture.set
 import com.davils.kredis.core.command.BlockingCommand
 import com.davils.kredis.core.command.Key
@@ -110,10 +110,10 @@ class ClusterScopesTest : FunSpec({
             val fake = FakeCluster(listOf(FakeShard(LOWER, A)))
             val cluster = clusterOf(connectorOf(fake))
 
-            val unserved = cluster.transaction(HIGH) { }.serverCode()
+            val unserved = cluster.transaction(HIGH) { }
             fake.stop(A)
 
-            unserved shouldBe ErrorCode.ClusterDown
+            unserved shouldBe UNSERVED
             cluster.transaction(LOW) { } shouldBe Outcome.Failure(FakePeer.DOWN)
         }
 
@@ -171,7 +171,7 @@ class ClusterScopesTest : FunSpec({
             val cluster = clusterOf(connectorOf(fake))
 
             cluster.block(BlockingCommand(keys(LOW_KEY, HIGH_KEY), null)) shouldBe Outcome.Failure(CROSS_SLOT)
-            cluster.block(BlockingCommand(get(HIGH_KEY), null)).serverCode() shouldBe ErrorCode.ClusterDown
+            cluster.block(BlockingCommand(get(HIGH_KEY), null)) shouldBe UNSERVED
             fake.stop(A)
             cluster.block(BlockingCommand(get(LOW_KEY), null)) shouldBe Outcome.Failure(FakePeer.DOWN)
         }

@@ -29,6 +29,7 @@ import com.davils.kredis.core.command.Safety
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
+import com.davils.kredis.core.failure.UnavailableReason
 import com.davils.kredis.core.failure.UnsupportedReason
 import com.davils.kredis.core.replica.ReadFrom
 import kotlin.concurrent.atomics.AtomicInt
@@ -226,7 +227,7 @@ internal class Router(
     private fun indexOf(cursor: AtomicInt, size: Int): Int = (cursor.fetchAndIncrement() and Int.MAX_VALUE) % size
 
     companion object {
-        val UNSERVED: ClientFailure = ClientFailure.Server(ErrorCode.ClusterDown)
+        val UNSERVED: ClientFailure = ClientFailure.Unavailable(UnavailableReason.SlotUnserved)
 
         private val NO_REPLICA: ClientFailure = ClientFailure.Unsupported(UnsupportedReason.NoReplica)
     }

@@ -27,6 +27,7 @@ import com.davils.kredis.cluster.fixture.HIGH_KEY
 import com.davils.kredis.cluster.fixture.HIGH_SLOT
 import com.davils.kredis.cluster.fixture.LOWER
 import com.davils.kredis.cluster.fixture.LOW_KEY
+import com.davils.kredis.cluster.fixture.UNSERVED
 import com.davils.kredis.cluster.fixture.clusterOf
 import com.davils.kredis.cluster.fixture.connectorOf
 import com.davils.kredis.cluster.fixture.get
@@ -70,7 +71,7 @@ class ClusterPipelineTest : FunSpec({
 
             val results = (queued as Outcome.Success).value.map { entry -> entry.result }
             results.first() shouldBe Outcome.Failure(ClientFailure.Unsupported(UnsupportedReason.CrossSlot))
-            results[1].serverCode() shouldBe ErrorCode.ClusterDown
+            results[1] shouldBe UNSERVED
             results.last() shouldBe served(A)
         }
 

@@ -37,6 +37,7 @@ import com.davils.kredis.cluster.fixture.HOST
 import com.davils.kredis.cluster.fixture.LOWER
 import com.davils.kredis.cluster.fixture.LOW_KEY
 import com.davils.kredis.cluster.fixture.LOW_SLOT
+import com.davils.kredis.cluster.fixture.UNSERVED
 import com.davils.kredis.cluster.fixture.addressOf
 import com.davils.kredis.cluster.fixture.clusterOf
 import com.davils.kredis.cluster.fixture.connectorOf
@@ -98,7 +99,7 @@ class ClusterRoutingTest : FunSpec({
         test("reports a slot that no node serves as a cluster that is down") {
             val cluster = clusterOf(connectorOf(FakeCluster(listOf(FakeShard(LOWER, A)))))
 
-            codeOf(cluster.execute(get(HIGH_KEY))) shouldBe ErrorCode.ClusterDown
+            cluster.execute(get(HIGH_KEY)) shouldBe UNSERVED
             cluster.check() shouldBe Health.degraded(ReasonCode.StateMatched)
         }
 

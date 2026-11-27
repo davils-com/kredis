@@ -35,15 +35,14 @@ import com.davils.kredis.cluster.fixture.HIGH_SLOT
 import com.davils.kredis.cluster.fixture.HOST
 import com.davils.kredis.cluster.fixture.LOWER
 import com.davils.kredis.cluster.fixture.LOW_SLOT
+import com.davils.kredis.cluster.fixture.UNSERVED
 import com.davils.kredis.cluster.fixture.clusterOf
 import com.davils.kredis.cluster.fixture.connectorOf
 import com.davils.kredis.cluster.fixture.get
 import com.davils.kredis.cluster.fixture.ping
-import com.davils.kredis.cluster.fixture.serverCode
 import com.davils.kredis.core.command.BlockingCommand
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.failure.ClientFailure
-import com.davils.kredis.core.failure.ErrorCode
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
@@ -67,7 +66,7 @@ class ClusterLifecycleTest : FunSpec({
         test("are not handed out for a slot that no node serves or that does not exist") {
             val cluster = clusterOf(connectorOf(FakeCluster(listOf(FakeShard(LOWER, A)))))
 
-            cluster.nodeFor(HIGH_SLOT).serverCode() shouldBe ErrorCode.ClusterDown
+            cluster.nodeFor(HIGH_SLOT) shouldBe UNSERVED
             shouldThrow<IllegalArgumentException> { cluster.nodeFor(Slots.COUNT) }
             shouldThrow<IllegalArgumentException> { cluster.nodeFor(-1) }
         }

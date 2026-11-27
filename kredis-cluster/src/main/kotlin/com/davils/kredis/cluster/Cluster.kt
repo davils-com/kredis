@@ -44,7 +44,7 @@ import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.execution.Pipeline
 import com.davils.kredis.core.failure.ClientFailure
-import com.davils.kredis.core.failure.ErrorCode
+import com.davils.kredis.core.failure.UnavailableReason
 import com.davils.kredis.core.failure.UnsupportedReason
 import com.davils.kredis.core.replica.ReadFrom
 import kotlinx.coroutines.CoroutineDispatcher
@@ -68,7 +68,7 @@ import kotlin.time.Duration
  * [UnsupportedReason.CrossSlot] and never fanned out. `MOVED` and `ASK` redirects are followed up to
  * [ClusterConfiguration.maxRedirects] times, and only to a node of the known topology or to an address the address map
  * rewrites, after one refresh of the topology at most; any other redirect fails with the redirect itself. A slot that
- * no node serves fails with `ClientFailure.Server` of [ErrorCode.ClusterDown], as the cluster itself would answer.
+ * no node serves fails with `ClientFailure.Unavailable` of [UnavailableReason.SlotUnserved] without being sent.
  *
  * The topology is read from `CLUSTER SHARDS` right away, on [ClusterConfiguration.refreshInterval], after every
  * `MOVED` and after a node could not be reached. Read-only commands with keys run on replicas as
@@ -178,11 +178,10 @@ public class Cluster internal constructor(
     /**
      * Sends the commands [block] queues as one pipeline per node, to all nodes at once, and settles every queued
      * result once the nodes answered. A command goes to the primary of the slot of its keys, a command without keys to
-     * one primary; a command whose keys span several slots settles
-     * [UnsupportedReason.CrossSlot], one whose slot no node serves [ErrorCode.ClusterDown], and a command that is
-     * redirected is sent again on its own to where the redirect points, within the same limits as [execute]. A
-     * pipeline is no transaction and spans nodes; it holds at most [Limits.MAX_PIPELINE_COMMANDS] commands, and the
-     * pipeline of every node follows the rules of its client.
+     * one primary; a command whose keys span several slots settles [UnsupportedReason.CrossSlot], one whose slot no
+     * node serves [UnavailableReason.SlotUnserved], and a command that is redirected is sent again on its own to where
+     * the redirect points, within the same limits as [execute]. A pipeline is no transaction and spans nodes; it holds
+     * at most [Limits.MAX_PIPELINE_COMMANDS] commands, and the pipeline of every node follows the rules of its client.
      *
      * @param T the type of the value of the block.
      * @param block queues the commands.
