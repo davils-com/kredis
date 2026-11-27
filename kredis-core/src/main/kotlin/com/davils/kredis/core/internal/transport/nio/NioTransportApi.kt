@@ -38,9 +38,11 @@ internal class NioTransportApi(private val dispatcher: CoroutineDispatcher) : Tr
 
     private suspend fun attempt(request: TransportRequest): TransportOpen {
         val addresses = addressesOf(request)
+        val share = request.connectTimeout / addresses.size.coerceAtLeast(1)
         var last: TransportOpen = failed(request, UNRESOLVED)
         for (address in addresses) {
-            last = connected(request, InetSocketAddress(address, request.address.port.value))
+            val socketAddress = InetSocketAddress(address, request.address.port.value)
+            last = withTimeoutOrNull(share) { connected(request, socketAddress) } ?: failed(request, TIMED_OUT)
             if (last is TransportOpen.Opened || last.isFinal()) break
         }
         return last
@@ -108,5 +110,6 @@ internal class NioTransportApi(private val dispatcher: CoroutineDispatcher) : Tr
     private companion object {
         private const val BUFFER_SIZE: Int = 64 * 1_024
         private const val UNRESOLVED: String = "the host could not be resolved"
+        private const val TIMED_OUT: String = "an address did not answer in time"
     }
 }
