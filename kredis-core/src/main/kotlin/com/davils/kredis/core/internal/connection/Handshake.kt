@@ -120,7 +120,7 @@ internal class Handshake(private val configuration: ClientConfiguration, private
 
     private suspend fun tracked(connection: Connection, isTracked: Boolean): ClientFailure? {
         val tracking = configuration.tracking
-        if (!isTracked || !tracking.isEnabled) return null
+        if (!isTracked) return null
         val words = buildList {
             addAll(listOf(CLIENT, TRACKING, ON).map(::plain))
             if (tracking.mode == TrackingMode.Broadcast) add(plain(BROADCAST))
