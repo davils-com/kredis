@@ -24,7 +24,8 @@ config:
 comments:
   # Kreate's test suites live in src/<suite> and, in a multiplatform project, in src/common<Suite> and
   # src/jvm<Suite>, which the default test exclusions of Detekt do not know. The integration harness in
-  # kredis-fixture is never published and serves the integration tests only, so it counts as test code.
+  # kredis-fixture is never published and serves the integration tests only, so it counts as test code. The JMH
+  # benchmarks in src/benchmarks are public because JMH needs them to be, but they are no API.
   UndocumentedPublicClass:
     active: true
     excludes: &testSources
@@ -36,6 +37,7 @@ comments:
       - '**/commonIntegrationTest/**'
       - '**/jvmIntegrationTest/**'
       - '**/kredis-fixture/**'
+      - '**/benchmarks/**'
     searchInNestedClass: true
     searchInInnerClass: true
     searchInInnerObject: true
