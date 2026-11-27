@@ -35,7 +35,6 @@ public object EventLogs {
     private const val NODE: String = "node"
     private const val CONNECTION: String = "connection"
     private const val FAILURE: String = "failure"
-    private const val NONE: String = "none"
 
     /**
      * Writes [event] to [logger].
@@ -111,13 +110,13 @@ public object EventLogs {
 
             is PubSubEvent.ConnectionLost -> logger.log(LogLevel.Warn) {
                 field(name = CLIENT, value = event.client)
-                field(name = FAILURE, value = event.failure?.toString() ?: NONE)
+                field(name = FAILURE, value = event.failure?.toString())
                 "The connection of the subscriptions broke"
             }
 
             is PubSubEvent.Unsupported -> logger.log(LogLevel.Warn) {
                 field(name = CLIENT, value = event.client)
-                field(name = "protocol", value = event.protocol?.toString() ?: NONE)
+                field(name = "protocol", value = event.protocol?.toString())
                 "The server cannot carry the subscriptions"
             }
 
