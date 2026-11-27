@@ -28,7 +28,7 @@ internal class SystemResolver(private val dispatcher: CoroutineDispatcher) : Res
     override suspend fun resolve(host: Host.Named): List<IpAddress> = withContext(dispatcher) {
         val resolved = contained { InetAddress.getAllByName(host.value) }
         val addresses = resolved.getOrNull().orEmpty()
-        addresses.mapNotNull { address -> address.hostAddress?.let(::literalOf) }
+        addresses.mapNotNull { address -> literalOf(address.hostAddress) }
     }
 
     private fun literalOf(text: String): IpAddress? = IpAddress.parseOrNull(text.substringBefore(SCOPE))
