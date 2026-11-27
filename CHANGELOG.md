@@ -37,5 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the JSON documents of Redis with validated paths.
 - **`kredis-cache`.** A shared cache with namespaces, tenants, expiry, single-flight loading, invalidation of a
   namespace by an escaped prefix, a near cache through client tracking and a backend in memory.
-- **`kredis-shutdown`, `kredis-kheck` and `kredis-environment`.** Clients and Pub/Subs in the orderly shutdown of
+- **`kredis-patterns`.** Locks with fencing tokens and a watchdog that gives a lease up before it could run out
+  unconfirmed, leader election as a `StateFlow`, token bucket and sliding window rate limiters as Lua scripts and as a
+  stage of kontinuity, an idempotency store with owner-checked claims and a work queue on streams with redelivery and
+  dead letters.
+- **`kredis-shutdown`, `kredis-kheck` and `kredis-environment`.** Clients, Pub/Subs and consumers in the orderly shutdown of
   Knot, the events of Kredis as logs of kheck, and a client described from the `REDIS_*` variables.

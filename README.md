@@ -180,6 +180,33 @@ Callers that ask for the same missing value at once share one load. A namespace 
 prefix; the near cache keeps hot values in memory and forgets them when the server reports a change or a connection
 breaks. `memoryCache {}` runs the same API without Redis.
 
+## Distributed patterns
+
+```kotlin
+val locks = locks(client)
+locks.withLock("invoice:42", wait = 5.seconds) { lease -> issue(invoice, fence = lease.fence) }
+
+val leadership = locks.leader("scheduler", scope).getOrNull()
+
+val limiter = rateLimiter(client, RateLimit.TokenBucket(permits = 100, period = 1.minutes))
+val isAllowed = limiter.acquire("tenant:acme").getOrNull() is RateDecision.Allowed
+
+val jobs = queue(client, Serialized.json<Job>()) {
+    name = "jobs"
+    consumer = "worker-1"
+}
+jobs.consume().collect { delivery ->
+    run(delivery.value)
+    jobs.acknowledge(delivery)
+}
+```
+
+A lock carries a fencing token that grows with every grant and is renewed by a watchdog in the caller's scope, which
+gives the lease up before it could run out unconfirmed. A leader election runs on these locks as a `StateFlow`. The
+rate limiters run as Lua scripts and also serve as a stage of kontinuity. The idempotency store claims a key for one
+owner and replays a stored result. The work queue runs on a stream with a consumer group, delivers a message again
+once its visibility timeout ran out and moves it to a dead letter stream after too many deliveries.
+
 ## Optional integrations
 
 ```kotlin
@@ -191,6 +218,7 @@ val client = redis(scope, Dispatchers.IO) {
 shutdown(scope) {
     redis(client)
     redis(messages)
+    consumer(worker)
 }
 
 logEvents(bus, logger, scope)
@@ -198,7 +226,7 @@ logEvents(bus, logger, scope)
 
 `environment()` reads `REDIS_URL` or `REDIS_HOST`, `REDIS_PORT`, `REDIS_DATABASE`, `REDIS_USERNAME`,
 `REDIS_PASSWORD`, `REDIS_PROTOCOL` and `REDIS_CLIENT_NAME`; no variable names a file. The shutdown lets the calls of a
-client finish before it closes and stops a Pub/Sub first. `logEvents` writes the events of clients and Pub/Subs to a
+client finish before it closes and stops a Pub/Sub and the coroutine of a queue consumer first. `logEvents` writes the events of clients and Pub/Subs to a
 kheck logger without keys, values or secrets.
 
 ## Telemetry
