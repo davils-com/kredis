@@ -25,6 +25,7 @@ import com.davils.kredis.core.command.Commands
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Value
 import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.reply.Decoder
 
 private const val MISSING: String = "Function not found"
@@ -68,5 +69,5 @@ public suspend fun <R> Commands.call(
 
 private fun isMissingFunction(result: Outcome<*, ClientFailure>): Boolean {
     val failure = (result as? Outcome.Failure)?.failure as? ClientFailure.Server ?: return false
-    return failure.detail.contains(MISSING, ignoreCase = true)
+    return failure.code == ErrorCode.Generic && failure.hasMessage(MISSING)
 }
