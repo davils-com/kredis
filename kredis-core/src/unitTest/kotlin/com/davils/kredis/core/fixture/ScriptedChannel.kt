@@ -47,8 +47,9 @@ internal class ScriptedChannel(private val server: ScriptedServer, private val i
     }
 
     override suspend fun write(buffer: Buffer): TransportWrite {
-        if (server.isWriteFailing) return TransportWrite.Failed(REFUSED)
         val commands = commandsOf(buffer)
+        val isRefused = server.isWriteFailing || commands.any(server::isRefused)
+        if (isRefused) return TransportWrite.Failed(REFUSED)
         commands.forEach { command -> answer(command) }
         return TransportWrite.Written
     }

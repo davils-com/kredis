@@ -25,10 +25,13 @@ import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.fixture.ScriptedServer
 import com.davils.kredis.core.fixture.ScriptedTransport
 import com.davils.kredis.core.fixture.clientOf
+import com.davils.kredis.core.fixture.entries
 import com.davils.kredis.core.fixture.error
 import com.davils.kredis.core.fixture.failsWith
 import com.davils.kredis.core.fixture.get
+import com.davils.kredis.core.fixture.integer
 import com.davils.kredis.core.fixture.value
+import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.core.tracking.TrackingMode
 import com.davils.krypt.core.SecretText
 import io.kotest.core.spec.style.FunSpec
@@ -48,6 +51,10 @@ private const val PASSWORD: String = "s3cret"
 private const val HELLO: String = "HELLO"
 private const val CLIENT: String = "CLIENT"
 private const val SETNAME: String = "SETNAME"
+private const val SETINFO: String = "SETINFO"
+private const val SELECT: String = "SELECT"
+private const val TRACKING: String = "TRACKING"
+private const val VERSION: String = "8.2.0"
 
 @OptIn(ExperimentalAtomicApi::class, ExperimentalCoroutinesApi::class)
 class HandshakeTest : FunSpec({
@@ -59,12 +66,12 @@ class HandshakeTest : FunSpec({
                 endpoint { database = 2 }
             }
             client.connect() shouldBe Outcome.Success(
-                ServerInfo(version = "8.2.0", mode = "standalone", role = "master", protocol = Protocol.Resp3),
+                ServerInfo(version = VERSION, mode = "standalone", role = "master", protocol = Protocol.Resp3),
             )
             server.commands shouldBe listOf(
                 listOf(HELLO, "3", SETNAME, "orders"),
-                listOf(CLIENT, "SETINFO", "LIB-NAME", "kredis"),
-                listOf("SELECT", "2"),
+                listOf(CLIENT, SETINFO, "LIB-NAME", "kredis"),
+                listOf(SELECT, "2"),
             )
         }
 
@@ -125,7 +132,7 @@ class HandshakeTest : FunSpec({
 
         test("ignores a server that does not know CLIENT SETINFO") {
             val server = ScriptedServer { command ->
-                listOf(error("ERR unknown subcommand 'SETINFO'")).takeIf { command.getOrNull(1) == "SETINFO" }
+                listOf(error("ERR unknown subcommand 'SETINFO'")).takeIf { command.getOrNull(1) == SETINFO }
             }
             val tolerant = clientOf(ScriptedTransport(server))
             tolerant.connect().shouldBeInstanceOf<Outcome.Success<ServerInfo>>()
@@ -143,16 +150,119 @@ class HandshakeTest : FunSpec({
                 }
             }
             client.connect()
-            server.commands.count { command -> command.getOrNull(1) == "TRACKING" } shouldBe 2
-            server.commands shouldContain listOf(CLIENT, "TRACKING", "ON", "BCAST", "PREFIX", "user:", "NOLOOP")
+            server.commands.count { command -> command.getOrNull(1) == TRACKING } shouldBe 2
+            server.commands shouldContain listOf(CLIENT, TRACKING, "ON", "BCAST", "PREFIX", "user:", "NOLOOP")
         }
 
         test("reports a database the server refuses") {
             val server = ScriptedServer { command ->
-                listOf(error("ERR DB index is out of range")).takeIf { command.first() == "SELECT" }
+                listOf(error("ERR DB index is out of range")).takeIf { command.first() == SELECT }
             }
             val client = clientOf(ScriptedTransport(server)) { endpoint { database = 99 } }
             client.execute(get("a")).failsWith<ClientFailure.Server>().code shouldBe ErrorCode.Generic
+        }
+
+        test("falls back to RESP2 when the server does not speak RESP3") {
+            val server = ScriptedServer { command ->
+                listOf(error("NOPROTO unsupported protocol version")).takeIf { command.first() == HELLO }
+            }
+            val client = clientOf(ScriptedTransport(server))
+            client.connect().value()?.protocol shouldBe Protocol.Resp2
+            server.commands shouldContain listOf(CLIENT, SETNAME, "redis")
+        }
+
+        test("describes a server whose greeting is no map, or a map of statuses, by what it can read") {
+            val listing = ScriptedServer { command -> listOf(integer(3)).takeIf { command.first() == HELLO } }
+            clientOf(ScriptedTransport(listing)).connect() shouldBe Outcome.Success(
+                ServerInfo(
+                    version = ServerInfo.UNKNOWN,
+                    mode = ServerInfo.UNKNOWN,
+                    role = ServerInfo.UNKNOWN,
+                    protocol = Protocol.Resp3,
+                ),
+            )
+            val statuses = ScriptedServer { command ->
+                val greeting = entries(
+                    Reply.Status("version") to Reply.Status(VERSION),
+                    Reply.Status("mode") to integer(1),
+                )
+                listOf(greeting).takeIf { command.first() == HELLO }
+            }
+            clientOf(ScriptedTransport(statuses)).connect() shouldBe Outcome.Success(
+                ServerInfo(
+                    version = VERSION,
+                    mode = ServerInfo.UNKNOWN,
+                    role = ServerInfo.UNKNOWN,
+                    protocol = Protocol.Resp3,
+                ),
+            )
+        }
+
+        test("stops a RESP2 handshake at refused credentials") {
+            val server = ScriptedServer { command ->
+                listOf(error("WRONGPASS invalid username-password pair")).takeIf { command.first() == "AUTH" }
+            }
+            val client = clientOf(ScriptedTransport(server)) {
+                protocol = Protocol.Resp2
+                resilience { attempts = 1 }
+                isPlaintextCredentialsAllowed = true
+                credentials("app", SecretText.of(PASSWORD))
+            }
+            client.connect().failsWith<ClientFailure.Server>().code shouldBe ErrorCode.WrongPassword
+            server.names shouldBe listOf("AUTH")
+        }
+
+        test("reports a RESP2 server that refuses the name of the client") {
+            val server = ScriptedServer { command ->
+                listOf(error("ERR invalid name")).takeIf { command.getOrNull(1) == SETNAME }
+            }
+            val client = clientOf(ScriptedTransport(server)) {
+                protocol = Protocol.Resp2
+                resilience { attempts = 1 }
+            }
+            client.connect().failsWith<ClientFailure.Server>().code shouldBe ErrorCode.Generic
+        }
+
+        test("fails when the connection breaks while it names the library") {
+            val server = ScriptedServer(refused = { command -> command.getOrNull(1) == SETINFO })
+            val client = clientOf(ScriptedTransport(server)) { resilience { attempts = 1 } }
+            client.connect().failsWith<ClientFailure.Connection>().phase shouldBe Phase.Write
+        }
+
+        test("fails when the connection breaks while it selects the database") {
+            val server = ScriptedServer(refused = { command -> command.first() == SELECT })
+            val client = clientOf(ScriptedTransport(server)) {
+                resilience { attempts = 1 }
+                endpoint { database = 1 }
+            }
+            client.connect().failsWith<ClientFailure.Connection>().phase shouldBe Phase.Write
+        }
+
+        test("switches on tracking only on the shared connections") {
+            val server = ScriptedServer()
+            val client = clientOf(ScriptedTransport(server)) { tracking { isEnabled = true } }
+            client.exclusive { 1 } shouldBe Outcome.Success(1)
+            server.commands.count { command -> command.getOrNull(1) == TRACKING } shouldBe 0
+            client.connect()
+            server.commands.count { command -> command.getOrNull(1) == TRACKING } shouldBe 1
+        }
+
+        test("keeps a running connection when fresh credentials cannot be fetched") {
+            val server = ScriptedServer()
+            val transport = ScriptedTransport(server)
+            val issued = AtomicInt(0)
+            val client = clientOf(transport) {
+                isPlaintextCredentialsAllowed = true
+                reauthentication = 1.minutes
+                credentials = CredentialsProvider {
+                    check(issued.incrementAndFetch() == 1) { "vault down" }
+                    Credentials("app", SecretText.of(PASSWORD))
+                }
+            }
+            client.connect()
+            testScheduler.advanceTimeBy(1.minutes + 1.seconds)
+            server.names.count { name -> name == "AUTH" } shouldBe 0
+            transport.channels.single().isClosed shouldBe false
         }
 
         test("authenticates running connections again with fresh credentials") {

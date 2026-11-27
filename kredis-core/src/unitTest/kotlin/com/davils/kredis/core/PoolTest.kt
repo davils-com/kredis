@@ -38,7 +38,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private fun storeServer(): ScriptedServer {
     val store = Store()
-    return ScriptedServer(store::answer)
+    return ScriptedServer(responder = store::answer)
 }
 
 private const val ATTEMPTS: Int = 3

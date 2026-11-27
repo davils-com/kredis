@@ -82,7 +82,7 @@ private const val BLPOP: String = "BLPOP"
 
 private fun storeServer(): ScriptedServer {
     val store = Store()
-    return ScriptedServer(store::answer)
+    return ScriptedServer(responder = store::answer)
 }
 
 private fun failedTransport(count: Int, phase: Phase = Phase.Connect): ScriptedTransport =

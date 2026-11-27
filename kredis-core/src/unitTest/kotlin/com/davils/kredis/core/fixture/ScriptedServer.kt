@@ -22,7 +22,10 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 @OptIn(ExperimentalAtomicApi::class)
-internal class ScriptedServer(private val responder: (List<String>) -> List<Reply>? = { null }) {
+internal class ScriptedServer(
+    private val refused: (List<String>) -> Boolean = { false },
+    private val responder: (List<String>) -> List<Reply>? = { null },
+) {
     private val recorded = ConcurrentLinkedQueue<List<String>>()
 
     private val failingWrites = AtomicBoolean(false)
@@ -36,6 +39,8 @@ internal class ScriptedServer(private val responder: (List<String>) -> List<Repl
         set(value) {
             failingWrites.store(value)
         }
+
+    fun isRefused(command: List<String>): Boolean = refused(command)
 
     fun answer(command: List<String>): List<Reply> {
         recorded += command
