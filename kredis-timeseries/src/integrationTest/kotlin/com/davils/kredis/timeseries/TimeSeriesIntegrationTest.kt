@@ -17,13 +17,13 @@
 package com.davils.kredis.timeseries
 
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kore.core.outcome.flatMap
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Safety
 import com.davils.kredis.core.command.command
+import com.davils.kredis.core.command.execute
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.fixture.client.TestClients
@@ -76,8 +76,7 @@ private fun <T> Outcome<T, ClientFailure>.value(): T = shouldBeInstanceOf<Outcom
 
 private suspend fun <R> Client.run(command: Command<R>): R = execute(command).value()
 
-private suspend fun <R> Client.run(outcome: Outcome<Command<R>, ClientFailure>): R =
-    outcome.flatMap { command -> execute(command) }.value()
+private suspend fun <R> Client.run(outcome: Outcome<Command<R>, ClientFailure>): R = execute(outcome).value()
 
 private fun exists(key: Key): Command<Long> = command("EXISTS", Decoders.integer, Safety.ReadOnly) { key(key) }
 
@@ -242,9 +241,7 @@ class TimeSeriesIntegrationTest : FunSpec({
                 val filtered = TimeSeries.keys(listOf(REGION equalTo "eu) | (x"))
 
                 listOf(created, selected, filtered).forEach { outcome ->
-                    outcome
-                        .flatMap { command -> client.execute(command) }
-                        .shouldBeInstanceOf<Outcome.Failure<ClientFailure.Invalid>>()
+                    client.execute(outcome).shouldBeInstanceOf<Outcome.Failure<ClientFailure.Invalid>>()
                 }
                 client.run(exists(key)) shouldBe 0L
             }

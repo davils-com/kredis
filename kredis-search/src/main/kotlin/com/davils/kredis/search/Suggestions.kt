@@ -14,18 +14,21 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.search
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.command.checked
 import com.davils.kredis.core.command.command
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.search.internal.Completion
 import com.davils.kredis.search.internal.HelperDecoders
-import com.davils.kredis.search.internal.checked
 import com.davils.kredis.search.result.Suggestion
 
 /**

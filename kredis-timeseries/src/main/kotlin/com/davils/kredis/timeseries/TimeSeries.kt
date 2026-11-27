@@ -14,13 +14,18 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.timeseries
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.command.checked
 import com.davils.kredis.core.command.command
+import com.davils.kredis.core.command.commandOf
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.timeseries.filter.SeriesFilter
@@ -37,8 +42,6 @@ import com.davils.kredis.timeseries.internal.SeriesArguments.seriesRange
 import com.davils.kredis.timeseries.internal.SeriesArguments.withLabels
 import com.davils.kredis.timeseries.internal.SeriesDecoders
 import com.davils.kredis.timeseries.internal.Span
-import com.davils.kredis.timeseries.internal.checked
-import com.davils.kredis.timeseries.internal.commandOf
 import com.davils.kredis.timeseries.model.Series
 import com.davils.kredis.timeseries.model.SeriesInfo
 import com.davils.kredis.timeseries.model.SeriesLatest

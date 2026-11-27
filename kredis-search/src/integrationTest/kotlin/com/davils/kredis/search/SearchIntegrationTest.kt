@@ -17,12 +17,12 @@
 package com.davils.kredis.search
 
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kore.core.outcome.flatMap
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.command
+import com.davils.kredis.core.command.execute
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.fixture.client.TestClients
@@ -87,10 +87,7 @@ private fun <T> Outcome<T, ClientFailure>.value(): T = shouldBeInstanceOf<Outcom
 
 private suspend fun <R> Client.run(command: Command<R>): R = execute(command).value()
 
-private suspend fun <R> Client.run(outcome: Outcome<Command<R>, ClientFailure>): R = attempt(outcome).value()
-
-private suspend fun <R> Client.attempt(outcome: Outcome<Command<R>, ClientFailure>): Outcome<R, ClientFailure> =
-    outcome.flatMap { command -> execute(command) }
+private suspend fun <R> Client.run(outcome: Outcome<Command<R>, ClientFailure>): R = execute(outcome).value()
 
 private fun hash(key: String, vararg fields: Pair<String, String>): Command<Long> = command("HSET", Decoders.integer) {
     key(Key.of(key))
@@ -239,7 +236,7 @@ class SearchIntegrationTest : FunSpec({
                     val early = client.pages(index) { cursor(PAGE) }
                     val head = early.take(1).toList()
                     val first = head.single().value()
-                    val read = client.attempt(Search.readCursor(index, first.cursor))
+                    val read = client.execute(Search.readCursor(index, first.cursor))
                     val groups = client.run(
                         Search.aggregate(index, Query.All) {
                             groupBy(TAG, reducers = listOf(count(TOTAL), sum(NUMBER, alias = "sum")))
@@ -290,7 +287,7 @@ class SearchIntegrationTest : FunSpec({
                     client.run(Search.query(alias, term(WORLD))).total shouldBe 1L
                     client.run(Search.updateAlias(alias = alias, index = index))
                     client.run(Search.deleteAlias(alias))
-                    val gone = client.attempt(Search.query(alias, term(WORLD)))
+                    val gone = client.execute(Search.query(alias, term(WORLD)))
                     gone.shouldBeInstanceOf<Outcome.Failure<ClientFailure.Server>>()
                     client.run(Search.drop(index, isDeletingDocuments = true))
                 }

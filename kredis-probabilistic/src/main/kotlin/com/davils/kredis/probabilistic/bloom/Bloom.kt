@@ -14,21 +14,24 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.probabilistic.bloom
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Safety
 import com.davils.kredis.core.command.Value
+import com.davils.kredis.core.command.checked
 import com.davils.kredis.core.command.command
+import com.davils.kredis.core.command.commandOf
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.probabilistic.FilterChunk
 import com.davils.kredis.probabilistic.internal.Items
 import com.davils.kredis.probabilistic.internal.SharedDecoders
-import com.davils.kredis.probabilistic.internal.checked
-import com.davils.kredis.probabilistic.internal.commandOf
 
 /**
  * The commands of a Bloom filter, which tells whether an item may have been added or was surely never added. Every

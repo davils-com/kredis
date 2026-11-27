@@ -14,13 +14,17 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.probabilistic.countmin
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Safety
 import com.davils.kredis.core.command.Value
+import com.davils.kredis.core.command.checked
 import com.davils.kredis.core.command.command
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoders
@@ -28,7 +32,6 @@ import com.davils.kredis.probabilistic.internal.Counts
 import com.davils.kredis.probabilistic.internal.Items
 import com.davils.kredis.probabilistic.internal.Merge
 import com.davils.kredis.probabilistic.internal.SharedDecoders
-import com.davils.kredis.probabilistic.internal.checked
 
 /**
  * The commands of a count-min sketch, which estimates how often an item occurred and never estimates too low. Every

@@ -14,14 +14,19 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.probabilistic.digest
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.CommandBuilder
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.command.checked
 import com.davils.kredis.core.command.command
+import com.davils.kredis.core.command.commandOf
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoder
 import com.davils.kredis.core.reply.Decoders
@@ -30,8 +35,6 @@ import com.davils.kredis.probabilistic.internal.FRACTION
 import com.davils.kredis.probabilistic.internal.Observations
 import com.davils.kredis.probabilistic.internal.Ranks
 import com.davils.kredis.probabilistic.internal.SharedDecoders
-import com.davils.kredis.probabilistic.internal.checked
-import com.davils.kredis.probabilistic.internal.commandOf
 
 /**
  * The commands of a t-digest, which estimates quantiles and ranks of a stream of numbers. NaN is never sent, because

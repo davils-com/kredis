@@ -14,23 +14,26 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.probabilistic.cuckoo
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.CommandBuilder
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Safety
 import com.davils.kredis.core.command.Value
+import com.davils.kredis.core.command.checked
 import com.davils.kredis.core.command.command
+import com.davils.kredis.core.command.commandOf
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoder
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.probabilistic.FilterChunk
 import com.davils.kredis.probabilistic.internal.Items
 import com.davils.kredis.probabilistic.internal.SharedDecoders
-import com.davils.kredis.probabilistic.internal.checked
-import com.davils.kredis.probabilistic.internal.commandOf
 
 /**
  * The commands of a cuckoo filter, which, unlike a Bloom filter, can delete items and count them. Every item travels

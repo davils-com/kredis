@@ -14,17 +14,20 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.search
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.command.checked
 import com.davils.kredis.core.command.command
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.search.internal.HelperDecoders
 import com.davils.kredis.search.internal.Naming
-import com.davils.kredis.search.internal.checked
 
 /**
  * The commands of the custom dictionaries the spelling correction of the search of Redis reads. Every term travels as
