@@ -16,7 +16,7 @@
 
 @file:Suppress("ForbiddenImport")
 
-package com.davils.kredis.core.internal.transport.tls.fixture
+package com.davils.kredis.core.internal.transport.fixture
 
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentLinkedQueue

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.davils.kredis.core.internal.transport.tls.fixture
+package com.davils.kredis.core.internal.transport.fixture
 
 import java.io.IOException
 import java.net.SocketAddress

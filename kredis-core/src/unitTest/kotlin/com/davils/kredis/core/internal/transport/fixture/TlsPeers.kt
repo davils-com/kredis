@@ -16,7 +16,7 @@
 
 @file:Suppress("ForbiddenImport")
 
-package com.davils.kredis.core.internal.transport.tls.fixture
+package com.davils.kredis.core.internal.transport.fixture
 
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kredis.core.internal.transport.nio.SocketIo

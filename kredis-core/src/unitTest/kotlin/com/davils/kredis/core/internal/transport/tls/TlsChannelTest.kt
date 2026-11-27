@@ -20,7 +20,7 @@ package com.davils.kredis.core.internal.transport.tls
 
 import com.davils.kredis.core.internal.transport.TransportRead
 import com.davils.kredis.core.internal.transport.TransportWrite
-import com.davils.kredis.core.internal.transport.tls.fixture.TlsPeers
+import com.davils.kredis.core.internal.transport.fixture.TlsPeers
 import com.davils.kredis.fixture.pki.TestPki
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.TestScope
