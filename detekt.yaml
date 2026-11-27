@@ -265,6 +265,8 @@ style:
     active: true
     excludes:
       - '**/kredis-core/src/main/kotlin/com/davils/kredis/core/internal/transport/tls/**'
+      - '**/kredis-core/src/unitTest/kotlin/com/davils/kredis/core/internal/transport/tls/**'
+      - '**/kredis-core/src/unitTest/kotlin/com/davils/kredis/core/internal/transport/fixture/**'
     forbiddenImports:
       - value: 'java.util.Random'
         reason: 'java.util.Random is predictable. Use the cryptographically secure randomness of kotlin.uuid or java.security.SecureRandom behind a seam.'

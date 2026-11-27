@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-@file:Suppress("ForbiddenImport")
-
 package com.davils.kredis.core.internal.transport.tls
 
 import com.davils.kredis.core.internal.transport.TransportRead

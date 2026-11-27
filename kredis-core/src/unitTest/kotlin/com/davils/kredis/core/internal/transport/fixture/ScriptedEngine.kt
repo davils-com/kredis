@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-@file:Suppress("ForbiddenImport")
-
 package com.davils.kredis.core.internal.transport.fixture
 
 import java.nio.ByteBuffer
