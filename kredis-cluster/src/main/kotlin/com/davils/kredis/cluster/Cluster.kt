@@ -255,7 +255,7 @@ public class Cluster internal constructor(
      * @since 1.0.0
      */
     public suspend fun drain(timeout: Duration): Boolean = coroutineScope {
-        val drains = peers.all().map { peer -> async { peer.client.drain(timeout) } }
+        val drains = peers.all().map { peer -> async { peer.drain(timeout) } }
         drains.awaitAll().all { isIdle -> isIdle }
     }
 

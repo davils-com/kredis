@@ -27,10 +27,16 @@ import com.davils.kredis.core.command.command
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoders
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlin.time.Duration
 
-internal class ClientPeer(override val address: ServerAddress, override val client: Client) : Peer {
-    private val replica = ReadOnlyConnection(client)
-
+internal class ClientPeer(
+    override val address: ServerAddress,
+    override val client: Client,
+    private val replica: Client,
+) : Peer {
     override val isTls: Boolean = isTlsOf(client)
 
     override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> = client.execute(command)
@@ -54,6 +60,12 @@ internal class ClientPeer(override val address: ServerAddress, override val clie
 
     override suspend fun <R> exclusive(block: suspend (BlockingCommands) -> R): Outcome<R, ClientFailure> =
         client.exclusive { block(this) }
+
+    override suspend fun drain(timeout: Duration): Boolean = coroutineScope {
+        val clients = listOf(client, replica).distinct()
+        val drains = clients.map { found -> async { found.drain(timeout) } }
+        drains.awaitAll().all { isIdle -> isIdle }
+    }
 
     override fun close() {
         replica.close()

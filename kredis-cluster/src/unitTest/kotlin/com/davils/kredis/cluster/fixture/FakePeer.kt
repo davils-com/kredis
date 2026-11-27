@@ -39,6 +39,7 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.time.Duration
 
 internal class FakePeer(
     override val address: ServerAddress,
@@ -105,6 +106,8 @@ internal class FakePeer(
         if (cluster.isDown(address)) return Outcome.Failure(DOWN)
         return Outcome.Success(block(Exclusive()))
     }
+
+    override suspend fun drain(timeout: Duration): Boolean = client.drain(timeout)
 
     override fun close() {
         closed.store(true)

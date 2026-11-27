@@ -14,19 +14,27 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalAtomicApi::class)
+@file:OptIn(DavilsInternal::class, ExperimentalAtomicApi::class)
 
 package com.davils.kredis.cluster.internal
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kredis.cluster.ClusterConfiguration
+import com.davils.kredis.core.Client
+import com.davils.kredis.core.command.Command
+import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.command.command
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.redis
+import com.davils.kredis.core.replica.ReadFrom
+import com.davils.kredis.core.reply.Decoders
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
 
+@Suppress("MissingUseCall")
 internal class ClientConnector(
     private val configuration: ClusterConfiguration,
     private val scope: CoroutineScope,
@@ -34,18 +42,31 @@ internal class ClientConnector(
 ) : PeerConnector {
     private val created = AtomicInt(0)
 
-    @Suppress("MissingUseCall")
     override fun connect(address: ServerAddress): Peer {
         val index = created.incrementAndFetch()
+        val client = clientOf(address = address, name = "${configuration.name}.node$index", isReadOnly = false)
+        return ClientPeer(address = address, client = client, replica = replicaOf(address, index) ?: client)
+    }
+
+    private fun replicaOf(address: ServerAddress, index: Int): Client? {
+        if (configuration.readFrom == ReadFrom.Primary) return null
+        return clientOf(address = address, name = "${configuration.name}.replica$index", isReadOnly = true)
+    }
+
+    private fun clientOf(address: ServerAddress, name: String, isReadOnly: Boolean): Client {
         val template = configuration.node
-        val client = redis(scope, dispatcher) {
+        return redis(scope, dispatcher) {
             template()
-            name = "${configuration.name}.node$index"
+            this.name = name
             endpoint {
                 host = address.host.toString()
                 port = address.port
             }
+            if (isReadOnly) setup(READONLY)
         }
-        return ClientPeer(address, client)
+    }
+
+    private companion object {
+        private val READONLY: Command<Unit> = command("READONLY", Decoders.ok, Safety.Idempotent)
     }
 }

@@ -81,7 +81,8 @@ public class ClusterBuilder internal constructor() : ValidatingBuilder<ClusterCo
 
     /**
      * Where read-only commands with keys run: on the primary of their slot, the default, or on a healthy replica of
-     * it, which reads with `READONLY` on a connection of its own and may lag behind the primary.
+     * it, which may lag behind the primary. A replica is read through a client of its own, built from the template of
+     * [node] with `READONLY` in the setup of every connection, so its pool, resilience and timeouts apply.
      *
      * @since 1.0.0
      */

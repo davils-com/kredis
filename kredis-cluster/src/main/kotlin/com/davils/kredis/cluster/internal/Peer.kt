@@ -23,7 +23,9 @@ import com.davils.kredis.core.command.BlockingCommands
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
+import kotlin.time.Duration
 
+@Suppress("ComplexInterface")
 internal interface Peer {
     val address: ServerAddress
 
@@ -42,6 +44,8 @@ internal interface Peer {
     suspend fun <R> transaction(block: suspend (TransactionScope) -> R): Outcome<R, ClientFailure>
 
     suspend fun <R> exclusive(block: suspend (BlockingCommands) -> R): Outcome<R, ClientFailure>
+
+    suspend fun drain(timeout: Duration): Boolean
 
     fun close()
 }
