@@ -44,6 +44,8 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
 
     private val address = configuration.endpoint.address
 
+    private val primary = address.toString()
+
     private val lastOpen = AtomicReference<ClientFailure?>(null)
 
     private val onDropped = AtomicReference<() -> Unit> {}
@@ -100,7 +102,7 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
     }
 
     override fun opened(node: String, connection: Long, info: ServerInfo, duration: Duration) {
-        lastOpen.store(null)
+        if (node == primary) lastOpen.store(null)
         meters?.run { connects.with(client, node, OPENED).record(duration) }
         val isDowngraded = info.protocol != configuration.protocol
         emit {
@@ -114,7 +116,7 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
     }
 
     override fun failed(node: String, failure: ClientFailure, duration: Duration) {
-        lastOpen.store(failure)
+        if (node == primary) lastOpen.store(failure)
         meters?.run { connects.with(client, node, FAILED).record(duration) }
         emit { ClientEvent.ConnectFailed(client, node, failure) }
     }

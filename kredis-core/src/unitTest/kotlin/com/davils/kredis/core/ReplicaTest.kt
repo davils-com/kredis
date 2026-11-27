@@ -141,6 +141,29 @@ class ReplicaTest : FunSpec({
             )
         }
 
+        test("neither bring down nor bring up the health that the primary decides") {
+            val server = ScriptedServer { command -> listOf(roleOf(CONNECTED)).takeIf { command.first() == ROLE } }
+            val primaryDown = ScriptedTransport(server, unreachable = setOf("localhost:6379"))
+            val reading = clientOf(primaryDown) {
+                resilience { attempts = 1 }
+                replicas {
+                    replica(REPLICA)
+                    readFrom = ReadFrom.PreferReplica
+                }
+            }
+            reading.connect()
+            reading.check().status shouldBe HealthStatus.Down
+            reading.execute(get("a"))
+            reading.check().status shouldBe HealthStatus.Down
+            val replicaDown = ScriptedTransport(server, unreachable = setOf(REPLICA_NODE))
+            val waiting = clientOf(replicaDown) {
+                resilience { attempts = 1 }
+                replicas { replica(REPLICA) }
+            }
+            testScheduler.advanceTimeBy(PROBE)
+            waiting.check().status shouldBe HealthStatus.Degraded
+        }
+
         test("serve no writes") {
             val transport = ScriptedTransport(ScriptedServer())
             val client = clientOf(transport) {

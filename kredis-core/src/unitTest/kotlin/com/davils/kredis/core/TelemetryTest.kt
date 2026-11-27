@@ -40,6 +40,7 @@ import kotlinx.coroutines.yield
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val NODE: String = "node:1"
+private const val PRIMARY: String = "localhost:6379"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TelemetryTest : FunSpec({
@@ -80,6 +81,8 @@ class TelemetryTest : FunSpec({
             val info = ServerInfo(version = "8", mode = "standalone", role = "master", protocol = Protocol.Resp2)
             telemetry.opened(node = NODE, connection = 1, info = info, duration = 1.milliseconds)
             telemetry.failed(NODE, failure, 1.milliseconds)
+            telemetry.lastOpenFailure shouldBe null
+            telemetry.failed(PRIMARY, failure, 1.milliseconds)
             telemetry.lastOpenFailure shouldBe failure
             telemetry.reauthenticated(1)
             telemetry.replica(NODE, isServing = false)
