@@ -16,22 +16,30 @@
 
 package com.davils.kredis.core
 
+import com.davils.kollect.core.meterRegistry
+import com.davils.konfetti.testing.testEventBus
 import com.davils.konnect.core.port.Port
 import com.davils.kontinuity.bulkhead.bulkheadConfig
 import com.davils.kontinuity.circuitbreaker.circuitBreakerConfig
 import com.davils.kontinuity.ratelimiter.rateLimiterConfig
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kore.core.validation.violation.ViolationCode
+import com.davils.kredis.core.connection.ConnectionBuilder
+import com.davils.kredis.core.connection.HeartbeatBuilder
 import com.davils.kredis.core.credentials.Credentials
 import com.davils.kredis.core.credentials.CredentialsProvider
+import com.davils.kredis.core.fixture.RecordingTracer
 import com.davils.kredis.core.pool.HealthCheck
+import com.davils.kredis.core.pool.PoolBuilder
 import com.davils.kredis.core.replica.ReadFrom
+import com.davils.kredis.core.resilience.ResilienceBuilder
 import com.davils.kredis.core.tracking.TrackingMode
 import com.davils.kredis.fixture.pki.TestPki
 import com.davils.krypt.core.SecretText
 import com.davils.krypt.tls.TlsRole
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -40,6 +48,7 @@ import io.kotest.matchers.string.shouldNotContain
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val SECRET: String = "never-shown"
@@ -57,6 +66,12 @@ private fun refusalsOf(configure: ClientBuilder.() -> Unit): List<Pair<String, V
     builder.configure()
     val report = builder.validate()
     return report.errors.map { violation -> violation.path.toString() to violation.code }
+}
+
+private fun built(configure: ClientBuilder.() -> Unit): ClientConfiguration {
+    val builder = ClientBuilder()
+    builder.configure()
+    return builder.build()
 }
 
 private fun warningsOf(configure: ClientBuilder.() -> Unit): List<ViolationCode> {
@@ -226,6 +241,38 @@ class ConfigurationTest : FunSpec({
         }
     }
 
+    context("the idle minimum of the pool") {
+        test("lies between zero and the size of the pool") {
+            refusalsOf {
+                plain()
+                pool { minIdle = -1 }
+            } shouldBe listOf("pool.minIdle" to ViolationCodes.INVALID_SIZE)
+            refusalsOf {
+                plain()
+                pool {
+                    maxSize = 2
+                    minIdle = 2
+                }
+            }.shouldBeEmpty()
+        }
+    }
+
+    context("the name a connection announces") {
+        test("is 1 to 128 printable ASCII characters without spaces") {
+            val tooLong = "a".repeat(Limits.MAX_CLIENT_NAME_LENGTH + 1)
+            listOf("", tooLong, "café", "tab\u0009", "del\u007f").forEach { name ->
+                refusalsOf {
+                    plain()
+                    connection { clientName = name }
+                } shouldBe listOf("connection.clientName" to ViolationCodes.INVALID_NAME)
+            }
+            refusalsOf {
+                plain()
+                connection { clientName = "!~orders-1" }
+            }.shouldBeEmpty()
+        }
+    }
+
     context("the resilience") {
         test("takes kontinuity configurations and checks its attempts") {
             val builder = ClientBuilder()
@@ -350,6 +397,103 @@ class ConfigurationTest : FunSpec({
             builder.name = "Bad Name"
             shouldThrow<ValidationException> { builder.build() }
             shouldThrow<IllegalStateException> { builder.name = "other" }
+        }
+
+        test("refuses a block that is configured twice") {
+            val paths = refusalsOf {
+                plain()
+                telemetry { isDiagnosticsEnabled = false }
+                telemetry { isDiagnosticsEnabled = true }
+                limits { maxDepth = 2 }
+                limits { maxDepth = 3 }
+            }.map { (path, _) -> path }
+            paths shouldContain "telemetry"
+            paths shouldContain "limits"
+        }
+
+        test("applies the documented defaults") {
+            val configuration = built { plain() }
+            val connection = configuration.connection
+            connection.connectTimeout shouldBe ConnectionBuilder.DEFAULT_CONNECT_TIMEOUT
+            connection.commandTimeout shouldBe ConnectionBuilder.DEFAULT_COMMAND_TIMEOUT
+            connection.heartbeat.timeout shouldBe HeartbeatBuilder.DEFAULT_TIMEOUT
+            val pool = configuration.pool
+            pool.borrowTimeout shouldBe PoolBuilder.DEFAULT_BORROW_TIMEOUT
+            pool.maxAge shouldBe PoolBuilder.DEFAULT_MAX_AGE
+            pool.maxIdle shouldBe PoolBuilder.DEFAULT_MAX_IDLE
+            pool.healthCheckAfter shouldBe PoolBuilder.DEFAULT_HEALTH_CHECK_AFTER
+            pool.evictionInterval shouldBe PoolBuilder.DEFAULT_EVICTION_INTERVAL
+            configuration.resilience.backoff shouldBe ResilienceBuilder.DEFAULT_BACKOFF
+            listOf(
+                ConnectionBuilder.DEFAULT_CONNECT_TIMEOUT,
+                ConnectionBuilder.DEFAULT_COMMAND_TIMEOUT,
+                HeartbeatBuilder.DEFAULT_TIMEOUT,
+                PoolBuilder.DEFAULT_BORROW_TIMEOUT,
+                PoolBuilder.DEFAULT_MAX_AGE,
+                PoolBuilder.DEFAULT_MAX_IDLE,
+                PoolBuilder.DEFAULT_HEALTH_CHECK_AFTER,
+                PoolBuilder.DEFAULT_EVICTION_INTERVAL,
+            ) shouldBe listOf(10.seconds, 5.seconds, 5.seconds, 5.seconds, 30.minutes, 5.minutes, 30.seconds, 1.minutes)
+        }
+
+        test("takes the socket options, the channel group and the tracer it is given") {
+            val tracer = RecordingTracer()
+            val configuration = built {
+                plain()
+                connection {
+                    isTcpNoDelay = false
+                    isKeepAlive = false
+                    channelGroup = null
+                }
+                telemetry { this.tracer = tracer }
+            }
+            configuration.connection.isTcpNoDelay shouldBe false
+            configuration.connection.isKeepAlive shouldBe false
+            configuration.connection.channelGroup shouldBe null
+            configuration.telemetry.tracer shouldBe tracer
+        }
+
+        test("describes itself without secrets").config(coroutineTestScope = true) {
+            val pki = TestPki.shared()
+            val configuration = built {
+                tls {
+                    context = pki.context()
+                    serverName = "cache.example"
+                }
+                credentials("app", SecretText.of(SECRET))
+                replicas { replica("replica-1") }
+                tracking {
+                    mode = TrackingMode.Broadcast
+                    prefix("p:".encodeToByteString())
+                }
+                telemetry {
+                    meters = meterRegistry()
+                    events = testEventBus(backgroundScope)
+                }
+            }
+            configuration.toString() shouldBe "ClientConfiguration(name=redis, endpoint=localhost:6379/0, tls=true, " +
+                "protocol=Resp3, credentials=true, replicas=1)"
+            configuration.toString() shouldNotContain SECRET
+            configuration.tls.toString() shouldBe "TlsConfiguration(isEnabled=true, serverName=cache.example)"
+            configuration.telemetry.toString() shouldBe
+                "TelemetryConfiguration(meters=true, events=true, isDiagnosticsEnabled=false)"
+            configuration.replicas.toString() shouldBe "ReplicasConfiguration(readFrom=Primary, replicas=1)"
+            configuration.tracking.toString() shouldBe
+                "TrackingConfiguration(isEnabled=false, mode=Broadcast, isNoLoop=false, prefixes=1)"
+            val plain = built { plain() }
+            plain.toString() shouldBe "ClientConfiguration(name=redis, endpoint=localhost:6379/0, tls=false, " +
+                "protocol=Resp3, credentials=false, replicas=0)"
+            plain.tls.toString() shouldBe "TlsConfiguration(isEnabled=false, serverName=host)"
+            plain.telemetry.toString() shouldBe
+                "TelemetryConfiguration(meters=false, events=false, isDiagnosticsEnabled=false)"
+            plain.resilience.toString() shouldBe "ResilienceConfiguration(attempts=3, isUncertainRetried=false, " +
+                "circuitBreaker=false, bulkhead=false, rateLimiter=false)"
+            plain.connection.toString() shouldBe "ConnectionConfiguration(connectTimeout=10s, commandTimeout=5s, " +
+                "multiplexing=1, heartbeat=Heartbeat(isEnabled=true, interval=10s, timeout=5s))"
+            plain.pool.toString() shouldBe "PoolConfiguration(maxSize=8, minIdle=0, borrowTimeout=5s, maxAge=30m, " +
+                "maxIdle=5m, healthCheck=WhenIdle)"
+            plain.limits.toString() shouldBe "ReplyLimits(maxBulkLength=536870912, maxAggregateSize=1048576, " +
+                "maxElements=8388608, maxReplyBytes=536870912, maxDepth=32, maxLineLength=65536)"
         }
 
         test("keeps credentials secret") {
