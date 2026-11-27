@@ -23,15 +23,20 @@ import com.davils.kredis.core.command.Commands
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.patterns.ViolationCodes
 import com.davils.kredis.patterns.internal.Contender
+import com.davils.kredis.patterns.internal.Election
 import com.davils.kredis.patterns.internal.KeyInput
 import com.davils.kredis.patterns.internal.LockKeys
 import com.davils.kredis.patterns.internal.ReleaseSignals
 import com.davils.kredis.patterns.internal.Telemetry
 import com.davils.kredis.patterns.internal.Watchdog
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,7 +53,7 @@ import kotlin.time.Duration
  *
  * [withLock] renews the lease through a watchdog while its block runs and cancels the block as soon as the lease is
  * lost: when Redis says another owner holds it, or when the renewals failed for so long that the lease would run
- * out before the next one. Locks are safe to use from many
+ * out before the next one. [leader] runs a leader election on the same locks. Locks are safe to use from many
  * coroutines at once; they start no coroutine of their own outside the scope of the caller.
  *
  * @property configuration the configuration.
@@ -106,6 +111,36 @@ public class Locks internal constructor(
     ): Outcome<R, LockFailure> = when (val acquired = acquire(name, wait)) {
         is Outcome.Success -> guarded(acquired.value, block)
         is Outcome.Failure -> acquired
+    }
+
+    /**
+     * Enters the election of [name] and competes for its leadership for as long as [scope] lives. Every process that
+     * competes names the same lock; the process that holds it leads, and its watchdog renews the lease. A process
+     * that does not lead asks again after a backoff that grows with full jitter from the retry to the longest retry,
+     * never waiting past the end of the lease of the leader and waking up early when it hears the lock released.
+     * Cancelling [scope] resigns: a leader releases the lock and the leadership ends as [Leadership.Lost]; closing
+     * the client ends the election too.
+     *
+     * @param name the name of the lock of the election, the same in every process that competes.
+     * @param scope the scope the election runs in.
+     * @param options tunes the backoff of the election.
+     * @return where the process stands in the election, starting as [Leadership.Following]; a
+     *   [ClientFailure.Invalid] for an invalid name or invalid options.
+     * @since 1.0.0
+     */
+    public fun leader(
+        name: String,
+        scope: CoroutineScope,
+        options: ElectionOptionsBuilder.() -> Unit = {},
+    ): Outcome<StateFlow<Leadership>, ClientFailure> {
+        val builder = ElectionOptionsBuilder()
+        builder.options()
+        val refusal = refusalOf(name) ?: KeyInput.refusalOf(builder.validate())
+        if (refusal != null) return Outcome.Failure(refusal)
+        val state = MutableStateFlow<Leadership>(Leadership.Following)
+        val election = Election(name = name, locks = this, options = builder.build(), state = state)
+        scope.launch { election.run() }
+        return Outcome.Success(state.asStateFlow())
     }
 
     override fun toString(): String = "Locks(${configuration.prefix})"
