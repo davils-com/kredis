@@ -19,6 +19,7 @@ package com.davils.kredis.core
 import com.davils.konnect.core.port.Port
 import com.davils.konnect.internetprotocol.address.IpAddress
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kredis.core.command.Argument
 import com.davils.kredis.core.command.BlockingCommand
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.command
@@ -154,6 +155,28 @@ class EqualityTest : FunSpec({
             checkEquality({ Invalidation.Changed(listOf(Key.of("a"))) }, Invalidation.Changed(emptyList()))
             Invalidation.Everything.toString() shouldBe "Everything"
             TransactionResult.Aborted.toString() shouldBe "Aborted"
+        }
+
+        test("are equal and hash alike when an optional part is absent") {
+            checkEquality({ Credentials(null, SECRET) }, Credentials("a", SECRET))
+            checkEquality({ TransactionResult.Committed(null) }, TransactionResult.Committed(1))
+            checkEquality({ DecodeResult.Decoded(null) }, DecodeResult.Decoded(1))
+            checkEquality({ ClientFailure.Protocol(null) }, ClientFailure.Protocol("d"))
+        }
+    }
+
+    context("the arguments of a command") {
+        test("are equal by their kind and their bytes") {
+            checkEquality(
+                { Argument.KeyArgument(Key.of("a")) },
+                Argument.KeyArgument(Key.of("b")),
+                Argument.Plain("a".encodeToByteString()),
+            )
+            checkEquality(
+                { Argument.Plain("a".encodeToByteString()) },
+                Argument.Plain("b".encodeToByteString()),
+                Argument.KeyArgument(Key.of("a")),
+            )
         }
     }
 

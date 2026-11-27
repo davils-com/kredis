@@ -16,6 +16,7 @@
 
 package com.davils.kredis.core.failure
 
+import com.davils.kredis.core.ClientBuilder
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -54,6 +55,23 @@ class ClientFailureTest : FunSpec({
                 failure.toString() shouldNotContain SECRET
                 failure.message shouldNotContain SECRET
             }
+        }
+
+        test("explain themselves in a sentence of their own") {
+            val messages = listOf(
+                ClientFailure.Timeout(1.seconds, Phase.Reply),
+                ClientFailure.Rejected(RejectionKind.CircuitOpen),
+                ClientFailure.Unsupported(UnsupportedReason.BlockingCommand),
+                ClientFailure.Invalid(ClientBuilder().validate()),
+                ClientFailure.Closed,
+            ).map(ClientFailure::message)
+            messages shouldBe listOf(
+                "A limit of time of the client ran out",
+                "The call was refused before it reached the server",
+                "The call cannot be served",
+                "The input of the call is invalid",
+                "The client was closed",
+            )
         }
 
         test("classify themselves") {
