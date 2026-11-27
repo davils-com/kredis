@@ -32,10 +32,11 @@ import kotlin.time.TimeSource
 
 internal fun configurationOf(
     timeSource: TimeSource.WithComparableMarks? = TimeSource.Monotonic,
+    isPlain: Boolean = true,
     configure: ClientBuilder.() -> Unit = {},
 ): ClientConfiguration {
     val builder = ClientBuilder()
-    builder.tls { isDisabled = true }
+    if (isPlain) builder.tls { isDisabled = true }
     timeSource?.let { source -> builder.telemetry { this.timeSource = source } }
     builder.configure()
     return builder.build()
@@ -45,9 +46,14 @@ internal fun configurationOf(
 internal fun TestScope.clientOf(
     transport: TransportApi,
     isTimed: Boolean = true,
+    isPlain: Boolean = true,
     configure: ClientBuilder.() -> Unit = {},
 ): Client = Client(
-    configuration = configurationOf(testScheduler.timeSource.takeIf { isTimed }, configure),
+    configuration = configurationOf(
+        timeSource = testScheduler.timeSource.takeIf { isTimed },
+        isPlain = isPlain,
+        configure = configure,
+    ),
     transport = transport,
     parent = backgroundScope,
     dispatcher = UnconfinedTestDispatcher(testScheduler),
