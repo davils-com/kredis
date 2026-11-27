@@ -151,6 +151,7 @@ style:
       - '**/telemetry/ClientEvent.kt'
       - '**/pki/ServerMaterial.kt'
       - '**/cache/CacheKey.kt'
+      - '**/environment/Url.kt'
       - '**/commands/Expiry.kt'
       - '**/commands/bitmap/BitFieldOperation.kt'
       - '**/commands/bitmap/BitRange.kt'
