@@ -107,9 +107,18 @@ internal class ConnectionPool(
     private suspend fun reused(): Outcome<PooledConnection, ClientFailure>? {
         while (true) {
             val candidate = idle.pollFirst() ?: return null
-            if (isFresh(candidate) && isHealthy(candidate)) return Outcome.Success(candidate)
-            discard(candidate)
+            if (isLendable(candidate)) return Outcome.Success(candidate)
         }
+    }
+
+    private suspend fun isLendable(candidate: PooledConnection): Boolean {
+        var isLendable = false
+        try {
+            isLendable = isFresh(candidate) && isHealthy(candidate)
+        } finally {
+            if (!isLendable) discard(candidate)
+        }
+        return isLendable
     }
 
     private suspend fun opened(): Outcome<PooledConnection, ClientFailure> {

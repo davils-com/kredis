@@ -162,5 +162,21 @@ class ConnectionPoolTest : FunSpec({
             transport.channels.size shouldBe 2
             transport.channels.first().isClosed shouldBe true
         }
+
+        test("closes a connection whose ping is not answered before the loan runs out of time") {
+            val server = ScriptedServer { command -> emptyList<Nothing>().takeIf { command.first() == "PING" } }
+            val transport = ScriptedTransport(server)
+            val pool = poolOf(transport) {
+                pool {
+                    healthCheck = HealthCheck.Always
+                    borrowTimeout = 1.seconds
+                }
+            }
+            pool.release(pool.lent(), isReusable = true)
+            pool.borrow() shouldBe Outcome.Failure(ClientFailure.Timeout(1.seconds, Phase.Admission))
+            transport.channels.single().isClosed shouldBe true
+            pool.size shouldBe 0
+            pool.inUse shouldBe 0
+        }
     }
 })
