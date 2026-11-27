@@ -186,6 +186,16 @@ public class Sentinel internal constructor(
     public suspend fun client(): Outcome<Client, ClientFailure> = admitted { discovery.peer().map(DataPeer::client) }
 
     /**
+     * Waits until no call runs on the client of the current primary, for at most [timeout]. New calls are still
+     * admitted, so the caller stops issuing them first; a sentinel that never found a primary is idle.
+     *
+     * @param timeout how long to wait at most.
+     * @return whether the client of the primary became idle in time.
+     * @since 1.0.0
+     */
+    public suspend fun drain(timeout: Duration): Boolean = discovery.followed?.run { client.drain(timeout) } != false
+
+    /**
      * Closes the clients of the sentinels and of the primary and ends every coroutine; later calls fail with
      * [ClientFailure.Closed]. Closing twice does nothing.
      *
