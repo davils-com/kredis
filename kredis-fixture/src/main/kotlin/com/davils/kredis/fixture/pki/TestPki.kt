@@ -48,7 +48,7 @@ public class TestPki private constructor(private val authority: CertificateAutho
             publicKey = pair.publicKey,
             profile = CertificateProfile.TlsServer,
             name = names.first(),
-            names = names.map(GeneralName::Dns),
+            names = names.map { name -> GeneralName.IpAddress.parseOrNull(name) ?: GeneralName.Dns(name) },
         )
         val certificates = Certificates(crypto)
         return ServerMaterial(
