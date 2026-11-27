@@ -32,6 +32,8 @@ internal class Peers(private val connector: PeerConnector) : AutoCloseable {
         }
     }
 
+    fun all(): List<Peer> = open.values.toList()
+
     override fun close() {
         val all = open.values.toList()
         open.clear()

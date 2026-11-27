@@ -50,7 +50,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -242,6 +245,19 @@ public class Cluster internal constructor(
      */
     @DavilsInternal
     public suspend fun clientFor(key: Key): Outcome<Client, ClientFailure> = nodeFor(Slots.of(key))
+
+    /**
+     * Waits until no call runs on the client of any node, for at most [timeout] in all; the nodes are drained at once.
+     * New calls are still admitted, so the caller stops issuing them first.
+     *
+     * @param timeout how long to wait at most.
+     * @return whether every node became idle in time.
+     * @since 1.0.0
+     */
+    public suspend fun drain(timeout: Duration): Boolean = coroutineScope {
+        val drains = peers.all().map { peer -> async { peer.client.drain(timeout) } }
+        drains.awaitAll().all { isIdle -> isIdle }
+    }
 
     /**
      * Closes the client of every node and ends every coroutine of the cluster; later calls fail with
