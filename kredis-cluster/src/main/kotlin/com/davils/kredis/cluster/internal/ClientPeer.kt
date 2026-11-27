@@ -14,19 +14,18 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.cluster.internal
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
-import com.davils.kore.core.outcome.flatMap
 import com.davils.kredis.cluster.execution.Batched
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.command.BlockingCommands
 import com.davils.kredis.core.command.Command
-import com.davils.kredis.core.command.Safety
-import com.davils.kredis.core.command.command
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
-import com.davils.kredis.core.reply.Decoders
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -41,10 +40,7 @@ internal class ClientPeer(
 
     override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> = client.execute(command)
 
-    override suspend fun <R> asking(command: Command<R>): Outcome<R, ClientFailure> {
-        val asked = client.exclusive { execute(ASKING).flatMap { execute(command) } }
-        return asked.flatMap { result -> result }
-    }
+    override suspend fun <R> asking(command: Command<R>): Outcome<R, ClientFailure> = client.asking(command)
 
     override suspend fun <R> read(command: Command<R>): Outcome<R, ClientFailure> = replica.execute(command)
 
@@ -73,8 +69,6 @@ internal class ClientPeer(
     }
 
     private companion object {
-        private val ASKING: Command<Unit> = command("ASKING", Decoders.ok, Safety.Idempotent)
-
         private fun isTlsOf(client: Client): Boolean {
             val tls = client.configuration.tls
             return tls.isEnabled
