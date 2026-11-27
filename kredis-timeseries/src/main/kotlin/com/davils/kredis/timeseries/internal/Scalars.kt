@@ -20,6 +20,7 @@ import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.reply.DecodeResult
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.core.reply.Reply
+import kotlinx.io.bytestring.encodeToByteString
 
 internal object Scalars {
     private val fields = Decoders.map(Decoders.text, Decoders.reply)
@@ -50,7 +51,11 @@ internal object Scalars {
         return integer ?: textOf(reply)?.toLongOrNull()
     }
 
-    fun doubleOf(reply: Reply): Double? = decodedOf(Decoders.decimal.decode(reply))
+    fun doubleOf(reply: Reply): Double? {
+        val status = reply as? Reply.Status
+        val number = status?.let { found -> Reply.Bulk(found.text.encodeToByteString()) } ?: reply
+        return decodedOf(Decoders.decimal.decode(number))
+    }
 
     fun <T : Any> resultOf(value: T?, expected: String, reply: Reply): DecodeResult<T> {
         if (value == null) return Decoders.rejected(expected, reply)

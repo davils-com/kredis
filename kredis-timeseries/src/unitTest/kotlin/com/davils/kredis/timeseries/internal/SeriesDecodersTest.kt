@@ -65,6 +65,7 @@ private val LATER_AT: Instant = Instant.fromEpochMilliseconds(LATER)
 private val SAMPLE: SeriesSample = SeriesSample(AT, VALUE)
 private val RAW_SAMPLE: Reply = list(number(MILLIS), bulk("1.5"))
 private val TYPED_SAMPLE: Reply = list(number(MILLIS), decimal(VALUE))
+private val STATUS_SAMPLE: Reply = list(number(MILLIS), Reply.Status("1.5"))
 private val RULE: SeriesRule = SeriesRule(Key.of(AGGREGATE), 1.seconds, SeriesAggregation.Average)
 
 private fun info(total: Long, first: Instant?, last: Instant?): SeriesInfo = SeriesInfo(
@@ -105,6 +106,12 @@ class SeriesDecodersTest : FunSpec({
             SeriesDecoders.latest.decode(list()) shouldBe decoded(null)
             SeriesDecoders.samples.decode(list(RAW_SAMPLE, list(number(LATER), number(1)))) shouldBe
                 decoded(listOf(SAMPLE, SeriesSample(LATER_AT, 1.0)))
+        }
+
+        test("are read from the simple strings RESP2 sends for values") {
+            SeriesDecoders.latest.decode(STATUS_SAMPLE) shouldBe decoded(SAMPLE)
+            SeriesDecoders.samples.decode(list(STATUS_SAMPLE)) shouldBe decoded(listOf(SAMPLE))
+            SeriesDecoders.latest.rejectsAll(list(number(MILLIS), Reply.Status("many")))
         }
 
         test("are rejected when a sample is malformed") {
