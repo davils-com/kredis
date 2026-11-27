@@ -20,7 +20,9 @@
 @SuppressWarnings({"module", "requires-automatic", "requires-transitive-automatic"})
 module com.davils.kredis.shutdown {
     requires transitive com.davils.kredis.core;
-    requires transitive com.davils.kredis.pubsub;
+    requires static com.davils.kredis.pubsub;
+    requires static com.davils.kredis.cluster;
+    requires static com.davils.kredis.sentinel;
     requires transitive com.davils.knot.shutdown;
 
     exports com.davils.kredis.shutdown;

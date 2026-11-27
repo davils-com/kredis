@@ -20,15 +20,18 @@ plugins {
 
 kreate {
     project {
-        description = "Binds the clients and subscriptions of Kredis to the coordinated shutdown of Knot: a " +
-            "subscription stops first, a client lets its calls finish and closes its connections last."
+        description = "Binds the clients, clusters, sentinels, subscriptions and consumers of Kredis to the " +
+            "coordinated shutdown of Knot: subscriptions and consumers stop first, a client lets its calls finish " +
+            "and closes its connections last."
     }
 }
 
 dependencies {
     api(project(":kredis-core"))
-    api(project(":kredis-pubsub"))
     api(libs.knot.shutdown)
+    compileOnly(project(":kredis-pubsub"))
+    compileOnly(project(":kredis-cluster"))
+    compileOnly(project(":kredis-sentinel"))
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
@@ -36,4 +39,7 @@ val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrati
 configurations.matching { configuration -> configuration.name in testConfigurations }.configureEach {
     dependencies.add(project.dependencies.project(mapOf("path" to ":kredis-fixture")))
     dependencies.add(project.dependencies.create(libs.kotlinx.coroutines.test.get()))
+    dependencies.add(project.dependencies.project(mapOf("path" to ":kredis-pubsub")))
+    dependencies.add(project.dependencies.project(mapOf("path" to ":kredis-cluster")))
+    dependencies.add(project.dependencies.project(mapOf("path" to ":kredis-sentinel")))
 }

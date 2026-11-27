@@ -17,10 +17,12 @@
 package com.davils.kredis.shutdown
 
 import com.davils.knot.shutdown.shutdown
+import com.davils.kredis.cluster.cluster
 import com.davils.kredis.core.ClientState
 import com.davils.kredis.core.redis
 import com.davils.kredis.pubsub.PubSubState
 import com.davils.kredis.pubsub.pubSub
+import com.davils.kredis.sentinel.sentinel
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -34,6 +36,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -118,6 +121,36 @@ class ShutdownsTest : FunSpec({
                 shouldThrow<IllegalArgumentException> {
                     shutdown(this) { consumer(Job(), stopTimeout = Duration.INFINITE) }
                 }
+            }
+        }
+    }
+
+    context("the shutdown of a cluster and of a sentinel") {
+        test("drains and closes them under names of their own") {
+            coroutineScope {
+                val owner = CoroutineScope(coroutineContext + Job())
+                val idle = StandardTestDispatcher()
+                val nodes = cluster(owner, idle) {
+                    seed("localhost")
+                    node { tls { isDisabled = true } }
+                }
+                val followed = sentinel(owner, idle) {
+                    sentinel("localhost")
+                    node { tls { isDisabled = true } }
+                    sentinelNode { tls { isDisabled = true } }
+                }
+                val report = shutdown(this) {
+                    redis(nodes)
+                    redis(followed)
+                }.initiate()
+                report.isClean shouldBe true
+                report.tasks.map { task -> task.name.value } shouldBe listOf(
+                    "redis-cluster-drain",
+                    "redis-sentinel-drain",
+                    "redis-cluster-close",
+                    "redis-sentinel-close",
+                )
+                owner.cancel()
             }
         }
     }
