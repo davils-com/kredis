@@ -16,33 +16,69 @@
 
 package com.davils.kredis.core
 
+import com.davils.kollect.core.MeterRegistry
 import com.davils.kollect.core.meterRegistry
+import com.davils.kollect.core.snapshot.GaugePoint
+import com.davils.kollect.core.snapshot.Point
+import com.davils.kollect.core.snapshot.SumPoint
 import com.davils.konfetti.testing.testEventBus
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.failure.RejectionKind
 import com.davils.kredis.core.fixture.FixedGauges
+import com.davils.kredis.core.fixture.ScriptedServer
+import com.davils.kredis.core.fixture.ScriptedTransport
+import com.davils.kredis.core.fixture.bulk
+import com.davils.kredis.core.fixture.clientOf
 import com.davils.kredis.core.fixture.configurationOf
+import com.davils.kredis.core.fixture.elements
+import com.davils.kredis.core.fixture.get
+import com.davils.kredis.core.fixture.integer
+import com.davils.kredis.core.fixture.push
 import com.davils.kredis.core.internal.telemetry.Meters
 import com.davils.kredis.core.internal.telemetry.Telemetry
+import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.core.telemetry.ClientEvent
+import com.davils.kredis.core.tracking.Invalidation
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.engine.coroutines.testScheduler
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val NODE: String = "node:1"
+private const val INVALIDATE: String = "invalidate"
+private const val BULK: Char = '$'
+private val CRLF: String = charArrayOf('\r', '\n').concatToString()
+private const val SHARED_LENT_DEDICATED: Double = 5.0
+private const val SHARED_POOLED_DEDICATED: Double = 4.0
+
+private fun MeterRegistry.total(name: String): Double {
+    val families = snapshot().families
+    val family = families.single { found -> found.descriptor.name.value == name }
+    return family.points.sumOf(::valueOf)
+}
+
+private fun valueOf(point: Point): Double = (point as? SumPoint)?.value ?: (point as? GaugePoint)?.value ?: 0.0
+
+private fun pushes(keys: List<String>): String = keys.joinToString(separator = "") { key ->
+    ">2$CRLF${BULK}10$CRLF$INVALIDATE$CRLF*1$CRLF$BULK${key.length}$CRLF$key$CRLF"
+}
+
 private const val PRIMARY: String = "localhost:6379"
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, DavilsInternal::class)
 class TelemetryTest : FunSpec({
     context("the telemetry of a client").config(coroutineTestScope = true) {
         test("registers every meter and publishes every event") {
@@ -108,6 +144,87 @@ class TelemetryTest : FunSpec({
                 "Closed",
             )
             seen.filterIsInstance<ClientEvent.Connected>().single().isDowngraded shouldBe true
+        }
+    }
+
+    context("the telemetry of a running client").config(coroutineTestScope = true) {
+        test("counts the connections it holds, lends and dedicates") {
+            val registry = meterRegistry()
+            val client = clientOf(ScriptedTransport(ScriptedServer()), isTimed = false) {
+                connection { multiplexing = 2 }
+                telemetry {
+                    meters = registry
+                    timeSource = testScheduler.timeSource
+                }
+            }
+            client.connect()
+            client.dedicated()
+            client.exclusive { registry.total(Meters.CONNECTIONS) } shouldBe Outcome.Success(SHARED_LENT_DEDICATED)
+            registry.total(Meters.CONNECTIONS) shouldBe SHARED_POOLED_DEDICATED
+        }
+
+        test("counts the replies whose caller left and the pushes nobody read") {
+            val registry = meterRegistry()
+            val server = ScriptedServer { command -> emptyList<Reply>().takeIf { command.first() == "GET" } }
+            val transport = ScriptedTransport(server)
+            val client = clientOf(transport, isTimed = false) {
+                resilience { attempts = 1 }
+                connection { pushCapacity = 1 }
+                telemetry {
+                    meters = registry
+                    timeSource = testScheduler.timeSource
+                }
+            }
+            val gone = async { client.execute(get("a")) }
+            yield()
+            gone.cancel()
+            val channel = transport.channels.single()
+            channel.send(bulk("late"))
+            channel.sendRaw(pushes(listOf("a", "b")))
+            testScheduler.runCurrent()
+            registry.total(Meters.ORPHANED) shouldBe 1.0
+            registry.total(Meters.DROPPED) shouldBe 1.0
+            channel.isClosed shouldBe false
+        }
+    }
+
+    context("client tracking").config(coroutineTestScope = true) {
+        test("passes on what it can read of an invalidation and ignores every other push") {
+            val transport = ScriptedTransport(ScriptedServer())
+            val client = clientOf(transport) { tracking { isEnabled = true } }
+            client.connect()
+            val seen = mutableListOf<Invalidation>()
+            backgroundScope.launch { client.invalidations.toList(seen) }
+            testScheduler.runCurrent()
+            val channel = transport.channels.single()
+            channel.send(push(bulk("message"), bulk("news"), bulk("x")))
+            channel.send(push(integer(1)))
+            channel.send(push())
+            channel.send(push(bulk(INVALIDATE)))
+            channel.send(push(bulk(INVALIDATE), elements(bulk("k"), integer(1))))
+            channel.send(push(bulk(INVALIDATE), integer(1)))
+            testScheduler.runCurrent()
+            seen shouldBe listOf(
+                Invalidation.Everything,
+                Invalidation.Changed(listOf(Key.of("k"))),
+                Invalidation.Everything,
+            )
+        }
+
+        test("invalidates everything after it lost pushes") {
+            val transport = ScriptedTransport(ScriptedServer())
+            val client = clientOf(transport) {
+                tracking { isEnabled = true }
+                connection { pushCapacity = 1 }
+            }
+            client.connect()
+            val seen = mutableListOf<Invalidation>()
+            backgroundScope.launch { client.invalidations.toList(seen) }
+            testScheduler.runCurrent()
+            transport.channels.single().sendRaw(pushes(listOf("a", "b", "c", "d")))
+            testScheduler.runCurrent()
+            seen shouldContain Invalidation.Everything
+            seen.last() shouldBe Invalidation.Changed(listOf(Key.of("d")))
         }
     }
 })
