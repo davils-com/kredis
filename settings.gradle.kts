@@ -91,3 +91,4 @@ rootProject.name = "kredis"
 include(":kredis-core")
 include(":kredis-fixture")
 include(":kredis-serialization")
+include(":kredis-cache")

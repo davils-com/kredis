@@ -150,6 +150,7 @@ style:
       - '**/reply/ReplyEntry.kt'
       - '**/telemetry/ClientEvent.kt'
       - '**/pki/ServerMaterial.kt'
+      - '**/cache/CacheKey.kt'
   # The compiler rejects an explicit Unit return type as redundant under warnings as errors.
   OptionalUnit:
     active: false
