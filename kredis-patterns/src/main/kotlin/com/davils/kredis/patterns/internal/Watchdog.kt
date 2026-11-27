@@ -1,0 +1,57 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.davils.kredis.patterns.internal
+
+import com.davils.kore.core.outcome.Outcome
+import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.patterns.PatternEvent
+import com.davils.kredis.patterns.lock.Lease
+import com.davils.kredis.patterns.lock.LocksConfiguration
+import kotlinx.coroutines.delay
+import kotlin.time.ComparableTimeMark
+
+internal class Watchdog(
+    private val lease: Lease,
+    private val configuration: LocksConfiguration,
+    private val telemetry: Telemetry,
+) {
+    suspend fun watch() {
+        var confirmed = configuration.timeSource.markNow()
+        var isHeld = true
+        while (isHeld) {
+            delay(configuration.renewal)
+            val started = configuration.timeSource.markNow()
+            val renewed = lease.renew()
+            isHeld = isHeld(renewed, confirmed)
+            if (renewed is Outcome.Success) confirmed = started
+        }
+        telemetry.counted(Outcomes.LOST)
+        telemetry.emit { PatternEvent.LeaseLost(telemetry.source) }
+    }
+
+    private fun isHeld(renewed: Outcome<Boolean, ClientFailure>, confirmed: ComparableTimeMark): Boolean =
+        when (renewed) {
+            is Outcome.Success -> renewed.value
+            is Outcome.Failure -> isLasting(renewed.failure, confirmed)
+        }
+
+    private fun isLasting(failure: ClientFailure, confirmed: ComparableTimeMark): Boolean {
+        telemetry.emit { PatternEvent.RenewalFailed(telemetry.source, failure) }
+        if (failure == ClientFailure.Closed) return false
+        return confirmed.elapsedNow() + configuration.renewal < configuration.leaseTime
+    }
+}
