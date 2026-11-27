@@ -17,13 +17,21 @@
 package com.davils.kredis.core.internal.protocol
 
 import com.davils.kredis.core.fixture.DrainedInput
+import com.davils.kredis.core.fixture.replies
+import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.core.reply.ReplyEntry
 import com.davils.kredis.core.reply.ReplyLimits
 import com.davils.kredis.core.reply.ReplyLimitsBuilder
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.byte
+import io.kotest.property.arbitrary.byteArray
+import io.kotest.property.arbitrary.int
+import io.kotest.property.checkAll
 import kotlinx.io.Buffer
 import kotlinx.io.bytestring.encodeToByteString
 import kotlinx.io.readByteArray
@@ -48,6 +56,17 @@ private fun encoded(reply: Reply): ByteArray {
     val sink = Buffer()
     RespEncoder.encode(reply, sink)
     return sink.readByteArray()
+}
+
+private const val CHUNKS: Int = 7
+private const val SHALLOW: Int = 4
+private const val FEW: Long = 8L
+
+private fun depthOf(reply: Reply): Int {
+    val entries = Decoders.entriesOf(reply).orEmpty()
+    val children = Decoders.itemsOf(reply).orEmpty() + entries.flatMap { entry -> listOf(entry.key, entry.value) }
+    val deepest = children.maxOfOrNull(::depthOf) ?: return 0
+    return deepest + 1
 }
 
 private val CRLF: String = charArrayOf('\r', '\n').concatToString()
@@ -169,6 +188,69 @@ class RespReaderTest : FunSpec({
             )
             reader.read().shouldBeInstanceOf<RespRead.Frame>()
             reader.read().shouldBeInstanceOf<RespRead.Frame>()
+        }
+    }
+
+    context("malformed input") {
+        test("is refused when a header alone exceeds the budget of the reply") {
+            val limits = limitsOf {
+                maxLineLength = SMALL
+                maxReplyBytes = SMALL.toLong()
+            }
+            val statuses = "*2$CRLF+" + "a".repeat(40) + "$CRLF+" + "b".repeat(40) + CRLF
+            readOf(statuses, limits).shouldBeInstanceOf<RespRead.Malformed>()
+        }
+
+        test("is refused when the attributes before a reply are malformed") {
+            readOf("|x$CRLF+value$CRLF").shouldBeInstanceOf<RespRead.Malformed>()
+            readOf("|1$CRLF?$CRLF").shouldBeInstanceOf<RespRead.Malformed>()
+        }
+
+        test("is refused when a line ends with a bare line feed") {
+            readOf("\n").shouldBeInstanceOf<RespRead.Malformed>()
+            readOf("$1${CRLF}aXY").shouldBeInstanceOf<RespRead.Malformed>()
+            readOf("$1${CRLF}a\rY").shouldBeInstanceOf<RespRead.Malformed>()
+        }
+    }
+
+    context("any input") {
+        test("reads back every reply the encoder writes, however the bytes arrive") {
+            checkAll(replies(), Arb.int(1..CHUNKS)) { reply, chunk ->
+                val read = RespReader(DrainedInput(encoded(reply), chunk), limitsOf()).read()
+                read.shouldBeInstanceOf<RespRead.Frame>().reply shouldBe reply
+            }
+        }
+
+        test("ends a reply that is cut short instead of making one up") {
+            checkAll(replies(), Arb.int(0..Int.MAX_VALUE)) { reply, cut ->
+                val bytes = encoded(reply)
+                val prefix = bytes.copyOf(cut % bytes.size)
+                val read = RespReader(DrainedInput(prefix), limitsOf()).read()
+                read.shouldBeInstanceOf<RespRead.Ended>()
+            }
+        }
+
+        test("never throws on bytes an attacker chose") {
+            checkAll(Arb.byteArray(Arb.int(0..SMALL), Arb.byte()), Arb.int(1..CHUNKS)) { bytes, chunk ->
+                RespReader(DrainedInput(bytes, chunk), limitsOf { maxDepth = SHALLOW }).read()
+            }
+            checkAll(replies(), Arb.int(0..Int.MAX_VALUE), Arb.byte()) { reply, position, byte ->
+                val bytes = encoded(reply)
+                bytes[position % bytes.size] = byte
+                RespReader(DrainedInput(bytes), limitsOf { maxElements = FEW }).read()
+            }
+        }
+
+        test("keeps every reply it reads within the limits") {
+            val limits = limitsOf {
+                maxDepth = 1
+                maxElements = SHALLOW.toLong()
+            }
+            checkAll(replies()) { reply ->
+                val read = RespReader(DrainedInput(encoded(reply)), limits).read()
+                val kept = (read as? RespRead.Frame)?.reply ?: Reply.Nil
+                depthOf(kept) shouldBeLessThanOrEqual 1
+            }
         }
     }
 
