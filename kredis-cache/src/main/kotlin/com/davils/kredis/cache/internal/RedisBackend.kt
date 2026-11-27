@@ -47,10 +47,16 @@ internal class RedisBackend(private val commands: Commands) : Backend {
         var failure: CacheFailure?
         do {
             val scanned = commands.execute(RedisCommands.scan(cursor, pattern, BATCH.toLong()))
-            val page = (scanned as? Outcome.Success)?.value
-            val refused = (scanned as? Outcome.Failure)?.failure
-            failure = refused?.let(::unavailable) ?: page?.run { unlinked(second.map(::Key)) }
-            cursor = page?.first ?: RedisCommands.start
+            when (scanned) {
+                is Outcome.Success -> {
+                    failure = unlinked(scanned.value.second.map(::Key))
+                    cursor = scanned.value.first
+                }
+
+                is Outcome.Failure -> {
+                    failure = unavailable(scanned.failure)
+                }
+            }
         } while (failure == null && !RedisCommands.isEnd(cursor))
         return failure?.let { found -> Outcome.Failure(found) } ?: DONE
     }
