@@ -18,13 +18,16 @@ package com.davils.kredis.core.internal.connection
 
 import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kredis.core.ClientConfiguration
 import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.ServerInfo
+import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.credentials.Credentials
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.Phase
+import com.davils.kredis.core.internal.execution.Replies
 import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.internal.protocol.Word
 import com.davils.kredis.core.internal.telemetry.Diagnostics
@@ -50,7 +53,7 @@ internal class Handshake(private val configuration: ClientConfiguration, private
     ): HandshakeResult {
         val greeted = greet(connection, credentials)
         if (greeted !is HandshakeResult.Ready) return greeted
-        val failure = describe(connection) ?: select(connection) ?: tracked(connection, isTracked)
+        val failure = describe(connection) ?: select(connection) ?: tracked(connection, isTracked) ?: setUp(connection)
         return failure?.let(HandshakeResult::Failed) ?: greeted
     }
 
@@ -131,6 +134,14 @@ internal class Handshake(private val configuration: ClientConfiguration, private
             if (tracking.isNoLoop) add(plain(NO_LOOP))
         }
         return checked(connection, Frame(words))
+    }
+
+    private suspend fun setUp(connection: Connection): ClientFailure? =
+        configuration.setupCommands.firstNotNullOfOrNull { command -> setUp(connection, command) }
+
+    private suspend fun setUp(connection: Connection, command: Command<*>): ClientFailure? {
+        val reply = connection.single(Frame.of(command))
+        return Replies.decoded(command, reply, diagnostics).failureOrNull()
     }
 
     private suspend fun checked(connection: Connection, frame: Frame): ClientFailure? =

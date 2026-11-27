@@ -14,15 +14,21 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.core
 
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.connection.ConnectionConfiguration
 import com.davils.kredis.core.credentials.CredentialsProvider
 import com.davils.kredis.core.endpoint.Endpoint
 import com.davils.kredis.core.internal.validation.identifier
 import com.davils.kredis.core.internal.validation.positive
+import com.davils.kredis.core.internal.validation.setup
 import com.davils.kredis.core.pool.PoolConfiguration
 import com.davils.kredis.core.replica.ReplicasConfiguration
 import com.davils.kredis.core.reply.ReplyLimits
@@ -139,12 +145,17 @@ public class ClientConfiguration internal constructor(builder: ClientBuilder) : 
      */
     public val tracking: TrackingConfiguration = builder.tracking
 
+    private val setup: List<Command<*>> = builder.setups.immutableList()
+
+    internal val setupCommands: List<Command<*>> = connection.setup + setup
+
     override fun ValidationScope.validate() {
         identifier(::name, name, Limits.MAX_NAME_LENGTH)
         if (declaredTls == null) {
             fail(::tls, "is required unless it is switched off explicitly", ViolationCodes.TLS_REQUIRED)
         }
         reauthentication?.let { interval -> positive(::reauthentication, interval) }
+        if (setup.isNotEmpty()) setup(property = ::setup, commands = setup, total = setupCommands.size)
         if (tracking.isEnabled && protocol != Protocol.Resp3) {
             fail(::tracking, "needs the protocol RESP3", ViolationCodes.PROTOCOL_REQUIRED)
         }

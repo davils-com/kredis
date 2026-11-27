@@ -18,12 +18,17 @@ package com.davils.kredis.core.internal.validation
 
 import com.davils.kontinuity.core.InstanceName
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kredis.core.Limits
 import com.davils.kredis.core.ViolationCodes
+import com.davils.kredis.core.command.Command
+import com.davils.kredis.core.internal.execution.Refusals
 import kotlin.reflect.KProperty
 import kotlin.time.Duration
 
 private const val FIRST_NAME_CHARACTER: Char = '!'
 private const val LAST_NAME_CHARACTER: Char = '~'
+private const val SETUP_RULE: String = "must not be sent by Kredis itself, change the state of a connection in a way " +
+    "Kredis cannot follow, block or exceed the limits"
 
 internal fun ValidationScope.positive(property: KProperty<*>, duration: Duration) {
     if (duration.isPositive() && duration.isFinite()) return
@@ -52,3 +57,12 @@ internal fun ValidationScope.clientName(property: KProperty<*>, name: String, ma
 
 internal fun isClientName(name: String, maxLength: Int): Boolean =
     name.length in 1..maxLength && name.all { character -> character in FIRST_NAME_CHARACTER..LAST_NAME_CHARACTER }
+
+internal fun ValidationScope.setup(property: KProperty<*>, commands: List<Command<*>>, total: Int = commands.size) {
+    if (total > Limits.MAX_SETUP_COMMANDS) {
+        fail(property, "must hold at most ${Limits.MAX_SETUP_COMMANDS} commands", ViolationCodes.INVALID_SIZE)
+    }
+    each(property, commands) { command ->
+        if (Refusals.isRefusedInSetup(command)) fail(SETUP_RULE, ViolationCodes.INVALID_SETUP)
+    }
+}

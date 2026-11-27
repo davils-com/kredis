@@ -14,13 +14,19 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.core.connection
 
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
 import com.davils.kredis.core.Limits
+import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.internal.validation.clientName
 import com.davils.kredis.core.internal.validation.positive
+import com.davils.kredis.core.internal.validation.setup
 import com.davils.kredis.core.internal.validation.within
 import java.nio.channels.AsynchronousChannelGroup
 import kotlin.time.Duration
@@ -101,15 +107,23 @@ public class ConnectionConfiguration internal constructor(builder: ConnectionBui
      */
     public val heartbeat: Heartbeat = builder.heartbeat
 
+    /**
+     * The commands every new connection sends after its handshake, in order.
+     *
+     * @since 1.0.0
+     */
+    public val setup: List<Command<*>> = builder.setups.immutableList()
+
     override fun ValidationScope.validate() {
         positive(::connectTimeout, connectTimeout)
         positive(::commandTimeout, commandTimeout)
         within(::multiplexing, multiplexing, 1..Limits.MAX_MULTIPLEXING)
         within(::pushCapacity, pushCapacity, 1..Limits.MAX_PUSH_CAPACITY)
+        setup(::setup, setup)
         val name = clientName ?: return
         clientName(::clientName, name, Limits.MAX_CLIENT_NAME_LENGTH)
     }
 
     override fun toString(): String = "ConnectionConfiguration(connectTimeout=$connectTimeout, " +
-        "commandTimeout=$commandTimeout, multiplexing=$multiplexing, heartbeat=$heartbeat)"
+        "commandTimeout=$commandTimeout, multiplexing=$multiplexing, setup=${setup.size}, heartbeat=$heartbeat)"
 }

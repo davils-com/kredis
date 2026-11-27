@@ -18,13 +18,15 @@ package com.davils.kredis.core.connection
 
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
+import com.davils.kredis.core.command.Command
 import java.nio.channels.AsynchronousChannelGroup
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
  * Decides how a client opens and uses its connections: how long opening one and a command may take, how many
- * connections its calls share, the options of the socket, the name it announces and its heartbeat.
+ * connections its calls share, the options of the socket, the name it announces, the commands every connection sends
+ * after its handshake and its heartbeat.
  *
  * @since 1.0.0
  */
@@ -33,6 +35,8 @@ public class ConnectionBuilder internal constructor() : ValidatingBuilder<Connec
     override val subject: String get() = "connection"
 
     internal var heartbeat: Heartbeat = HeartbeatBuilder().build()
+
+    internal val setups: MutableList<Command<*>> = mutableListOf()
 
     /**
      * How long opening a connection may take, the socket, TLS and the handshake together; ten seconds by default.
@@ -139,6 +143,26 @@ public class ConnectionBuilder internal constructor() : ValidatingBuilder<Connec
             checkOpen()
             field = value
         }
+
+    /**
+     * Adds [command] to the setup of the connections: every connection the client opens, shared, pooled, dedicated,
+     * to a replica or again after it broke, sends the commands of its setup in the order they were added, after
+     * `HELLO` or `AUTH`, `CLIENT SETNAME`, `CLIENT SETINFO`, `SELECT` and `CLIENT TRACKING`, before it serves a call,
+     * such as `READONLY` for the replicas of a cluster. A command that fails, with an error of the server or a reply
+     * its decoder rejects, fails opening the connection with that failure, and the connection is closed. The setup
+     * holds at most `Limits.MAX_SETUP_COMMANDS` commands. The validation refuses with `INVALID_SETUP` every command
+     * Kredis sends itself or that changes the state of a connection in a way Kredis cannot follow: `HELLO`, `AUTH`,
+     * `SELECT`, `CLIENT SETNAME`, `CLIENT SETINFO`, `CLIENT TRACKING`, `CLIENT CACHING`, `CLIENT REPLY`, the
+     * subscriptions of Pub/Sub, `MULTI`, `EXEC`, `DISCARD`, `WATCH`, `UNWATCH`, `MONITOR`, `RESET`, `ASKING` and
+     * `QUIT`, and every command that blocks.
+     *
+     * @param command the command, which runs once on every new connection and should therefore be idempotent.
+     * @since 1.0.0
+     */
+    public fun setup(command: Command<*>) {
+        checkOpen()
+        setups += command
+    }
 
     /**
      * Configures the heartbeat.

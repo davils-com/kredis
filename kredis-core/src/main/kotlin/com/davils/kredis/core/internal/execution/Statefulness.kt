@@ -21,7 +21,7 @@ import com.davils.kredis.core.command.Command
 internal object Statefulness {
     private const val CLIENT: String = "CLIENT"
 
-    private val stateful: Set<String> = setOf(
+    private val untracked: Set<String> = setOf(
         "SELECT",
         "MULTI",
         "EXEC",
@@ -38,26 +38,32 @@ internal object Statefulness {
         "HELLO",
         "AUTH",
         "MONITOR",
-        "READONLY",
-        "READWRITE",
         "ASKING",
         "QUIT",
     )
 
-    private val statefulOfClient: Set<String> = setOf(
+    private val stateful: Set<String> = untracked + setOf("READONLY", "READWRITE")
+
+    private val untrackedOfClient: Set<String> = setOf(
         "SETNAME",
         "SETINFO",
         "TRACKING",
         "CACHING",
         "REPLY",
-        "NO-EVICT",
-        "NO-TOUCH",
     )
 
-    fun isStateful(command: Command<*>): Boolean {
+    private val statefulOfClient: Set<String> = untrackedOfClient + setOf("NO-EVICT", "NO-TOUCH")
+
+    fun isStateful(command: Command<*>): Boolean =
+        isNamed(command = command, names = stateful, subcommands = statefulOfClient)
+
+    fun isUntracked(command: Command<*>): Boolean =
+        isNamed(command = command, names = untracked, subcommands = untrackedOfClient)
+
+    private fun isNamed(command: Command<*>, names: Set<String>, subcommands: Set<String>): Boolean {
         val name = command.name.uppercase()
-        if (name != CLIENT) return name in stateful
+        if (name != CLIENT) return name in names
         val subcommand = command.subcommand?.uppercase()
-        return subcommand == null || subcommand in statefulOfClient
+        return subcommand == null || subcommand in subcommands
     }
 }

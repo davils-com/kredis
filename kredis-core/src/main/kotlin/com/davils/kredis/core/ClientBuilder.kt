@@ -17,7 +17,9 @@
 package com.davils.kredis.core
 
 import com.davils.kore.core.annotation.DavilsDsl
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.dsl.ValidatingBuilder
+import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.connection.ConnectionBuilder
 import com.davils.kredis.core.connection.ConnectionConfiguration
 import com.davils.kredis.core.credentials.Credentials
@@ -68,6 +70,8 @@ public class ClientBuilder internal constructor() : ValidatingBuilder<ClientConf
     internal var replicas: ReplicasConfiguration = ReplicasBuilder().build()
 
     internal var tracking: TrackingConfiguration = TrackingBuilder().build()
+
+    internal val setups: MutableList<Command<*>> = mutableListOf()
 
     /**
      * The name of the client in meters, spans and events and the name its connections announce; 1 to
@@ -226,6 +230,20 @@ public class ClientBuilder internal constructor() : ValidatingBuilder<ClientConf
      */
     public fun credentials(username: String?, password: SecretText) {
         credentials = CredentialsProvider.of(Credentials(username, password))
+    }
+
+    /**
+     * Adds [command] to the setup of every connection, after the commands of `connection { setup(...) }`, for the
+     * modules of Kredis that build a client from a description a caller hands in, which may declare the connections
+     * itself. The rules and the limit of `ConnectionBuilder.setup` apply to both lists together.
+     *
+     * @param command the command.
+     * @since 1.0.0
+     */
+    @DavilsInternal
+    public fun setup(command: Command<*>) {
+        checkOpen()
+        setups += command
     }
 
     override fun assemble(): ClientConfiguration = ClientConfiguration(this)

@@ -34,6 +34,11 @@ internal object Refusals {
 
     fun ofShared(command: Command<*>): ClientFailure? = reasonOf(command)?.let(ClientFailure::Unsupported)
 
+    fun isRefusedInSetup(command: Command<*>): Boolean {
+        val isBlocking = isBlocking(command, command.name.uppercase())
+        return isBlocking || Statefulness.isUntracked(command) || command.arguments.size > Limits.MAX_ARGUMENTS
+    }
+
     fun ofBatch(commands: List<Command<*>>): ClientFailure? {
         if (commands.size > Limits.MAX_PIPELINE_COMMANDS) return ClientFailure.Unsupported(UnsupportedReason.TooLarge)
         return commands.firstNotNullOfOrNull(::ofShared)

@@ -22,8 +22,11 @@ import com.davils.konnect.core.port.Port
 import com.davils.kontinuity.bulkhead.bulkheadConfig
 import com.davils.kontinuity.circuitbreaker.circuitBreakerConfig
 import com.davils.kontinuity.ratelimiter.rateLimiterConfig
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kore.core.validation.violation.ViolationCode
+import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.command.command
 import com.davils.kredis.core.connection.ConnectionBuilder
 import com.davils.kredis.core.connection.HeartbeatBuilder
 import com.davils.kredis.core.credentials.Credentials
@@ -32,6 +35,7 @@ import com.davils.kredis.core.fixture.RecordingTracer
 import com.davils.kredis.core.pool.HealthCheck
 import com.davils.kredis.core.pool.PoolBuilder
 import com.davils.kredis.core.replica.ReadFrom
+import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.core.resilience.ResilienceBuilder
 import com.davils.kredis.core.tracking.TrackingMode
 import com.davils.kredis.fixture.pki.TestPki
@@ -56,6 +60,7 @@ private const val MAX_ATTEMPTS: Int = 10
 private const val MIN_LINE: Int = 64
 private const val TLS_CONTEXT: String = "tls.context"
 private const val TRACKING_PREFIXES: String = "tracking.prefixes"
+private const val CLIENT: String = "CLIENT"
 
 private fun ClientBuilder.plain() {
     tls { isDisabled = true }
@@ -80,6 +85,7 @@ private fun warningsOf(configure: ClientBuilder.() -> Unit): List<ViolationCode>
     return builder.validate().warnings.map { violation -> violation.code }
 }
 
+@OptIn(DavilsInternal::class)
 class ConfigurationTest : FunSpec({
     context("a client") {
         test("needs only TLS to be described") {
@@ -212,6 +218,67 @@ class ConfigurationTest : FunSpec({
                     clientName = "a".repeat(Limits.MAX_CLIENT_NAME_LENGTH)
                 }
             }.shouldBeEmpty()
+        }
+    }
+
+    context("the setup of the connections") {
+        test("refuses every command Kredis sends itself or cannot follow") {
+            val refused = listOf(
+                command("HELLO", Decoders.ok),
+                command("auth", Decoders.ok),
+                command("SELECT", Decoders.ok),
+                command(CLIENT, Decoders.ok, subcommand = "TRACKING"),
+                command(CLIENT, Decoders.ok, subcommand = "setname"),
+                command(CLIENT, Decoders.ok),
+                command("SUBSCRIBE", Decoders.ok),
+                command("SSUBSCRIBE", Decoders.ok),
+                command("MULTI", Decoders.ok),
+                command("WATCH", Decoders.ok),
+                command("MONITOR", Decoders.ok),
+                command("RESET", Decoders.ok),
+                command("QUIT", Decoders.ok),
+                command("ASKING", Decoders.ok),
+                command("BLPOP", Decoders.ok),
+                command("XREAD", Decoders.ok) { token("BLOCK") },
+            )
+            refusalsOf {
+                plain()
+                connection { refused.forEach(::setup) }
+            } shouldBe refused.indices.map { index -> "connection.setup[$index]" to ViolationCodes.INVALID_SETUP }
+        }
+
+        test("takes commands that change the state of a connection in a way Kredis follows") {
+            val noEvict = command(
+                name = CLIENT,
+                decoder = Decoders.ok,
+                safety = Safety.Idempotent,
+                subcommand = "NO-EVICT",
+            ) { token("ON") }
+            refusalsOf {
+                plain()
+                connection {
+                    setup(command("READONLY", Decoders.ok, Safety.Idempotent))
+                    setup(noEvict)
+                }
+            }.shouldBeEmpty()
+        }
+
+        test("holds at most the limit of commands, together with the ones a module adds") {
+            val readOnly = command("READONLY", Decoders.ok, Safety.Idempotent)
+            refusalsOf {
+                plain()
+                connection { repeat(Limits.MAX_SETUP_COMMANDS) { setup(readOnly) } }
+            }.shouldBeEmpty()
+            refusalsOf {
+                plain()
+                connection { repeat(Limits.MAX_SETUP_COMMANDS + 1) { setup(readOnly) } }
+            } shouldBe listOf("connection.setup" to ViolationCodes.INVALID_SIZE)
+            refusalsOf {
+                plain()
+                connection { repeat(Limits.MAX_SETUP_COMMANDS) { setup(readOnly) } }
+                setup(readOnly)
+                setup(command("QUIT", Decoders.ok))
+            } shouldBe listOf("setup" to ViolationCodes.INVALID_SIZE, "setup[1]" to ViolationCodes.INVALID_SETUP)
         }
     }
 
@@ -489,7 +556,7 @@ class ConfigurationTest : FunSpec({
             plain.resilience.toString() shouldBe "ResilienceConfiguration(attempts=3, isUncertainRetried=false, " +
                 "circuitBreaker=false, bulkhead=false, rateLimiter=false)"
             plain.connection.toString() shouldBe "ConnectionConfiguration(connectTimeout=10s, commandTimeout=5s, " +
-                "multiplexing=1, heartbeat=Heartbeat(isEnabled=true, interval=10s, timeout=5s))"
+                "multiplexing=1, setup=0, heartbeat=Heartbeat(isEnabled=true, interval=10s, timeout=5s))"
             plain.pool.toString() shouldBe "PoolConfiguration(maxSize=8, minIdle=0, borrowTimeout=5s, maxAge=30m, " +
                 "maxIdle=5m, healthCheck=WhenIdle)"
             plain.limits.toString() shouldBe "ReplyLimits(maxBulkLength=536870912, maxAggregateSize=1048576, " +

@@ -16,7 +16,11 @@
 
 package com.davils.kredis.core
 
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kredis.core.command.Command
+import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.command.command
 import com.davils.kredis.core.credentials.Credentials
 import com.davils.kredis.core.credentials.CredentialsProvider
 import com.davils.kredis.core.failure.ClientFailure
@@ -31,6 +35,7 @@ import com.davils.kredis.core.fixture.failsWith
 import com.davils.kredis.core.fixture.get
 import com.davils.kredis.core.fixture.integer
 import com.davils.kredis.core.fixture.value
+import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.core.tracking.TrackingMode
 import com.davils.krypt.core.SecretText
@@ -55,8 +60,15 @@ private const val SETINFO: String = "SETINFO"
 private const val SELECT: String = "SELECT"
 private const val TRACKING: String = "TRACKING"
 private const val VERSION: String = "8.2.0"
+private const val READONLY: String = "READONLY"
+private val readOnly: Command<Unit> = command(READONLY, Decoders.ok, Safety.Idempotent)
+private const val NO_EVICT: String = "NO-EVICT"
+private const val ON: String = "ON"
+private const val CONNECTIONS: Int = 3
+private val noEvict: Command<Unit> =
+    command(name = CLIENT, decoder = Decoders.ok, safety = Safety.Idempotent, subcommand = NO_EVICT) { token(ON) }
 
-@OptIn(ExperimentalAtomicApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalAtomicApi::class, ExperimentalCoroutinesApi::class, DavilsInternal::class)
 class HandshakeTest : FunSpec({
     context("greeting").config(coroutineTestScope = true) {
         test("asks for RESP3, names the client and the library and selects the database") {
@@ -286,6 +298,81 @@ class HandshakeTest : FunSpec({
             client.connect()
             testScheduler.advanceTimeBy(1.minutes + 1.seconds)
             server.commands shouldContain listOf("AUTH", "app", "token-2")
+        }
+    }
+
+    context("the setup of the connections").config(coroutineTestScope = true) {
+        test("runs after the handshake, in order, on every connection the client opens") {
+            val server = ScriptedServer()
+            val transport = ScriptedTransport(server)
+            val client = clientOf(transport) {
+                endpoint { database = 1 }
+                connection {
+                    setup(readOnly)
+                    setup(noEvict)
+                }
+            }
+            client.connect()
+            client.exclusive { 1 } shouldBe Outcome.Success(1)
+            val dedicated = client.dedicated().value()
+            dedicated?.close()
+            server.commands.take(CONNECTIONS + 2) shouldBe listOf(
+                listOf(HELLO, "3", SETNAME, ClientBuilder.DEFAULT_NAME),
+                listOf(CLIENT, SETINFO, "LIB-NAME", "kredis"),
+                listOf(SELECT, "1"),
+                listOf(READONLY),
+                listOf(CLIENT, NO_EVICT, ON),
+            )
+            server.commands.count { command -> command == listOf(READONLY) } shouldBe CONNECTIONS
+            transport.channels.size shouldBe CONNECTIONS
+        }
+
+        test("runs again on a connection that replaces a broken one") {
+            val server = ScriptedServer()
+            val client = clientOf(ScriptedTransport(server)) {
+                resilience { attempts = 1 }
+                connection { setup(readOnly) }
+            }
+            client.connect()
+            server.isWriteFailing = true
+            client.execute(get("a")).failsWith<ClientFailure.Connection>()
+            server.isWriteFailing = false
+            client.execute(get("a")).shouldBeInstanceOf<Outcome.Success<String?>>()
+            server.commands.count { command -> command == listOf(READONLY) } shouldBe 2
+        }
+
+        test("follows the setup a module of Kredis adds to the one of the connections") {
+            val server = ScriptedServer()
+            val client = clientOf(ScriptedTransport(server)) {
+                connection { setup(noEvict) }
+                setup(readOnly)
+            }
+            client.connect()
+            server.commands.takeLast(2) shouldBe listOf(listOf(CLIENT, NO_EVICT, ON), listOf(READONLY))
+        }
+
+        test("fails opening the connection with the failure of a command and closes it") {
+            val server = ScriptedServer { command ->
+                listOf(error("ERR This instance has cluster support disabled")).takeIf { command.first() == READONLY }
+            }
+            val transport = ScriptedTransport(server)
+            val client = clientOf(transport) {
+                resilience { attempts = 1 }
+                connection { setup(readOnly) }
+            }
+            client.connect().failsWith<ClientFailure.Server>().code shouldBe ErrorCode.Generic
+            client.execute(get("a")).failsWith<ClientFailure.Server>().code shouldBe ErrorCode.Generic
+            server.names.count { name -> name == "GET" } shouldBe 0
+            transport.channels.all { channel -> channel.isClosed } shouldBe true
+        }
+
+        test("fails opening the connection when a reply does not decode") {
+            val server = ScriptedServer { command -> listOf(integer(1)).takeIf { command.first() == READONLY } }
+            val client = clientOf(ScriptedTransport(server)) {
+                resilience { attempts = 1 }
+                connection { setup(readOnly) }
+            }
+            client.connect().failsWith<ClientFailure.Decode>().command shouldBe READONLY
         }
     }
 })

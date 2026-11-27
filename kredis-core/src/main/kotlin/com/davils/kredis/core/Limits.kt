@@ -101,6 +101,13 @@ public object Limits {
     public const val MAX_TRACKING_PREFIXES: Int = 64
 
     /**
+     * The most commands every new connection sends after its handshake.
+     *
+     * @since 1.0.0
+     */
+    public const val MAX_SETUP_COMMANDS: Int = 16
+
+    /**
      * The longest bulk string a reply may carry, in bytes: 512 MiB, the largest string Redis stores.
      *
      * @since 1.0.0

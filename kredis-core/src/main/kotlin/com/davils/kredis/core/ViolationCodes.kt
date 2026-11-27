@@ -129,4 +129,13 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val DIAGNOSTICS_ENABLED: ViolationCode = ViolationCode("kredis.diagnostics-enabled")
+
+    /**
+     * A command of the setup of the connections is one that Kredis sends itself, one that changes the state of a
+     * connection in a way Kredis cannot follow, such as `SUBSCRIBE`, `MULTI` or `CLIENT TRACKING`, one that blocks or
+     * one with too many arguments.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_SETUP: ViolationCode = ViolationCode("kredis.invalid-setup")
 }
