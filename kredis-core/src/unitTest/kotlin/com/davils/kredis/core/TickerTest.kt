@@ -45,7 +45,7 @@ class TickerTest : FunSpec({
             runs.load() shouldBe RUNS
         }
 
-        test("stops before the next pause once a run cancelled its scope") {
+        test("stops once a run cancelled its scope") {
             val scope = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext[Job]))
             val runs = AtomicInt(0)
             val job = Ticker.start(scope, interval = 1.seconds, initialDelay = 0.seconds) {

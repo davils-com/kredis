@@ -21,7 +21,6 @@ import com.davils.kore.core.failure.attempted
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
@@ -50,7 +49,7 @@ public object Ticker {
         action: suspend () -> Unit,
     ): Job = scope.launch {
         delay(initialDelay)
-        while (isActive) {
+        while (true) {
             attempted { action() }
             delay(interval)
         }
