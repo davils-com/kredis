@@ -270,16 +270,20 @@ public class Client internal constructor(
     /**
      * Opens a connection of its own to the primary, for the modules of Kredis that change the state of a connection.
      *
+     * @param isSubscriber whether the connection carries subscriptions of Pub/Sub; on RESP2 its arrays of messages
+     *   and confirmations then arrive as push messages, as RESP3 sends them.
      * @return the connection, which the caller closes.
      * @since 1.0.0
      */
     @DavilsInternal
-    public suspend fun dedicated(): Outcome<DedicatedConnection, ClientFailure> = admitted {
-        factory.open().map { connection ->
-            dedicatedConnections += connection
-            DedicatedConnection(connection, diagnostics)
+    public suspend fun dedicated(isSubscriber: Boolean = false): Outcome<DedicatedConnection, ClientFailure> =
+        admitted {
+            factory.open().map { connection ->
+                if (isSubscriber) connection.subscribe()
+                dedicatedConnections += connection
+                DedicatedConnection(connection, diagnostics)
+            }
         }
-    }
 
     /**
      * Waits until no call of the client is running.

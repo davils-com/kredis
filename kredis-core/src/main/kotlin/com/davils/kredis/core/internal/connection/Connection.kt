@@ -46,7 +46,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
+import kotlinx.io.bytestring.decodeToString
 import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.ComparableTimeMark
@@ -82,6 +84,8 @@ internal class Connection(
     private val readerJob = AtomicReference<Job?>(null)
 
     private val negotiated = AtomicReference<ServerInfo?>(null)
+
+    private val subscriber = AtomicBoolean(false)
 
     val pushes: ReceiveChannel<Reply.Push> get() = pushChannel
 
@@ -172,16 +176,27 @@ internal class Connection(
         }
     }
 
+    fun subscribe() {
+        subscriber.store(true)
+    }
+
     private fun deliver(reply: Reply) {
         lastActivity.store(timeSource.markNow())
-        if (reply is Reply.Push) {
-            pushChannel.trySend(reply)
+        val push = reply as? Reply.Push ?: subscriptionOf(reply)
+        if (push != null) {
+            pushChannel.trySend(push)
             return
         }
         val entry = pending.poll()
         if (entry == null) return breakWith(ClientFailure.Protocol(diagnostics.of(UNEXPECTED_REPLY)))
         entry.complete(Outcome.Success(reply))
         if (entry.isOrphaned) listener.orphaned(id)
+    }
+
+    private fun subscriptionOf(reply: Reply): Reply.Push? {
+        val items = (reply as? Reply.Elements)?.items.takeIf { subscriber.load() }
+        val kind = (items?.firstOrNull() as? Reply.Bulk)?.run { value.decodeToString() }
+        return items?.let(Reply::Push).takeIf { kind in SUBSCRIPTIONS }
     }
 
     private fun breakWith(failure: ClientFailure) {
@@ -202,6 +217,17 @@ internal class Connection(
 
     private companion object {
         private const val UNEXPECTED_REPLY: String = "the server sent a reply nobody asked for"
+        private val SUBSCRIPTIONS: Set<String> = setOf(
+            "message",
+            "pmessage",
+            "smessage",
+            "subscribe",
+            "psubscribe",
+            "ssubscribe",
+            "unsubscribe",
+            "punsubscribe",
+            "sunsubscribe",
+        )
         private val PING: Frame = Frame.of("PING")
     }
 }

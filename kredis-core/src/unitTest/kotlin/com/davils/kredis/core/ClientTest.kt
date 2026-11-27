@@ -71,6 +71,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 private const val CONNECTIONS: Int = 3
+private const val XREAD: String = "XREAD"
+private const val CLIENT: String = "CLIENT"
 private const val ATTEMPTS: Int = 3
 private const val BREAKER_CALLS: Int = 200
 private const val WRONG_TYPE: String = "WRONGTYPE Operation against a key"
@@ -134,12 +136,29 @@ class ClientTest : FunSpec({
                 ClientFailure.Unsupported(UnsupportedReason.StatefulCommand)
             client.execute(command(BLPOP, Decoders.reply) { key(Key.of("q")) }).failure() shouldBe
                 ClientFailure.Unsupported(UnsupportedReason.BlockingCommand)
-            client.execute(command("XREAD", Decoders.reply) { token("block") }).failure() shouldBe
+            client.execute(command(XREAD, Decoders.reply) { token("block") }).failure() shouldBe
                 ClientFailure.Unsupported(UnsupportedReason.BlockingCommand)
             client.execute(
-                command("XREAD", Decoders.reply) { token("COUNT") },
+                command(XREAD, Decoders.reply) { token("COUNT") },
             ) shouldBe Outcome.Success(Reply.Status("OK"))
             server.names shouldNotContain SELECT
+        }
+
+        test("let read-only subcommands of CLIENT and XREAD with a key named block through") {
+            val server = storeServer()
+            val client = clientOf(ScriptedTransport(server))
+            val list = command(name = CLIENT, decoder = Decoders.reply, safety = Safety.ReadOnly, subcommand = "LIST")
+            client.execute(list) shouldBe Outcome.Success(Reply.Status("OK"))
+            val rename = command(CLIENT, Decoders.ok, subcommand = "SETNAME") { token("x") }
+            client.execute(rename).failure() shouldBe ClientFailure.Unsupported(UnsupportedReason.StatefulCommand)
+            val bare = command(CLIENT, Decoders.ok) { token("SETNAME") }
+            client.execute(bare).failure() shouldBe ClientFailure.Unsupported(UnsupportedReason.StatefulCommand)
+            val read = command(XREAD, Decoders.reply) {
+                token("STREAMS")
+                token("block")
+                token("0")
+            }
+            client.execute(read) shouldBe Outcome.Success(Reply.Status("OK"))
         }
 
         test("time out a command whose reply does not come") {

@@ -25,6 +25,7 @@ import com.davils.kredis.core.command.command
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.UnsupportedReason
 import com.davils.kredis.core.internal.execution.Replies
+import com.davils.kredis.core.internal.execution.Statefulness
 import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.core.reply.Reply
@@ -56,7 +57,7 @@ public class Transaction internal constructor(private val scoped: Scoped) : Comm
 
     private fun refusalOf(command: Command<*>): ClientFailure? {
         if (finished.load()) return ClientFailure.Unsupported(UnsupportedReason.ScopeEnded)
-        val isStateful = command.name.uppercase() in Exclusive.STATEFUL
+        val isStateful = Statefulness.isStateful(command)
         return ClientFailure.Unsupported(UnsupportedReason.StatefulCommand).takeIf { isStateful }
     }
 

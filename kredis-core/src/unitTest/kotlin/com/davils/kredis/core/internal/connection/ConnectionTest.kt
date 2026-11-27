@@ -43,6 +43,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.yield
 import kotlin.time.Duration.Companion.seconds
 
+private const val MESSAGE: String = "message"
+
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.connectionOf(
     channel: ScriptedChannel,
@@ -77,10 +79,10 @@ class ConnectionTest : FunSpec({
         }
 
         test("hands push messages to their own channel") {
-            val channel = ScriptedChannel(ScriptedServer { listOf(push(bulk("message")), bulk("reply")) })
+            val channel = ScriptedChannel(ScriptedServer { listOf(push(bulk(MESSAGE)), bulk("reply")) })
             val connection = connectionOf(channel)
             connection.single(Frame.of("PING")) shouldBe Outcome.Success(bulk("reply"))
-            connection.pushes.receive() shouldBe push(bulk("message"))
+            connection.pushes.receive() shouldBe push(bulk(MESSAGE))
         }
 
         test("drops the oldest push nobody reads and counts it") {
@@ -146,6 +148,18 @@ class ConnectionTest : FunSpec({
                 .failsWith<ClientFailure.Connection>()
                 .phase shouldBe Phase.Write
             connection.post(listOf(Frame.of("PING"))).shouldBeInstanceOf<Outcome.Failure<ClientFailure>>()
+        }
+
+        test("turns the arrays of Pub/Sub into pushes once it carries subscriptions") {
+            val channel = ScriptedChannel(ScriptedServer { command -> listOf(bulk(command.first())) })
+            val connection = connectionOf(channel)
+            connection.subscribe()
+            channel.send(Reply.Elements(listOf(bulk(MESSAGE), bulk("news"), bulk("hello"))))
+            connection.pushes.receive() shouldBe push(bulk(MESSAGE), bulk("news"), bulk("hello"))
+            connection.single(Frame.of("PING")) shouldBe Outcome.Success(bulk("PING"))
+            channel.send(Reply.Elements(listOf(bulk("other"))))
+            yield()
+            connection.isOpen shouldBe false
         }
 
         test("posts commands whose answers come as pushes") {

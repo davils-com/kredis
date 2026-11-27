@@ -22,6 +22,7 @@ import com.davils.kredis.core.command.BlockingCommands
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.UnsupportedReason
+import com.davils.kredis.core.internal.execution.Statefulness
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
@@ -29,7 +30,7 @@ import kotlin.time.Duration
 /**
  * A connection of the pool lent to one block, for blocking commands and for commands that must run one after the
  * other on the same connection. Every command waits for the command timeout of the client, a blocking one for its own
- * timeout on top. A command that changes the state of the connection, such as `SELECT` or `CLIENT`, makes the
+ * timeout on top. A command that changes the state of the connection, such as `SELECT` or `CLIENT SETNAME`, makes the
  * connection go back closed instead of into the pool. The scope ends with its block; a call after that fails with
  * [UnsupportedReason.ScopeEnded].
  *
@@ -61,14 +62,7 @@ public class Exclusive internal constructor(private val scoped: Scoped) : Blocki
 
     private suspend fun <R> ran(command: Command<R>, extra: Duration): Outcome<R, ClientFailure> {
         if (!active.load()) return Outcome.Failure(ClientFailure.Unsupported(UnsupportedReason.ScopeEnded))
-        if (command.name.uppercase() in STATEFUL) dirty.store(true)
+        if (Statefulness.isStateful(command)) dirty.store(true)
         return scoped.run(command, extra)
-    }
-
-    internal companion object {
-        val STATEFUL: Set<String> = setOf(
-            "SELECT", "MULTI", "EXEC", "DISCARD", "WATCH", "SUBSCRIBE", "PSUBSCRIBE", "SSUBSCRIBE", "CLIENT", "RESET",
-            "HELLO", "AUTH", "MONITOR", "READONLY", "READWRITE", "ASKING", "QUIT",
-        )
     }
 }

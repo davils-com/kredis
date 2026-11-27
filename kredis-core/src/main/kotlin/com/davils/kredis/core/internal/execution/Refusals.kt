@@ -18,14 +18,13 @@ package com.davils.kredis.core.internal.execution
 
 import com.davils.kredis.core.Limits
 import com.davils.kredis.core.command.Command
-import com.davils.kredis.core.execution.Exclusive
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.UnsupportedReason
-import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.decodeToString
 
 internal object Refusals {
     private const val BLOCK: String = "BLOCK"
+    private const val STREAMS: String = "STREAMS"
 
     private val blocking: Set<String> = setOf(
         "BLPOP", "BRPOP", "BLMOVE", "BRPOPLPUSH", "BLMPOP", "BZPOPMIN", "BZPOPMAX", "BZMPOP", "WAIT", "WAITAOF",
@@ -42,16 +41,15 @@ internal object Refusals {
 
     private fun reasonOf(command: Command<*>): UnsupportedReason? {
         val name = command.name.uppercase()
-        return UnsupportedReason.StatefulCommand.takeIf { name in Exclusive.STATEFUL }
+        return UnsupportedReason.StatefulCommand.takeIf { Statefulness.isStateful(command) }
             ?: UnsupportedReason.BlockingCommand.takeIf { isBlocking(command, name) }
             ?: UnsupportedReason.TooLarge.takeIf { command.arguments.size > Limits.MAX_ARGUMENTS }
     }
 
-    private fun isBlockToken(bytes: ByteString): Boolean = bytes.decodeToString().uppercase() == BLOCK
-
     private fun isBlocking(command: Command<*>, name: String): Boolean {
-        val isConditional = name in conditionallyBlocking
-        val hasBlock = isConditional && command.arguments.any { argument -> isBlockToken(argument.bytes) }
-        return name in blocking || hasBlock
+        if (name in blocking) return true
+        val options = command.arguments.map { argument -> argument.bytes.decodeToString().uppercase() }
+        val beforeStreams = options.takeWhile { option -> option != STREAMS }
+        return name in conditionallyBlocking && BLOCK in beforeStreams
     }
 }
