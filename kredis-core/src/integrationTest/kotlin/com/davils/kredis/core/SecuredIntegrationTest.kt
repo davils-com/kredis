@@ -16,13 +16,21 @@
 
 package com.davils.kredis.core
 
+import com.davils.konfetti.testing.testEventBus
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kredis.core.command.Command
+import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.command.command
+import com.davils.kredis.core.credentials.Credentials
+import com.davils.kredis.core.credentials.CredentialsProvider
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.fixture.failsWith
 import com.davils.kredis.core.fixture.get
 import com.davils.kredis.core.fixture.set
 import com.davils.kredis.core.fixture.value
+import com.davils.kredis.core.reply.Decoders
+import com.davils.kredis.core.telemetry.ClientEvent
 import com.davils.kredis.fixture.client.TestClients
 import com.davils.kredis.fixture.pki.TestPki
 import com.davils.kredis.fixture.server.Docker
@@ -30,10 +38,30 @@ import com.davils.kredis.fixture.server.Servers
 import com.davils.krypt.core.SecretText
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 private const val TRUST_STORE: String = "javax.net.ssl.trustStore"
+private val REAUTHENTICATION_WAIT: Duration = 30.seconds
+private val whoAmI: Command<String> = command(
+    name = "ACL",
+    decoder = Decoders.text,
+    safety = Safety.ReadOnly,
+    subcommand = "WHOAMI",
+)
 
+@OptIn(ExperimentalAtomicApi::class)
 class SecuredIntegrationTest : FunSpec({
     context("a server behind TLS 1.3").config(enabledIf = { Docker.isAvailable }) {
         test("authenticates with a client certificate and an ACL user") {
@@ -53,6 +81,35 @@ class SecuredIntegrationTest : FunSpec({
                 }
                 client.connect().failsWith<ClientFailure.Server>().code shouldBe ErrorCode.WrongPassword
                 client.close()
+            }
+        }
+
+        test("keeps a connection with its identity when the server refuses fresh credentials") {
+            coroutineScope {
+                val owner = CoroutineScope(coroutineContext + Job())
+                val bus = testEventBus(owner)
+                val topic = bus.declare(ClientEvent.TOPIC).getOrThrow()
+                val failed = owner.async {
+                    val events = topic.events()
+                    events.first { envelope -> envelope.payload is ClientEvent.ReauthenticationFailed }
+                }
+                val issued = AtomicInt(0)
+                val client = TestClients.secured(owner, Servers.secured()) {
+                    reauthentication = 1.seconds
+                    credentials = CredentialsProvider {
+                        val password = Servers.PASSWORD.takeIf { issued.incrementAndFetch() == 1 } ?: "wrong"
+                        Credentials(Servers.USER, SecretText.of(password))
+                    }
+                    telemetry { events = bus }
+                }
+                client.connect().value()
+                val refused = withTimeout(REAUTHENTICATION_WAIT) { failed.await() }.payload
+                refused.shouldBeInstanceOf<ClientEvent.ReauthenticationFailed>()
+                refused.failure.shouldBeInstanceOf<ClientFailure.Server>().code shouldBe ErrorCode.WrongPassword
+                client.execute(whoAmI).value() shouldBe Servers.USER
+                client.execute(set(key = "reauthenticated", value = "1")).value()
+                client.close()
+                owner.cancel()
             }
         }
 

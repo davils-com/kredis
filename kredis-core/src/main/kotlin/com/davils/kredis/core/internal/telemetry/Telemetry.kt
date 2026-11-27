@@ -121,6 +121,13 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
         emit { ClientEvent.ConnectFailed(client, node, failure) }
     }
 
+    override fun reauthenticationFailed(node: String, connection: Long, failure: ClientFailure) {
+        meters?.run { reauthenticationsFailed.with(client, node).increment() }
+        emit {
+            ClientEvent.ReauthenticationFailed(client = client, node = node, connection = connection, failure = failure)
+        }
+    }
+
     fun reauthenticated(connections: Int) {
         emit { ClientEvent.Reauthenticated(client, connections) }
     }

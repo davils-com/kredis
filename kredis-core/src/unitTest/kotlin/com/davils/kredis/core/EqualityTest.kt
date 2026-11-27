@@ -218,6 +218,18 @@ class EqualityTest : FunSpec({
                 ClientEvent.Reauthenticated(CLIENT, 2),
             )
             checkEquality(
+                { ClientEvent.ReauthenticationFailed(client = CLIENT, node = NODE, connection = 1, failure = FAILURE) },
+                ClientEvent.ReauthenticationFailed(client = OTHER, node = NODE, connection = 1, failure = FAILURE),
+                ClientEvent.ReauthenticationFailed(client = CLIENT, node = OTHER, connection = 1, failure = FAILURE),
+                ClientEvent.ReauthenticationFailed(client = CLIENT, node = NODE, connection = 2, failure = FAILURE),
+                ClientEvent.ReauthenticationFailed(
+                    client = CLIENT,
+                    node = NODE,
+                    connection = 1,
+                    failure = ClientFailure.Tls(),
+                ),
+            )
+            checkEquality(
                 { ClientEvent.ReplicaChanged(client = CLIENT, node = NODE, isServing = true) },
                 ClientEvent.ReplicaChanged(client = OTHER, node = NODE, isServing = true),
                 ClientEvent.ReplicaChanged(client = CLIENT, node = OTHER, isServing = true),

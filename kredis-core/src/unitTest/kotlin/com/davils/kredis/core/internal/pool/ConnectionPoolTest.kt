@@ -48,6 +48,8 @@ private fun silent(): ConnectionObserver = object : ConnectionObserver {
     override fun opened(node: String, connection: Long, info: ServerInfo, duration: Duration) = Unit
 
     override fun failed(node: String, failure: ClientFailure, duration: Duration) = Unit
+
+    override fun reauthenticationFailed(node: String, connection: Long, failure: ClientFailure) = Unit
 }
 
 private suspend fun ConnectionPool.lent(): PooledConnection {

@@ -16,6 +16,9 @@
 
 package com.davils.kredis.core
 
+import com.davils.kollect.core.meterRegistry
+import com.davils.kollect.core.snapshot.SumPoint
+import com.davils.konfetti.testing.testEventBus
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Command
@@ -35,16 +38,20 @@ import com.davils.kredis.core.fixture.failsWith
 import com.davils.kredis.core.fixture.get
 import com.davils.kredis.core.fixture.integer
 import com.davils.kredis.core.fixture.value
+import com.davils.kredis.core.internal.telemetry.Meters
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.core.reply.Reply
+import com.davils.kredis.core.telemetry.ClientEvent
 import com.davils.kredis.core.tracking.TrackingMode
 import com.davils.krypt.core.SecretText
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -61,6 +68,8 @@ private const val SELECT: String = "SELECT"
 private const val TRACKING: String = "TRACKING"
 private const val VERSION: String = "8.2.0"
 private const val READONLY: String = "READONLY"
+private const val WRONG_PASSWORD: String = "WRONGPASS invalid username-password pair"
+private const val VAULT_DOWN: String = "vault down"
 private val readOnly: Command<Unit> = command(READONLY, Decoders.ok, Safety.Idempotent)
 private const val NO_EVICT: String = "NO-EVICT"
 private const val ON: String = "ON"
@@ -123,7 +132,7 @@ class HandshakeTest : FunSpec({
 
         test("reports refused credentials without trying them again") {
             val server = ScriptedServer { command ->
-                listOf(error("WRONGPASS invalid username-password pair")).takeIf { command.first() == HELLO }
+                listOf(error(WRONG_PASSWORD)).takeIf { command.first() == HELLO }
             }
             val transport = ScriptedTransport(server)
             val client = clientOf(transport) {
@@ -137,7 +146,7 @@ class HandshakeTest : FunSpec({
         test("fails the connection when the provider of credentials fails") {
             val client = clientOf(ScriptedTransport(ScriptedServer())) {
                 isPlaintextCredentialsAllowed = true
-                credentials = CredentialsProvider { throw IllegalStateException("vault down") }
+                credentials = CredentialsProvider { throw IllegalStateException(VAULT_DOWN) }
             }
             client.connect().failsWith<ClientFailure.Connection>().phase shouldBe Phase.Handshake
         }
@@ -212,7 +221,7 @@ class HandshakeTest : FunSpec({
 
         test("stops a RESP2 handshake at refused credentials") {
             val server = ScriptedServer { command ->
-                listOf(error("WRONGPASS invalid username-password pair")).takeIf { command.first() == "AUTH" }
+                listOf(error(WRONG_PASSWORD)).takeIf { command.first() == "AUTH" }
             }
             val client = clientOf(ScriptedTransport(server)) {
                 protocol = Protocol.Resp2
@@ -267,7 +276,7 @@ class HandshakeTest : FunSpec({
                 isPlaintextCredentialsAllowed = true
                 reauthentication = 1.minutes
                 credentials = CredentialsProvider {
-                    check(issued.incrementAndFetch() == 1) { "vault down" }
+                    check(issued.incrementAndFetch() == 1) { VAULT_DOWN }
                     Credentials("app", SecretText.of(PASSWORD))
                 }
             }
@@ -275,6 +284,73 @@ class HandshakeTest : FunSpec({
             testScheduler.advanceTimeBy(1.minutes + 1.seconds)
             server.names.count { name -> name == "AUTH" } shouldBe 0
             transport.channels.single().isClosed shouldBe false
+        }
+
+        test("reports a refused reauthentication and keeps the connection with its identity") {
+            val issued = AtomicInt(0)
+            val server = ScriptedServer { command ->
+                val isRefused = command.first() == "AUTH" && command.last() == "token-2"
+                listOf(error(WRONG_PASSWORD)).takeIf { isRefused }
+            }
+            val transport = ScriptedTransport(server)
+            val registry = meterRegistry()
+            val bus = testEventBus(backgroundScope)
+            val topic = bus.declare(ClientEvent.TOPIC).getOrThrow()
+            val seen = mutableListOf<ClientEvent>()
+            backgroundScope.launch { topic.events().collect { envelope -> seen += envelope.payload } }
+            testScheduler.runCurrent()
+            val client = clientOf(transport, isTimed = false) {
+                isPlaintextCredentialsAllowed = true
+                reauthentication = 1.minutes
+                credentials = CredentialsProvider {
+                    Credentials("app", SecretText.of("token-${issued.incrementAndFetch()}"))
+                }
+                telemetry {
+                    meters = registry
+                    events = bus
+                    timeSource = testScheduler.timeSource
+                }
+            }
+            client.connect()
+            testScheduler.advanceTimeBy(1.minutes + 1.seconds)
+            testScheduler.runCurrent()
+            val failed = seen.filterIsInstance<ClientEvent.ReauthenticationFailed>().single()
+            failed.failure.shouldBeInstanceOf<ClientFailure.Server>().code shouldBe ErrorCode.WrongPassword
+            failed.connection shouldBe 1L
+            seen.filterIsInstance<ClientEvent.Reauthenticated>().single().connections shouldBe 0
+            val families = registry.snapshot().families
+            val counted = families.single { family -> family.descriptor.name.value == Meters.REAUTHENTICATIONS_FAILED }
+            val point = counted.points.single()
+            point.shouldBeInstanceOf<SumPoint>().value shouldBe 1.0
+            transport.channels.single().isClosed shouldBe false
+            client.execute(get("a")).shouldBeInstanceOf<Outcome.Success<String?>>()
+            transport.channels.size shouldBe 1
+        }
+
+        test("reports credentials it could not fetch for a running connection") {
+            val issued = AtomicInt(0)
+            val bus = testEventBus(backgroundScope)
+            val topic = bus.declare(ClientEvent.TOPIC).getOrThrow()
+            val seen = mutableListOf<ClientEvent>()
+            backgroundScope.launch { topic.events().collect { envelope -> seen += envelope.payload } }
+            testScheduler.runCurrent()
+            val client = clientOf(ScriptedTransport(ScriptedServer()), isTimed = false) {
+                isPlaintextCredentialsAllowed = true
+                reauthentication = 1.minutes
+                credentials = CredentialsProvider {
+                    check(issued.incrementAndFetch() == 1) { VAULT_DOWN }
+                    Credentials("app", SecretText.of(PASSWORD))
+                }
+                telemetry {
+                    events = bus
+                    timeSource = testScheduler.timeSource
+                }
+            }
+            client.connect()
+            testScheduler.advanceTimeBy(1.minutes + 1.seconds)
+            testScheduler.runCurrent()
+            val failed = seen.filterIsInstance<ClientEvent.ReauthenticationFailed>().single()
+            failed.failure.shouldBeInstanceOf<ClientFailure.Connection>().phase shouldBe Phase.Handshake
         }
 
         test("sends no AUTH when it reauthenticates without credentials") {

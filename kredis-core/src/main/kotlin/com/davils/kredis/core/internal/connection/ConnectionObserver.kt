@@ -24,4 +24,6 @@ internal interface ConnectionObserver {
     fun opened(node: String, connection: Long, info: ServerInfo, duration: Duration)
 
     fun failed(node: String, failure: ClientFailure, duration: Duration)
+
+    fun reauthenticationFailed(node: String, connection: Long, failure: ClientFailure)
 }

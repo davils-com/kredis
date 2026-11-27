@@ -62,6 +62,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -72,7 +74,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -402,10 +403,11 @@ public class Client internal constructor(
 
     private suspend fun reauthenticate() {
         val connections = living()
-        coroutineScope {
-            connections.forEach { connection -> launch { factory.reauthenticate(connection) } }
+        val reauthenticated = coroutineScope {
+            val attempts = connections.map { connection -> async { factory.reauthenticate(connection) } }
+            attempts.awaitAll()
         }
-        telemetry.reauthenticated(connections.size)
+        telemetry.reauthenticated(reauthenticated.count { isReauthenticated -> isReauthenticated })
     }
 
     private fun living(): List<Connection> {

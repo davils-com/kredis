@@ -75,7 +75,11 @@ internal class ConnectionFactory(
         result
     }
 
-    suspend fun reauthenticate(connection: Connection): ClientFailure? = handshake.reauthenticate(connection)
+    suspend fun reauthenticate(connection: Connection): Boolean {
+        val failure = handshake.reauthenticate(connection) ?: return true
+        wiring.observer.reauthenticationFailed(node = connection.node, connection = connection.id, failure = failure)
+        return false
+    }
 
     private suspend fun attempt(isTracked: Boolean): Outcome<Connection, ClientFailure> {
         val channel = when (val opened = transport.open(request)) {

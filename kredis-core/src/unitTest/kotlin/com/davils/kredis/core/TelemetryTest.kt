@@ -121,6 +121,7 @@ class TelemetryTest : FunSpec({
             telemetry.failed(PRIMARY, failure, 1.milliseconds)
             telemetry.lastOpenFailure shouldBe failure
             telemetry.reauthenticated(1)
+            telemetry.reauthenticationFailed(NODE, 1, failure)
             telemetry.replica(NODE, isServing = false)
             telemetry.closed()
             testScheduler.runCurrent()
@@ -132,6 +133,7 @@ class TelemetryTest : FunSpec({
                 Meters.LOST,
                 Meters.ORPHANED,
                 Meters.DROPPED,
+                Meters.REAUTHENTICATIONS_FAILED,
                 Meters.CONNECTIONS,
             )
             seen.map { event -> event::class.simpleName } shouldContainAll listOf(
@@ -140,6 +142,7 @@ class TelemetryTest : FunSpec({
                 "Connected",
                 "ConnectFailed",
                 "Reauthenticated",
+                "ReauthenticationFailed",
                 "ReplicaChanged",
                 "Closed",
             )

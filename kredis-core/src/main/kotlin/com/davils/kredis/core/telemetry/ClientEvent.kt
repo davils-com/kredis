@@ -129,7 +129,8 @@ public sealed interface ClientEvent : Event {
     }
 
     /**
-     * The running connections authenticated again with fresh credentials.
+     * The running connections authenticated again with fresh credentials; a connection that could not is reported by
+     * [ReauthenticationFailed] instead and not counted here.
      *
      * @property client the name of the client.
      * @property connections how many connections did.
@@ -142,6 +143,36 @@ public sealed interface ClientEvent : Event {
         override fun hashCode(): Int = client.hashCode() * HASH_FACTOR + connections
 
         override fun toString(): String = "Reauthenticated(client=$client, connections=$connections)"
+    }
+
+    /**
+     * A running connection could not authenticate again with fresh credentials, because the provider failed or the
+     * server refused them. The connection keeps the identity it had, as Redis keeps it after a refused `AUTH`, and
+     * stays in use unless the server closed it; it authenticates with the credentials of the provider when it is
+     * opened again.
+     *
+     * @property client the name of the client.
+     * @property node the address of the server.
+     * @property connection the number of the connection.
+     * @property failure why, such as `ClientFailure.Server` with `ErrorCode.WrongPassword`.
+     * @since 1.0.0
+     */
+    public class ReauthenticationFailed(
+        override val client: String,
+        public val node: String,
+        public val connection: Long,
+        public val failure: ClientFailure,
+    ) : ClientEvent {
+        override fun equals(other: Any?): Boolean = other is ReauthenticationFailed &&
+            other.client == client &&
+            other.node == node &&
+            other.connection == connection &&
+            other.failure == failure
+
+        override fun hashCode(): Int = listOf(client, node, connection, failure).hashCode()
+
+        override fun toString(): String =
+            "ReauthenticationFailed(client=$client, node=$node, connection=$connection, failure=$failure)"
     }
 
     /**

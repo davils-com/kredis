@@ -56,6 +56,11 @@ internal class Meters(private val registry: MeterRegistry) {
         labelKeys(CLIENT)
     }
 
+    val reauthenticationsFailed: Family<Counter> = counted(REAUTHENTICATIONS_FAILED) {
+        description = "The running connections that could not authenticate again with fresh credentials."
+        labelKeys(CLIENT, NODE)
+    }
+
     fun connections(observe: ObservationSink.() -> Unit) {
         val registration = registry.observedGauge(CONNECTIONS, configure = {
             description = "The connections of a client, by state."
@@ -81,6 +86,7 @@ internal class Meters(private val registry: MeterRegistry) {
         const val LOST: String = "kredis.connections.lost"
         const val ORPHANED: String = "kredis.replies.orphaned"
         const val DROPPED: String = "kredis.pushes.dropped"
+        const val REAUTHENTICATIONS_FAILED: String = "kredis.reauthentications.failed"
         const val CONNECTIONS: String = "kredis.connections"
         const val CLIENT: String = "client"
         const val OPERATION: String = "operation"
