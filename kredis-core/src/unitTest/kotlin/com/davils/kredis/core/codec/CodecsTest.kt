@@ -51,11 +51,11 @@ class CodecsTest : FunSpec({
         }
 
         test("reject bytes that hold no value without repeating them") {
-            val secret = "never-shown".encodeToByteString()
+            val garbage = "never-shown".encodeToByteString()
             listOf(
-                Codecs.long.decode(secret),
-                Codecs.double.decode(secret),
-                Codecs.boolean.decode(secret),
+                Codecs.long.decode(garbage),
+                Codecs.double.decode(garbage),
+                Codecs.boolean.decode(garbage),
             ).forEach { result ->
                 result.shouldBeInstanceOf<DecodeResult.Rejected>().reason shouldNotContain "never-shown"
             }
