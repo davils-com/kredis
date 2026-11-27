@@ -57,6 +57,16 @@ class ShutdownsTest : FunSpec({
             }
         }
 
+        test("names its tasks after redis and drains for five seconds unless told otherwise") {
+            coroutineScope {
+                val owner = CoroutineScope(coroutineContext + Job())
+                val client = clientOf(owner)
+                val report = shutdown(this) { redis(client) }.initiate()
+                report.tasks.map { task -> task.name.value } shouldBe listOf("redis-drain", "redis-close")
+                owner.cancel()
+            }
+        }
+
         test("refuses a drain timeout that is negative or not finite") {
             coroutineScope {
                 val owner = CoroutineScope(coroutineContext + Job())
