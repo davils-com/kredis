@@ -138,4 +138,11 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val INVALID_SETUP: ViolationCode = ViolationCode("kredis.invalid-setup")
+
+    /**
+     * An entry of an address map names an invalid host, the port 0, no target or an address that is mapped twice.
+     *
+     * @since 1.0.0
+     */
+    public val INVALID_ADDRESS_MAP: ViolationCode = ViolationCode("kredis.invalid-address-map")
 }
