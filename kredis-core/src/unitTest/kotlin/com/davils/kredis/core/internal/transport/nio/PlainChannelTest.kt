@@ -28,6 +28,7 @@ import kotlinx.io.readString
 import kotlinx.io.writeString
 
 private const val SMALL: Int = 4
+private const val LARGE: Int = 64 * 1_024
 private const val MESSAGE: String = "PING PONG"
 
 private fun bufferOf(text: String): Buffer {
@@ -46,6 +47,18 @@ class PlainChannelTest : FunSpec({
             val received = Buffer()
             while (received.size < MESSAGE.length) server.read(received).shouldBeInstanceOf<TransportRead.Read>()
             received.readString() shouldBe MESSAGE
+        }
+
+        test("fills its buffer from every segment of a write before it writes to the socket") {
+            val (clientSocket, serverSocket) = MemorySocket.pair()
+            val client = PlainChannel(SocketIo(clientSocket), LARGE)
+            val server = PlainChannel(SocketIo(serverSocket), LARGE)
+            val large = "x".repeat(LARGE)
+            client.write(bufferOf(large)) shouldBe TransportWrite.Written
+            clientSocket.writes shouldBe 1
+            val received = Buffer()
+            while (received.size < LARGE) server.read(received).shouldBeInstanceOf<TransportRead.Read>()
+            received.readString() shouldBe large
         }
 
         test("ends reading when the server closes the connection") {

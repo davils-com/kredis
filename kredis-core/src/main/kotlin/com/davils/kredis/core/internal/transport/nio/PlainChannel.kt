@@ -19,8 +19,8 @@ package com.davils.kredis.core.internal.transport.nio
 import com.davils.kredis.core.internal.transport.TransportChannel
 import com.davils.kredis.core.internal.transport.TransportRead
 import com.davils.kredis.core.internal.transport.TransportWrite
+import com.davils.kredis.core.internal.transport.drainInto
 import kotlinx.io.Buffer
-import kotlinx.io.readAtMostTo
 import kotlinx.io.write
 import java.nio.ByteBuffer
 
@@ -40,7 +40,7 @@ internal class PlainChannel(private val io: SocketIo, bufferSize: Int) : Transpo
     override suspend fun write(buffer: Buffer): TransportWrite {
         while (!buffer.exhausted()) {
             outbound.clear()
-            buffer.readAtMostTo(outbound)
+            buffer.drainInto(outbound)
             outbound.flip()
             val outcome = io.writeFully(outbound)
             if (outcome is SocketOutcome.Failed) return TransportWrite.Failed(outcome.reason)

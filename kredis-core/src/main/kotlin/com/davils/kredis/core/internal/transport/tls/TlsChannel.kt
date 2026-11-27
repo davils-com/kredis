@@ -19,6 +19,7 @@ package com.davils.kredis.core.internal.transport.tls
 import com.davils.kredis.core.internal.transport.TransportChannel
 import com.davils.kredis.core.internal.transport.TransportRead
 import com.davils.kredis.core.internal.transport.TransportWrite
+import com.davils.kredis.core.internal.transport.drainInto
 import com.davils.kredis.core.internal.transport.nio.SocketIo
 import com.davils.kredis.core.internal.transport.nio.SocketOutcome
 import kotlinx.coroutines.CoroutineDispatcher
@@ -26,7 +27,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.Buffer
-import kotlinx.io.readAtMostTo
 import kotlinx.io.write
 import java.nio.ByteBuffer
 import javax.net.ssl.SSLEngine
@@ -69,7 +69,7 @@ internal class TlsChannel(
     override suspend fun write(buffer: Buffer): TransportWrite = wrapLock.withLock {
         while (!buffer.exhausted()) {
             appOut.clear()
-            buffer.readAtMostTo(appOut)
+            buffer.drainInto(appOut)
             appOut.flip()
             val failure = wrapAll(appOut)
             if (failure != null) return@withLock TransportWrite.Failed(failure)

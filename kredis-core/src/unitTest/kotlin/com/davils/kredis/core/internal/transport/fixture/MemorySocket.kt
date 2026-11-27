@@ -37,6 +37,10 @@ internal class MemorySocket private constructor() : AsynchronousSocketChannel(As
 
     private var isClosed = false
 
+    private var completedWrites = 0
+
+    val writes: Int get() = synchronized(lock) { completedWrites }
+
     @Volatile
     var isReadFailing: Boolean = false
 
@@ -74,6 +78,7 @@ internal class MemorySocket private constructor() : AsynchronousSocketChannel(As
         if (isWriteFailing) return handler.failed(IOException(WRITE_FAILED), attachment)
         val bytes = ByteArray(src.remaining())
         src.get(bytes)
+        synchronized(lock) { completedWrites++ }
         peer?.received(bytes)
         handler.completed(bytes.size, attachment)
     }
