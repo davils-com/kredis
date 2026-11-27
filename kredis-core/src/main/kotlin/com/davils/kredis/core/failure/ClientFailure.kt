@@ -131,6 +131,26 @@ public sealed interface ClientFailure {
     }
 
     /**
+     * No server could be found to serve the call, such as while a cluster leaves the slot of a key without a node or
+     * while no sentinel names a primary; nothing was sent, so trying again is safe and may succeed once the topology
+     * changed.
+     *
+     * @property reason why no server could be found.
+     * @since 1.0.0
+     */
+    public class Unavailable(public val reason: UnavailableReason) : ClientFailure {
+        override val classification: FailureClass get() = FailureClass.Transient
+
+        override val message: String get() = "No server could be found to serve the call"
+
+        override fun equals(other: Any?): Boolean = other is Unavailable && other.reason == reason
+
+        override fun hashCode(): Int = reason.hashCode()
+
+        override fun toString(): String = "Unavailable(reason=$reason)"
+    }
+
+    /**
      * The TLS session could not be established or broke.
      *
      * @property diagnostic the escaped reason, or `null` unless the diagnostics are on.

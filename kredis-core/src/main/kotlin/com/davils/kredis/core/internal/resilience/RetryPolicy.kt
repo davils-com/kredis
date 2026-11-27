@@ -40,6 +40,7 @@ internal class RetryPolicy(isUncertainRetried: Boolean) {
             -> false
 
             is ClientFailure.Server, is ClientFailure.Connection, is ClientFailure.Timeout, is ClientFailure.Protocol,
+            is ClientFailure.Unavailable,
             -> failure.classification in retried
         }
 
@@ -50,7 +51,7 @@ internal class RetryPolicy(isUncertainRetried: Boolean) {
             is ClientFailure.Server -> failure.classification == FailureClass.Transient
 
             is ClientFailure.Rejected, ClientFailure.Closed, is ClientFailure.Invalid, is ClientFailure.Unsupported,
-            is ClientFailure.Decode,
+            is ClientFailure.Decode, is ClientFailure.Unavailable,
             -> false
         }
     }

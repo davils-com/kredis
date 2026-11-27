@@ -32,6 +32,7 @@ import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.FailureClass
 import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.failure.RejectionKind
+import com.davils.kredis.core.failure.UnavailableReason
 import com.davils.kredis.core.failure.UnsupportedReason
 import com.davils.kredis.core.fixture.checkEquality
 import com.davils.kredis.core.reply.DecodeResult
@@ -89,6 +90,10 @@ class EqualityTest : FunSpec({
             checkEquality(
                 { ClientFailure.Unsupported(UnsupportedReason.TooLarge) },
                 ClientFailure.Unsupported(UnsupportedReason.CrossSlot),
+            )
+            checkEquality(
+                { ClientFailure.Unavailable(UnavailableReason.NoPrimary) },
+                ClientFailure.Unavailable(UnavailableReason.SlotUnserved),
             )
             val builder = ClientBuilder()
             builder.name = "Bad Name"

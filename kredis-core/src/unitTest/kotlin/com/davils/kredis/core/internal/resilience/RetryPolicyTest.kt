@@ -23,6 +23,7 @@ import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.FailureClass
 import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.failure.RejectionKind
+import com.davils.kredis.core.failure.UnavailableReason
 import com.davils.kredis.core.failure.UnsupportedReason
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -51,6 +52,7 @@ class RetryPolicyTest : FunSpec({
             RetryPolicy.isRetryable(ClientFailure.Connection(Phase.Reply), TRANSIENT) shouldBe false
             RetryPolicy.isRetryable(ClientFailure.Timeout(1.seconds, Phase.Reply), retried) shouldBe true
             RetryPolicy.isRetryable(ClientFailure.Protocol(), retried) shouldBe true
+            RetryPolicy.isRetryable(ClientFailure.Unavailable(UnavailableReason.SlotUnserved), TRANSIENT) shouldBe true
             listOf(
                 ClientFailure.Rejected(RejectionKind.Saturated),
                 ClientFailure.Closed,
@@ -68,6 +70,7 @@ class RetryPolicyTest : FunSpec({
             RetryPolicy.isServerFault(ClientFailure.Protocol()) shouldBe true
             RetryPolicy.isServerFault(ClientFailure.Server(ErrorCode.Busy)) shouldBe true
             RetryPolicy.isServerFault(ClientFailure.Server(ErrorCode.WrongType)) shouldBe false
+            RetryPolicy.isServerFault(ClientFailure.Unavailable(UnavailableReason.NoPrimary)) shouldBe false
             listOf(
                 ClientFailure.Rejected(RejectionKind.Saturated),
                 ClientFailure.Closed,

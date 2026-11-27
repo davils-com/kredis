@@ -63,6 +63,7 @@ class ClientFailureTest : FunSpec({
                 ClientFailure.Rejected(RejectionKind.CircuitOpen),
                 ClientFailure.Unsupported(UnsupportedReason.BlockingCommand),
                 ClientFailure.Invalid(ClientBuilder().validate()),
+                ClientFailure.Unavailable(UnavailableReason.NoPrimary),
                 ClientFailure.Closed,
             ).map(ClientFailure::message)
             messages shouldBe listOf(
@@ -70,6 +71,7 @@ class ClientFailureTest : FunSpec({
                 "The call was refused before it reached the server",
                 "The call cannot be served",
                 "The input of the call is invalid",
+                "No server could be found to serve the call",
                 "The client was closed",
             )
         }
@@ -83,6 +85,7 @@ class ClientFailureTest : FunSpec({
             ClientFailure.Protocol().classification shouldBe FailureClass.Uncertain
             ClientFailure.Decode("GET").classification shouldBe FailureClass.Permanent
             ClientFailure.Unsupported(UnsupportedReason.TooLarge).classification shouldBe FailureClass.Permanent
+            ClientFailure.Unavailable(UnavailableReason.SlotUnserved).classification shouldBe FailureClass.Transient
             ClientFailure.Closed.classification shouldBe FailureClass.Permanent
         }
 
@@ -95,6 +98,7 @@ class ClientFailureTest : FunSpec({
             ClientFailure.Protocol() shouldBe ClientFailure.Protocol()
             ClientFailure.Decode("A").hashCode() shouldBe ClientFailure.Decode("A").hashCode()
             ClientFailure.Unsupported(UnsupportedReason.NoReplica).toString() shouldBe "Unsupported(reason=NoReplica)"
+            ClientFailure.Unavailable(UnavailableReason.NoPrimary).toString() shouldBe "Unavailable(reason=NoPrimary)"
             ClientFailure.Closed.toString() shouldBe "Closed"
         }
     }
