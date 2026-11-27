@@ -117,8 +117,7 @@ class ServerIntegrationTest : FunSpec({
                     val replicas = Durability.waitForAppendOnly(isLocal = false, replicas = 0, timeout = SHORT)
                     client.blocked(replicas) shouldBe AppendOnlyAcknowledgement(local = 0, replicas = 0)
                     val local = Durability.waitForAppendOnly(isLocal = true, replicas = 0, timeout = SHORT)
-                    val refused = client.exclusive { block(local) }.value()
-                    refused.failsWith<ClientFailure.Server>()
+                    client.block(local).failsWith<ClientFailure.Server>()
                 }
             }
 

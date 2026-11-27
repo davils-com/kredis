@@ -31,10 +31,7 @@ internal inline fun <reified F : ClientFailure> Outcome<*, ClientFailure>.failsW
     return failure.shouldBeInstanceOf<F>()
 }
 
-internal suspend fun <R> Client.blocked(command: BlockingCommand<R>): R {
-    val outcome = exclusive { block(command) }
-    return outcome.value().value()
-}
+internal suspend fun <R> Client.blocked(command: BlockingCommand<R>): R = block(command).value()
 
 internal fun textOf(value: Value?): String? = value?.run { bytes.decodeToString() }
 
