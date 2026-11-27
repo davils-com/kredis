@@ -471,6 +471,22 @@ class ClientTest : FunSpec({
             popped shouldBe Outcome.Success(Outcome.Success(listOf("q", "job")))
         }
 
+        test("run a blocking command on its own through the client, never again after it failed") {
+            val server = ScriptedServer { command ->
+                listOf(elements(bulk("q"), bulk("job"))).takeIf { command.first() == BLPOP }
+            }
+            val transport = ScriptedTransport(server)
+            val client = clientOf(transport) { pool { healthCheck = HealthCheck.Never } }
+            val pop = BlockingCommand(command(BLPOP, Decoders.list(Decoders.text)) { key(Key.of("q")) }, 1.seconds)
+            client.block(pop) shouldBe Outcome.Success(listOf("q", "job"))
+            client.block(pop) shouldBe Outcome.Success(listOf("q", "job"))
+            transport.channels.size shouldBe 1
+            server.isWriteFailing = true
+            client.block(pop).failsWith<ClientFailure.Connection>()
+            server.isWriteFailing = false
+            server.names.count { name -> name == BLPOP } shouldBe 2
+        }
+
         test("give their connection back unless a command changed its state") {
             val transport = ScriptedTransport(storeServer())
             val client = clientOf(transport) { pool { healthCheck = HealthCheck.Never } }

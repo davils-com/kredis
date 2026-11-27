@@ -25,10 +25,12 @@ import com.davils.kontinuity.core.environment
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.flatMap
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
+import com.davils.kredis.core.command.BlockingCommand
+import com.davils.kredis.core.command.BlockingCommands
 import com.davils.kredis.core.command.Command
-import com.davils.kredis.core.command.Commands
 import com.davils.kredis.core.command.command
 import com.davils.kredis.core.connection.DedicatedConnection
 import com.davils.kredis.core.endpoint.ServerAddress
@@ -95,7 +97,7 @@ public class Client internal constructor(
     private val transport: TransportApi,
     parent: CoroutineScope,
     @property:DavilsInternal public val dispatcher: CoroutineDispatcher,
-) : Commands, HealthIndicator, AutoCloseable {
+) : BlockingCommands, HealthIndicator, AutoCloseable {
     private val job = SupervisorJob(parent.coroutineContext[Job])
 
     private val scope = CoroutineScope(parent.coroutineContext + job + dispatcher)
@@ -208,6 +210,21 @@ public class Client internal constructor(
     override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> = admitted {
         val refusal = Refusals.ofShared(command)
         refusal?.let { found -> Outcome.Failure(found) } ?: shared.single(command)
+    }
+
+    /**
+     * Runs the blocking [command] on a connection of the pool of its own, as [exclusive] lends it, and hands back its
+     * result; it waits for the timeout of [command] on top of the command timeout. It is never tried again, since a
+     * blocking command such as `BLPOP` usually changes data, and the connection goes back into the pool afterwards.
+     *
+     * @param R the type of the decoded reply.
+     * @param command the command.
+     * @return the decoded reply, or why no connection could be borrowed or the command failed.
+     * @since 1.0.0
+     */
+    override suspend fun <R> block(command: BlockingCommand<R>): Outcome<R, ClientFailure> {
+        val leased = exclusive { block(command) }
+        return leased.flatMap { result -> result }
     }
 
     /**
