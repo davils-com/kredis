@@ -26,7 +26,6 @@ import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.internal.protocol.RespFill
 import com.davils.kredis.core.internal.protocol.RespRead
 import com.davils.kredis.core.internal.protocol.RespReader
-import com.davils.kredis.core.internal.protocol.RespWriter
 import com.davils.kredis.core.internal.telemetry.Diagnostics
 import com.davils.kredis.core.internal.transport.TransportChannel
 import com.davils.kredis.core.internal.transport.TransportRead
@@ -36,14 +35,10 @@ import com.davils.kredis.core.reply.ReplyLimits
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
 import kotlinx.io.bytestring.decodeToString
@@ -65,11 +60,16 @@ internal class Connection(
     private val diagnostics: Diagnostics,
     pushCapacity: Int,
 ) {
-    private val writeLock = Mutex()
-
     private val pending = ConcurrentLinkedQueue<PendingReply>()
 
     private val broken = AtomicReference<ClientFailure?>(null)
+
+    private val outbox = Outbox(
+        channel = channel,
+        pending = pending,
+        failure = { broken.load() },
+        broken = ::brokenBy,
+    )
 
     private val lastActivity = AtomicReference(timeSource.markNow())
 
@@ -93,7 +93,7 @@ internal class Connection(
 
     val failure: ClientFailure? get() = broken.load()
 
-    val outstanding: Int get() = pending.size
+    val outstanding: Int get() = outbox.waiting + pending.size
 
     val info: ServerInfo? get() = negotiated.load()
 
@@ -102,21 +102,25 @@ internal class Connection(
     val quietSince: ComparableTimeMark get() = lastActivity.load()
 
     suspend fun exchange(frames: List<Frame>): List<Outcome<Reply, ClientFailure>> {
-        val entries = List(frames.size) { PendingReply() }
-        writeLock.withLock { withContext(NonCancellable) { send(frames, entries) } }
-        return entries.map { entry -> entry.await() }
+        val submission = Submission(frames, isAnswered = true)
+        outbox.send(submission)
+        return submission.replies()
     }
 
     suspend fun single(frame: Frame): Outcome<Reply, ClientFailure> = exchange(listOf(frame)).single()
 
-    suspend fun post(frames: List<Frame>): Outcome<Unit, ClientFailure> =
-        writeLock.withLock { withContext(NonCancellable) { posted(frames) } }
+    suspend fun post(frames: List<Frame>): Outcome<Unit, ClientFailure> {
+        val submission = Submission(frames, isAnswered = false)
+        outbox.send(submission)
+        return submission.written()
+    }
 
     fun negotiate(info: ServerInfo) {
         negotiated.store(info)
     }
 
     fun start(scope: CoroutineScope) {
+        outbox.start(scope)
         val job = scope.launch(start = CoroutineStart.LAZY) { readLoop() }
         if (!readerJob.compareAndSet(null, job)) return
         job.start()
@@ -133,32 +137,10 @@ internal class Connection(
         breakWith(ClientFailure.Closed)
     }
 
-    private suspend fun posted(frames: List<Frame>): Outcome<Unit, ClientFailure> {
-        val current = broken.load()
-        if (current != null) return Outcome.Failure(current)
-        val written = RespWriter.writeAll(frames).use { buffer -> channel.write(buffer) }
-        return outcomeOf(written)
-    }
-
-    private fun outcomeOf(written: TransportWrite): Outcome<Unit, ClientFailure> = when (written) {
-        TransportWrite.Written -> {
-            Outcome.Success(Unit)
-        }
-
-        is TransportWrite.Failed -> {
-            val failure = ClientFailure.Connection(Phase.Write, diagnostics.of(written.reason))
-            breakWith(failure)
-            Outcome.Failure(failure)
-        }
-    }
-
-    private suspend fun send(frames: List<Frame>, entries: List<PendingReply>) {
-        entries.forEach(pending::add)
-        val current = broken.load()
-        if (current != null) return failPending(current)
-        val written = RespWriter.writeAll(frames).use { buffer -> channel.write(buffer) }
-        val failed = written as? TransportWrite.Failed ?: return
-        breakWith(ClientFailure.Connection(Phase.Write, diagnostics.of(failed.reason)))
+    private fun brokenBy(written: TransportWrite.Failed): ClientFailure {
+        val failure = ClientFailure.Connection(Phase.Write, diagnostics.of(written.reason))
+        breakWith(failure)
+        return failure
     }
 
     private suspend fun fill(buffer: Buffer): RespFill = when (val read = channel.read(buffer)) {

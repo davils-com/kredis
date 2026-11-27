@@ -38,6 +38,11 @@ internal class PendingReply {
         delivered.complete(result)
     }
 
+    fun abandon() {
+        if (delivered.isCompleted) return
+        orphaned.store(true)
+    }
+
     suspend fun await(): Outcome<Reply, ClientFailure> = suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation { orphaned.store(true) }
         delivered.invokeOnCompletion { continuation.resume(deliveredValue()) }
