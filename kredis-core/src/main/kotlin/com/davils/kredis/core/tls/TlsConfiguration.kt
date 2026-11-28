@@ -72,10 +72,14 @@ public class TlsConfiguration internal constructor(builder: TlsBuilder) : Valida
             fail(::context, "is required unless TLS is switched off", ViolationCodes.TLS_REQUIRED)
             return
         }
-        if (client.configuration.role != TlsRole.Client) {
+        val settings = client.configuration
+        if (settings.role != TlsRole.Client) {
             fail(::context, "must be a context of the client role", ViolationCodes.TLS_MISMATCH)
         }
-        if (!client.configuration.trust.isSystemIncluded) return
+        if (!settings.isHostnameVerified) {
+            fail(::context, "must verify the name of the server", ViolationCodes.TLS_UNVERIFIED)
+        }
+        if (!settings.trust.isSystemIncluded) return
         fail(
             ::context,
             "must not trust the trust store of the JDK, which lives on the file system",

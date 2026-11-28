@@ -89,6 +89,14 @@ public object ViolationCodes {
     public val SYSTEM_TRUST: ViolationCode = ViolationCode("kredis.system-trust")
 
     /**
+     * The TLS context does not verify that the certificate of the server names the host, so any certificate its
+     * trust accepts would do for any server.
+     *
+     * @since 1.0.0
+     */
+    public val TLS_UNVERIFIED: ViolationCode = ViolationCode("kredis.tls-unverified")
+
+    /**
      * Credentials would be sent over a connection without TLS.
      *
      * @since 1.0.0

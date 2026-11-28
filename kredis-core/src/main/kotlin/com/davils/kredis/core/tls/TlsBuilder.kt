@@ -34,7 +34,8 @@ public class TlsBuilder internal constructor() : ValidatingBuilder<TlsConfigurat
 
     /**
      * The krypt context every connection uses; required unless TLS is switched off. The application keeps it and
-     * rotates its material through `TlsContext.rotate`, which every new connection picks up.
+     * rotates its material through `TlsContext.rotate`, which every new connection picks up. A context that does
+     * not verify the host name of the server is refused.
      *
      * @since 1.0.0
      */

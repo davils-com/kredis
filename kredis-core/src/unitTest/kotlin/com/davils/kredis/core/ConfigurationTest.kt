@@ -127,6 +127,13 @@ class ConfigurationTest : FunSpec({
             } shouldContain ("tls.serverName" to ViolationCodes.TLS_MISMATCH)
         }
 
+        test("refuses a TLS context that does not verify the name of the server") {
+            val pki = TestPki.shared()
+            val unverified = pki.context { isHostnameVerified = false }
+            refusalsOf { tls { context = unverified } } shouldContain (TLS_CONTEXT to ViolationCodes.TLS_UNVERIFIED)
+            refusalsOf { tls { context = pki.context() } }.shouldBeEmpty()
+        }
+
         test("refuses credentials without TLS unless they are allowed") {
             val password = SecretText.of(HIDDEN)
             refusalsOf {
