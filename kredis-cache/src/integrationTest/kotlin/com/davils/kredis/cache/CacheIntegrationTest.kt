@@ -19,6 +19,7 @@ package com.davils.kredis.cache
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.cache.fixture.ORDERS
 import com.davils.kredis.cache.fixture.Order
+import com.davils.kredis.core.replica.ReadFrom
 import com.davils.kredis.fixture.client.TestClients
 import com.davils.kredis.fixture.server.Docker
 import com.davils.kredis.fixture.server.Servers
@@ -29,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
@@ -52,6 +54,32 @@ class CacheIntegrationTest : FunSpec({
                 near.get(key) shouldBe Outcome.Success(OPEN)
                 far.put(key, PAID, 1.minutes) shouldBe Outcome.Success(Unit)
                 delay(200.milliseconds)
+                near.get(key) shouldBe Outcome.Success(PAID)
+                listening.cancel()
+                writer.close()
+                reader.close()
+            }
+        }
+
+        test("reads through the primary and hears a change while the client reads from a replica") {
+            coroutineScope {
+                val servers = Servers.replicated
+                val reader = TestClients.plain(this, servers.primary, database = 0) {
+                    tracking { isEnabled = true }
+                    replicas {
+                        replica(servers.replica.host, servers.replica.port)
+                        readFrom = ReadFrom.Replica
+                    }
+                }
+                val writer = TestClients.plain(this, servers.primary, database = 0)
+                val listening = CoroutineScope(coroutineContext + Job())
+                val near = cache(reader, listening) { nearCache { isEnabled = true } }
+                val far = cache(writer, listening)
+                val key = ORDERS.key(UUID.randomUUID().toString())
+                far.put(key, OPEN, 1.minutes) shouldBe Outcome.Success(Unit)
+                near.get(key) shouldBe Outcome.Success(OPEN)
+                far.put(key, PAID, 1.minutes) shouldBe Outcome.Success(Unit)
+                delay(500.milliseconds)
                 near.get(key) shouldBe Outcome.Success(PAID)
                 listening.cancel()
                 writer.close()

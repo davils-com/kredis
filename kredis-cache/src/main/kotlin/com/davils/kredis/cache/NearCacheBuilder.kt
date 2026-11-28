@@ -24,7 +24,8 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * Decides the near cache, which keeps the bytes of recently read entries in the memory of the process and forgets them
  * as soon as client tracking reports a change, or everything when a tracked connection breaks. It needs a client with
- * client tracking switched on.
+ * client tracking switched on. It reads every entry from the primary, whose connections are the tracked ones, also
+ * when the client reads from replicas otherwise.
  *
  * @since 1.0.0
  */

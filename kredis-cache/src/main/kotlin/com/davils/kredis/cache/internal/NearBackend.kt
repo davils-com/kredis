@@ -24,6 +24,7 @@ import com.davils.kredis.cache.CacheConfiguration
 import com.davils.kredis.cache.CacheFailure
 import com.davils.kredis.core.tracking.Invalidation
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.io.bytestring.ByteString
@@ -54,44 +55,57 @@ internal class NearBackend(
     override val kind: String get() = KIND
 
     init {
-        scope.launch { invalidations.collect(::forget) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { invalidations.collect(::forget) }
     }
 
     override suspend fun get(key: String): Outcome<ByteString?, CacheFailure> {
         val cached = near[key]
         if (cached != null) return Outcome.Success(cached)
         val seen = epoch.load()
-        return remote.get(key).onSuccess { bytes -> remember(key, bytes, seen) }
+        return remote.getFromPrimary(key).onSuccess { bytes -> remember(key, bytes, seen) }
     }
 
-    override suspend fun put(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure> {
-        near.remove(key)
-        epoch.incrementAndFetch()
-        return remote.put(key, value, lifetime)
-    }
+    override suspend fun put(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure> =
+        changed(key) { remote.put(key, value, lifetime) }
 
-    override suspend fun putAbsent(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure> {
-        near.remove(key)
-        epoch.incrementAndFetch()
-        return remote.putAbsent(key, value, lifetime)
-    }
+    override suspend fun putAbsent(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure> =
+        changed(key) { remote.putAbsent(key, value, lifetime) }
 
-    override suspend fun delete(key: String): Outcome<Unit, CacheFailure> {
-        near.remove(key)
-        epoch.incrementAndFetch()
-        return remote.delete(key)
-    }
+    override suspend fun delete(key: String): Outcome<Unit, CacheFailure> = changed(key) { remote.delete(key) }
 
     override suspend fun deletePrefix(prefix: String): Outcome<Unit, CacheFailure> {
-        near.clear()
+        forgetEverything()
+        try {
+            return remote.deletePrefix(prefix)
+        } finally {
+            forgetEverything()
+        }
+    }
+
+    private inline fun changed(key: String, write: () -> Outcome<Unit, CacheFailure>): Outcome<Unit, CacheFailure> {
+        forget(key)
+        try {
+            return write()
+        } finally {
+            forget(key)
+        }
+    }
+
+    private fun forget(key: String) {
         epoch.incrementAndFetch()
-        return remote.deletePrefix(prefix)
+        near.remove(key)
+    }
+
+    private fun forgetEverything() {
+        epoch.incrementAndFetch()
+        near.clear()
     }
 
     private fun remember(key: String, bytes: ByteString?, seen: Long) {
         val isCurrent = epoch.load() == seen
         if (bytes == null || !isCurrent) return
         near.put(key, bytes)
+        if (epoch.load() != seen) near.remove(key)
     }
 
     private fun forget(invalidation: Invalidation) {

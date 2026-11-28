@@ -33,6 +33,9 @@ internal class RedisBackend(private val commands: Commands) : Backend {
     override suspend fun get(key: String): Outcome<ByteString?, CacheFailure> =
         commands.execute(RedisCommands.get(keyOf(key))).mapFailure(::unavailable)
 
+    suspend fun getFromPrimary(key: String): Outcome<ByteString?, CacheFailure> =
+        commands.execute(RedisCommands.getFromPrimary(keyOf(key))).mapFailure(::unavailable)
+
     override suspend fun put(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure> =
         commands.execute(RedisCommands.set(keyOf(key), value, lifetime)).mapFailure(::unavailable)
 

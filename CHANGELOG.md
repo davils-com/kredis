@@ -90,3 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`kredis-cache`: a loaded value never replaces a newer one.** `getOrLoad` writes back only when no put or
   invalidation of the process touched the key during the load, forgets the value again when one landed while it was
   written, and writes with `SET NX` in Redis, so a value another process wrote meanwhile wins.
+- **`kredis-cache`: the near cache no longer serves stale entries.** It reads every entry from the primary, whose
+  connections are tracked, even when the client reads from replicas; it forgets an entry again after each of its own
+  writes, so with `isNoLoop` a read that raced the write is never kept; and it listens to the invalidations from the
+  moment it is built.

@@ -33,7 +33,11 @@ import kotlinx.coroutines.CoroutineScope
 
 /**
  * A cache in Redis behind [client]. With the near cache switched on it keeps read entries in memory as well and
- * listens, in [scope], to the invalidations of client tracking, which the client must have switched on.
+ * listens, in [scope], to the invalidations of client tracking, which the client must have switched on. Only the
+ * connections to the primary are tracked, so the near cache reads every entry from the primary, even when the client
+ * reads from replicas otherwise; a replica would never report that an entry changed. With `isNoLoop` the server
+ * does not report the writes of the client itself, so the near cache forgets an entry before and after each of its
+ * own writes and never keeps a value a read fetched while one of them was under way.
  *
  * @param client the client.
  * @param scope the scope the near cache listens in; cancelling it stops the near cache from hearing about changes,

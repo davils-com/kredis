@@ -39,6 +39,11 @@ internal object RedisCommands {
         key(key)
     }
 
+    fun getFromPrimary(key: Key): Command<ByteString?> =
+        command("GET", Decoders.nullable(Decoders.bytes), Safety.Idempotent) {
+            key(key)
+        }
+
     fun set(key: Key, value: ByteString, lifetime: Duration): Command<Unit> =
         command("SET", Decoders.ok, Safety.Unsafe) {
             key(key)

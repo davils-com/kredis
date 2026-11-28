@@ -22,7 +22,11 @@ import com.davils.kredis.cache.fixture.Profile
 import com.davils.kredis.cache.fixture.cacheOf
 import com.davils.kredis.cache.internal.NearBackend
 import com.davils.kredis.cache.internal.RedisBackend
+import com.davils.kredis.core.command.Command
+import com.davils.kredis.core.command.Commands
 import com.davils.kredis.core.command.Key
+import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.core.tracking.Invalidation
 import com.davils.kredis.fixture.fake.FakeCommands
@@ -30,7 +34,11 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.time.Duration.Companion.minutes
@@ -38,6 +46,21 @@ import kotlin.time.Duration.Companion.minutes
 private val ALICE: Profile = Profile(name = "alice", age = 1)
 private const val THIRD: Int = 3
 private const val STORED: String = """{"name":"alice","age":1}"""
+private const val BOB_STORED: String = """{"name":"bob","age":1}"""
+private const val SET: String = "SET"
+private val BOB: Profile = Profile(name = "bob", age = 1)
+
+private fun nearOf(remote: RedisBackend, invalidations: Flow<Invalidation>, scope: CoroutineScope): NearBackend {
+    val builder = CacheBuilder()
+    builder.isTracked = true
+    builder.nearCache { isEnabled = true }
+    return NearBackend(
+        remote = remote,
+        configuration = builder.build(),
+        invalidations = invalidations,
+        scope = scope,
+    )
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NearCacheTest : FunSpec({
@@ -79,6 +102,68 @@ class NearCacheTest : FunSpec({
             cache.invalidateAll(PROFILES)
             invalidations.emit(Invalidation.Changed(listOf(Key.of("unrelated"))))
             near.kind shouldBe "redis+near"
+        }
+
+        test("reads every entry from the primary, whose connections are the tracked ones") {
+            val fake = FakeCommands { Reply.Nil }
+            val safeties = mutableListOf<Safety>()
+            val recording = object : Commands {
+                override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> {
+                    safeties += command.safety
+                    return fake.execute(command)
+                }
+            }
+            val cache = cacheOf(nearOf(RedisBackend(recording), MutableSharedFlow(), backgroundScope))
+
+            cache.get(PROFILES.key("1")) shouldBe Outcome.Success(null)
+
+            safeties shouldBe listOf(Safety.Idempotent)
+        }
+
+        test("never keeps a value read while its own write was under way") {
+            var stored: Reply = Reply.Bulk(STORED.encodeToByteString())
+            val fake = FakeCommands { command ->
+                val isWrite = command.name == SET
+                if (isWrite) stored = Reply.Bulk(BOB_STORED.encodeToByteString())
+                FakeCommands.OK.takeIf { isWrite } ?: stored
+            }
+            val reading = CompletableDeferred<Unit>()
+            val written = CompletableDeferred<Unit>()
+            val gated = object : Commands {
+                override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> {
+                    val isWrite = command.name == SET
+                    if (isWrite) reading.await()
+                    val result = fake.execute(command)
+                    written.takeIf { isWrite }?.complete(Unit)
+                    reading.takeUnless { isWrite }?.complete(Unit)
+                    if (!isWrite) written.await()
+                    return result
+                }
+            }
+            val cache = cacheOf(nearOf(RedisBackend(gated), MutableSharedFlow(), backgroundScope))
+            val key = PROFILES.key("1")
+
+            val putting = async { cache.put(key, BOB, 1.minutes) }
+            testScheduler.runCurrent()
+            cache.get(key) shouldBe Outcome.Success(ALICE)
+            putting.await() shouldBe Outcome.Success(Unit)
+
+            cache.get(key) shouldBe Outcome.Success(BOB)
+            fake.commands.count { command -> command.name == "GET" } shouldBe 2
+        }
+
+        test("hears an invalidation sent right after it was built") {
+            val fake = FakeCommands { Reply.Bulk(STORED.encodeToByteString()) }
+            val invalidations = MutableSharedFlow<Invalidation>()
+            val remote = RedisBackend(fake)
+            val cache = cacheOf(nearOf(remote, invalidations, backgroundScope))
+            val key = PROFILES.key("1")
+
+            cache.get(key)
+            invalidations.emit(Invalidation.Changed(listOf(remote.keyOf("test:root:profiles:1"))))
+            cache.get(key)
+
+            fake.commands.size shouldBe 2
         }
 
         test("asks the server again for a value it does not have") {
