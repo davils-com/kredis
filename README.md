@@ -176,7 +176,8 @@ A cluster reads its topology through `CLUSTER SHARDS`, routes every command by t
 `MOVED` and `ASK` only to nodes of the known topology or of the address map, at most a capped number of times.
 Pipelines are split per node, and transactions and exclusive scopes are pinned to the slot of a key. A sentinel finds
 the primary through the sentinels, follows `+switch-master` and retries a write the old primary refused as a replica
-once. Both read from replicas when asked and refuse a command whose keys span slots.
+once. Both read from replicas when asked and refuse a command whose keys span slots; a `SCAN` without keys is refused
+on a cluster, because its cursor belongs to one node, and `eachPrimary { }` walks every primary with its own cursor.
 
 ## Pub/Sub
 
@@ -188,7 +189,8 @@ client.execute(Publishing.publish(Key.of("orders"), Value.of(payload)))
 
 All subscriptions share one connection of their own, over RESP3 or RESP2, which is opened again after a backoff and
 subscribes every topic again. Every subscriber has a bounded buffer; one that falls behind loses messages as configured
-instead of stalling the others.
+instead of stalling the others. A topic the server refuses, for example by its ACL, ends only the flows that asked
+for it, with `SubscriptionRefusedException`, while the connection and every other subscription keep running.
 
 ## Scripts and functions
 
@@ -219,9 +221,14 @@ val cache = cache(client, scope) {
 }
 val orders = Namespace.of("orders", Serialized.json<Order>())
 val order = cache.forTenant(Tenant.parse("acme")).getOrLoad(orders.key("42"), 10.minutes) { repository.load(42) }
+when (order) {
+    is Outcome.Success -> render(order.value)
+    is Outcome.Failure -> report(order.failure)
+}
 ```
 
-Callers that ask for the same missing value at once share one load. A namespace is invalidated by scanning its escaped
+Callers that ask for the same missing value at once share one load, and a `put` or an invalidation during the load
+wins over its write-back; a codec that fails answers `CacheFailure.Corrupt` or `CacheFailure.Unencodable`. A namespace is invalidated by scanning its escaped
 prefix; the near cache keeps hot values in memory and forgets them when the server reports a change or a connection
 breaks. `memoryCache {}` runs the same API without Redis.
 

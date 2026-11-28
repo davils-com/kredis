@@ -35,23 +35,31 @@ errors, the topology a cluster or a sentinel reports, redirects, keys, values, c
 Kredis guarantees:
 
 - **No connection without TLS 1.3**, unless the application switches TLS off explicitly, and no password over a
-  connection without TLS. Trust comes from the krypt `TlsContext` the application hands in; a configuration that
-  includes the trust store of the JDK is refused.
+  connection without TLS. Trust comes from the krypt `TlsContext` the application hands in; a context that includes
+  the trust store of the JDK, offers TLS 1.2, does not verify the name of the server or names the server itself is
+  refused, and a handshake that settles on anything but TLS 1.3 fails.
 - **Nothing is read from the file system and nothing is written to it.** Kredis reads no file, no key store, no
   system property and no environment variable; only the optional `kredis-environment` reads the `REDIS_*` variables,
   and it never reads a file a variable names.
 - **Nothing blocks a thread.** Every operation suspends; the resolution of a host name runs through the `Resolver`
   on the dispatcher the application hands in.
 - **No command from text.** Every command is an array of bulk strings, so a key or a value can never become a second
-  command. Glob patterns, search queries and JSON paths built from input are escaped or checked.
+  command. Glob patterns and search queries built from input are escaped, JSON paths built through
+  `JsonPath.child` and `JsonPath.index` quote every name, and the words a command of Redis reads as options are
+  refused where input could stand in their place.
 - **Bounded parsing.** Every reply is read against limits for lines, bulk strings, aggregates and nesting; a reply
-  past a limit closes the connection with a typed failure instead of growing without bound.
+  past a limit closes the connection with a typed failure instead of growing without bound. A reply carries at most
+  one attribute, pushes are refused on connections nobody listens to and bounded in bytes where someone does, maps of
+  keys and values stay fast when their hashes collide, and a topology that claims a slot twice is refused.
 - **No secret in telemetry.** Passwords are `SecretText`s of krypt; events, spans, meters and failures carry neither
   keys nor values nor payloads nor the text of server errors, unless the application switches the diagnostics on,
   and then only escaped through `SafeText`.
 - **No repetition of work that left the process.** An unsafe command whose result is unknown is never retried.
-- **Redirects stay inside the topology.** A cluster redirect or a sentinel answer leads only to an address of the
-  known topology or of the address map of the application, and redirects are capped.
+- **Redirects stay inside the topology.** A cluster redirect leads only to an address of the known topology or of
+  the address map of the application, and redirects are capped. A sentinel names the primary and its replicas: Kredis
+  follows a primary only after it confirms its role, learns other sentinels only from a confirmed answer, refuses
+  replicas that do not answer as replicas and asks the `acceptAddress` filter of the application about every
+  address it is told; every connection it opens there is held to the same TLS and the same name check.
 
 ## Scope
 
@@ -86,6 +94,10 @@ The following are **not** vulnerabilities in Kredis:
 - **Raw expressions of the search are trusted text.** `Query.Raw`, the `APPLY` and `FILTER` expressions of an
   aggregation and the `FILTER` of an index travel as one argument each, so they cannot change the structure of the
   command, but their meaning is the application's. Input belongs into `PARAMS`, never into such an expression.
+- **`JsonPath.parse` reads trusted text.** A path parsed from input can select more than the application meant;
+  input belongs into `JsonPath.child` and `JsonPath.index`.
+- **A ProtoBuf type is judged by its descriptor.** Recursive types are refused through their descriptor, so a
+  hand-written serializer that recurses while it declares a flat descriptor is not caught.
 - **The time series of Redis scan their arguments for keywords.** Kredis refuses labels that read as a keyword, but a
   key is opaque bytes: a key named like an option, such as `RETENTION`, can be misread by the server in `TS.CREATE`.
 
