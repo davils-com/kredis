@@ -180,6 +180,11 @@ public final class com/davils/kredis/pubsub/Publishing {
 	public final fun subscribers (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
 }
 
+public final class com/davils/kredis/pubsub/SubscriptionRefusedException : java/lang/RuntimeException {
+	public fun <init> (Lcom/davils/kredis/core/failure/ClientFailure;)V
+	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
+}
+
 public final class com/davils/kredis/pubsub/ViolationCodes {
 	public static final field INSTANCE Lcom/davils/kredis/pubsub/ViolationCodes;
 	public final fun getINVALID_BACKOFF-J_S2PC0 ()Ljava/lang/String;

@@ -96,6 +96,7 @@ public final class com/davils/kredis/core/Limits {
 	public static final field MAX_NAME_LENGTH I
 	public static final field MAX_PIPELINE_COMMANDS I
 	public static final field MAX_POOL_SIZE I
+	public static final field MAX_PUSH_BUFFER_BYTES I
 	public static final field MAX_PUSH_CAPACITY I
 	public static final field MAX_REPLICAS I
 	public static final field MAX_SETUP_COMMANDS I
@@ -113,6 +114,7 @@ public final class com/davils/kredis/core/Protocol : java/lang/Enum {
 
 public final class com/davils/kredis/core/ServerInfo {
 	public static final field Companion Lcom/davils/kredis/core/ServerInfo$Companion;
+	public static final field MAX_FIELD_LENGTH I
 	public static final field UNKNOWN Ljava/lang/String;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/davils/kredis/core/Protocol;)V
 	public fun equals (Ljava/lang/Object;)Z
@@ -151,7 +153,9 @@ public final class com/davils/kredis/core/ViolationCodes {
 	public final fun getSYSTEM_TRUST-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_DISABLED-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_MISMATCH-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTLS_OUTDATED-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTLS_REQUIRED-J_S2PC0 ()Ljava/lang/String;
+	public final fun getTLS_UNVERIFIED-J_S2PC0 ()Ljava/lang/String;
 }
 
 public abstract interface com/davils/kredis/core/codec/Codec {
@@ -243,9 +247,12 @@ public abstract interface com/davils/kredis/core/command/Commands {
 	public abstract fun execute (Lcom/davils/kredis/core/command/Command;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
-public final class com/davils/kredis/core/command/Key {
+public final class com/davils/kredis/core/command/Key : java/lang/Comparable {
 	public static final field Companion Lcom/davils/kredis/core/command/Key$Companion;
 	public static final synthetic fun box-impl (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Key;
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;)I
+	public static fun compareTo-kFW2tn8 (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)I
 	public static fun constructor-impl (Lkotlinx/io/bytestring/ByteString;)Lkotlinx/io/bytestring/ByteString;
 	public fun equals (Ljava/lang/Object;)Z
 	public static fun equals-impl (Lkotlinx/io/bytestring/ByteString;Ljava/lang/Object;)Z
@@ -278,9 +285,12 @@ public final class com/davils/kredis/core/command/ValidatedCommandsKt {
 	public static final fun execute (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kore/core/outcome/Outcome;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
-public final class com/davils/kredis/core/command/Value {
+public final class com/davils/kredis/core/command/Value : java/lang/Comparable {
 	public static final field Companion Lcom/davils/kredis/core/command/Value$Companion;
 	public static final synthetic fun box-impl (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Value;
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo-pQaZedo (Lkotlinx/io/bytestring/ByteString;)I
+	public static fun compareTo-pQaZedo (Lkotlinx/io/bytestring/ByteString;Lkotlinx/io/bytestring/ByteString;)I
 	public static fun constructor-impl (Lkotlinx/io/bytestring/ByteString;)Lkotlinx/io/bytestring/ByteString;
 	public static final fun decode-impl (Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/core/codec/Codec;)Lcom/davils/kredis/core/reply/DecodeResult;
 	public fun equals (Ljava/lang/Object;)Z
@@ -301,6 +311,7 @@ public final class com/davils/kredis/core/command/Value$Companion {
 
 public final class com/davils/kredis/core/connection/ConnectionBuilder : com/davils/kore/core/dsl/ValidatingBuilder {
 	public static final field Companion Lcom/davils/kredis/core/connection/ConnectionBuilder$Companion;
+	public static final field DEFAULT_PUSH_BUFFER_BYTES I
 	public static final field DEFAULT_PUSH_CAPACITY I
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kredis/core/connection/ConnectionConfiguration;
@@ -309,6 +320,7 @@ public final class com/davils/kredis/core/connection/ConnectionBuilder : com/dav
 	public final fun getCommandTimeout-UwyO8pc ()J
 	public final fun getConnectTimeout-UwyO8pc ()J
 	public final fun getMultiplexing ()I
+	public final fun getPushBufferBytes ()I
 	public final fun getPushCapacity ()I
 	public final fun getResolver ()Lcom/davils/kredis/core/connection/Resolver;
 	protected fun getSubject ()Ljava/lang/String;
@@ -321,6 +333,7 @@ public final class com/davils/kredis/core/connection/ConnectionBuilder : com/dav
 	public final fun setConnectTimeout-LRDsOJo (J)V
 	public final fun setKeepAlive (Z)V
 	public final fun setMultiplexing (I)V
+	public final fun setPushBufferBytes (I)V
 	public final fun setPushCapacity (I)V
 	public final fun setResolver (Lcom/davils/kredis/core/connection/Resolver;)V
 	public final fun setTcpNoDelay (Z)V
@@ -339,6 +352,7 @@ public final class com/davils/kredis/core/connection/ConnectionConfiguration : c
 	public final fun getConnectTimeout-UwyO8pc ()J
 	public final fun getHeartbeat ()Lcom/davils/kredis/core/connection/Heartbeat;
 	public final fun getMultiplexing ()I
+	public final fun getPushBufferBytes ()I
 	public final fun getPushCapacity ()I
 	public final fun getResolver ()Lcom/davils/kredis/core/connection/Resolver;
 	public final fun getSetup ()Ljava/util/List;
@@ -353,7 +367,7 @@ public final class com/davils/kredis/core/connection/DedicatedConnection {
 	public final fun execute (Lcom/davils/kredis/core/command/Command;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
 	public final fun getProtocol ()Lcom/davils/kredis/core/Protocol;
-	public final fun getPushes ()Lkotlinx/coroutines/channels/ReceiveChannel;
+	public final fun getPushes ()Lkotlinx/coroutines/flow/Flow;
 	public final fun isOpen ()Z
 	public final fun post (Lcom/davils/kredis/core/command/Command;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun toString ()Ljava/lang/String;
