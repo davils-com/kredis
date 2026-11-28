@@ -87,3 +87,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `CacheFailure.Corrupt`; one that throws while it encodes makes `put` answer the new `CacheFailure.Unencodable`
   before anything is sent. `getOrLoad` now returns an `Outcome` and answers these failures instead of throwing; what
   the loader throws still reaches the caller.
+- **`kredis-cache`: a loaded value never replaces a newer one.** `getOrLoad` writes back only when no put or
+  invalidation of the process touched the key during the load, forgets the value again when one landed while it was
+  written, and writes with `SET NX` in Redis, so a value another process wrote meanwhile wins.

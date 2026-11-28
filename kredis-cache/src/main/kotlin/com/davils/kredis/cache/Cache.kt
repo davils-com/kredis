@@ -24,10 +24,12 @@ import com.davils.kore.core.annotation.DavilsExperimental
 import com.davils.kore.core.concurrency.SingleFlight
 import com.davils.kore.core.failure.contained
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.flatMap
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kredis.cache.internal.Backend
 import com.davils.kredis.cache.internal.CacheTelemetry
+import com.davils.kredis.cache.internal.Generations
 import com.davils.kredis.core.reply.DecodeResult
 import kotlinx.io.bytestring.ByteString
 import kotlin.time.Duration
@@ -46,6 +48,7 @@ public class Cache internal constructor(
     private val backend: Backend,
     private val telemetry: CacheTelemetry,
     private val flights: SingleFlight<String, Outcome<ByteString, CacheFailure>>,
+    private val generations: Generations,
     /**
      * The name of the cache.
      *
@@ -95,8 +98,11 @@ public class Cache internal constructor(
      * @return whether it was forgotten.
      * @since 1.0.0
      */
-    public suspend fun invalidate(key: CacheKey<*>): Outcome<Unit, CacheFailure> =
-        telemetry.observed(INVALIDATE) { backend.delete(entryOf(key)) }
+    public suspend fun invalidate(key: CacheKey<*>): Outcome<Unit, CacheFailure> {
+        val entry = entryOf(key)
+        generations.changed(entry)
+        return telemetry.observed(INVALIDATE) { backend.delete(entry) }
+    }
 
     /**
      * Forgets every value of [namespace] of the tenant of this cache. In Redis it scans the keys of the namespace in
@@ -107,13 +113,21 @@ public class Cache internal constructor(
      * @return whether they were forgotten.
      * @since 1.0.0
      */
-    public suspend fun invalidateAll(namespace: Namespace<*>): Outcome<Unit, CacheFailure> =
-        telemetry.observed(INVALIDATE_ALL) { backend.deletePrefix("${prefix()}${namespace.name}$SEPARATOR") }
+    public suspend fun invalidateAll(namespace: Namespace<*>): Outcome<Unit, CacheFailure> {
+        generations.changedEverything()
+        return telemetry.observed(INVALIDATE_ALL) { backend.deletePrefix("${prefix()}${namespace.name}$SEPARATOR") }
+    }
 
     /**
      * Reads the value of [key], or loads it with [loader], writes it for [lifetime] and returns it. Callers that ask
      * for the same key at once share one load. A backend that does not answer and a stored value that does not decode
      * do not fail the call: the value is loaded instead.
+     *
+     * The loaded value never replaces a newer one: it is written back only if no [put], [invalidate] or
+     * [invalidateAll] of this process touched the key while it loaded, and is forgotten again when one did while it
+     * was written. In Redis it is written with `SET NX` unless the stored value was corrupt, so a value another
+     * process wrote meanwhile wins as well; an invalidation of another process during the load cannot be seen, so the
+     * loaded value then lives until its lifetime ends or the next invalidation.
      *
      * @param T the type of the value.
      * @param key the key.
@@ -128,9 +142,11 @@ public class Cache internal constructor(
         lifetime: Duration,
         loader: suspend () -> T,
     ): Outcome<T, CacheFailure> {
-        val cached = telemetry.observed(GET) { read(key) }.getOrNull()
+        val read = telemetry.observed(GET) { read(key) }
+        val cached = read.getOrNull()
         telemetry.looked(isHit = cached != null)
-        return cached?.let { found -> Outcome.Success(found) } ?: loaded(key, lifetime, loader)
+        val load = Load(lifetime = lifetime, isReplacing = read.failureOrNull() == CacheFailure.Corrupt)
+        return cached?.let { found -> Outcome.Success(found) } ?: loaded(key, load, loader)
     }
 
     /**
@@ -144,6 +160,7 @@ public class Cache internal constructor(
         backend = backend,
         telemetry = telemetry,
         flights = flights,
+        generations = generations,
         name = name,
         tenant = tenant,
     )
@@ -160,25 +177,46 @@ public class Cache internal constructor(
 
     private suspend fun <T : Any> written(key: CacheKey<T>, value: T, lifetime: Duration): Outcome<Unit, CacheFailure> {
         if (!isLasting(lifetime)) return Outcome.Failure(CacheFailure.InvalidLifetime(lifetime))
-        return encoded(key, value).flatMap { bytes -> backend.put(entryOf(key), bytes, lifetime) }
+        val entry = entryOf(key)
+        return encoded(key, value).flatMap { bytes ->
+            generations.changed(entry)
+            backend.put(entry, bytes, lifetime)
+        }
     }
 
     private suspend fun <T : Any> loaded(
         key: CacheKey<T>,
-        lifetime: Duration,
+        load: Load,
         loader: suspend () -> T,
     ): Outcome<T, CacheFailure> {
+        val entry = entryOf(key)
         var isLeader = false
-        val bytes = flights.run(entryOf(key)) {
+        val bytes = flights.run(entry) {
             isLeader = true
+            val seen = generations.of(entry)
             val encoded = encoded(key, loader())
-            if (encoded is Outcome.Success && isLasting(lifetime)) {
-                telemetry.observed(PUT) { backend.put(entryOf(key), encoded.value, lifetime) }
+            if (encoded is Outcome.Success && isLasting(load.lifetime)) {
+                telemetry.observed(PUT) { writtenBack(entry = entry, bytes = encoded.value, load = load, seen = seen) }
             }
             encoded
         }
         telemetry.landed(isLeader)
         return bytes.flatMap { found -> decodedOf(key, found) }
+    }
+
+    private suspend fun writtenBack(
+        entry: String,
+        bytes: ByteString,
+        load: Load,
+        seen: Long,
+    ): Outcome<Unit, CacheFailure> {
+        if (generations.of(entry) != seen) return SKIPPED
+        val written = when (load.isReplacing) {
+            true -> backend.put(entry, bytes, load.lifetime)
+            false -> backend.putAbsent(entry, bytes, load.lifetime)
+        }
+        if (generations.of(entry) != seen) backend.delete(entry)
+        return written
     }
 
     private suspend fun <T : Any> read(key: CacheKey<T>): Outcome<T?, CacheFailure> =
@@ -220,5 +258,8 @@ public class Cache internal constructor(
         private const val INVALIDATE: String = "invalidate"
         private const val INVALIDATE_ALL: String = "invalidate_all"
         private val UNENCODABLE: Outcome<ByteString, CacheFailure> = Outcome.Failure(CacheFailure.Unencodable)
+        private val SKIPPED: Outcome<Unit, CacheFailure> = Outcome.Success(Unit)
     }
+
+    private data class Load(val lifetime: Duration, val isReplacing: Boolean)
 }

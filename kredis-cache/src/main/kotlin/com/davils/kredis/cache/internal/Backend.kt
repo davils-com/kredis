@@ -28,6 +28,8 @@ internal interface Backend {
 
     suspend fun put(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure>
 
+    suspend fun putAbsent(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure>
+
     suspend fun delete(key: String): Outcome<Unit, CacheFailure>
 
     suspend fun deletePrefix(prefix: String): Outcome<Unit, CacheFailure>

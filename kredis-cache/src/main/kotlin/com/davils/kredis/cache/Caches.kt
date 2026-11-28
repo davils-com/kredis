@@ -24,6 +24,7 @@ import com.davils.kore.core.concurrency.SingleFlight
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kredis.cache.internal.Backend
 import com.davils.kredis.cache.internal.CacheTelemetry
+import com.davils.kredis.cache.internal.Generations
 import com.davils.kredis.cache.internal.MemoryBackend
 import com.davils.kredis.cache.internal.NearBackend
 import com.davils.kredis.cache.internal.RedisBackend
@@ -82,6 +83,7 @@ private fun cacheOf(configuration: CacheConfiguration, backend: Backend): Cache 
     backend = backend,
     telemetry = CacheTelemetry(name = configuration.name, kind = backend.kind, registry = configuration.meters),
     flights = SingleFlight(),
+    generations = Generations(),
     name = configuration.name,
     tenant = null,
 )

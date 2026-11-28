@@ -70,6 +70,12 @@ internal class NearBackend(
         return remote.put(key, value, lifetime)
     }
 
+    override suspend fun putAbsent(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure> {
+        near.remove(key)
+        epoch.incrementAndFetch()
+        return remote.putAbsent(key, value, lifetime)
+    }
+
     override suspend fun delete(key: String): Outcome<Unit, CacheFailure> {
         near.remove(key)
         epoch.incrementAndFetch()

@@ -36,6 +36,11 @@ internal class RedisBackend(private val commands: Commands) : Backend {
     override suspend fun put(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure> =
         commands.execute(RedisCommands.set(keyOf(key), value, lifetime)).mapFailure(::unavailable)
 
+    override suspend fun putAbsent(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure> {
+        val written = commands.execute(RedisCommands.setAbsent(keyOf(key), value, lifetime))
+        return written.map { }.mapFailure(::unavailable)
+    }
+
     override suspend fun delete(key: String): Outcome<Unit, CacheFailure> {
         val unlinked = commands.execute(RedisCommands.unlink(listOf(keyOf(key))))
         return unlinked.map { }.mapFailure(::unavailable)

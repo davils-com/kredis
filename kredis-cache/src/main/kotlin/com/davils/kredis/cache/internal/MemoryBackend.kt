@@ -51,6 +51,11 @@ internal class MemoryBackend(configuration: CacheConfiguration) : Backend {
         return DONE
     }
 
+    override suspend fun putAbsent(key: String, value: ByteString, lifetime: Duration): Outcome<Unit, CacheFailure> {
+        if (entries[key] != null) return DONE
+        return put(key, value, lifetime)
+    }
+
     override suspend fun delete(key: String): Outcome<Unit, CacheFailure> {
         entries.remove(key)
         index -= key

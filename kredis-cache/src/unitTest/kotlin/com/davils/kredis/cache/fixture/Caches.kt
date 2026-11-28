@@ -23,6 +23,7 @@ import com.davils.kredis.cache.Cache
 import com.davils.kredis.cache.Namespace
 import com.davils.kredis.cache.internal.Backend
 import com.davils.kredis.cache.internal.CacheTelemetry
+import com.davils.kredis.cache.internal.Generations
 import com.davils.kredis.serialization.Serialized
 
 internal val PROFILES: Namespace<Profile> = Namespace.of("profiles", Serialized.json<Profile>())
@@ -32,6 +33,7 @@ internal fun cacheOf(backend: Backend, name: String = "test", registry: MeterReg
     backend = backend,
     telemetry = CacheTelemetry(name = name, kind = backend.kind, registry = registry),
     flights = SingleFlight(),
+    generations = Generations(),
     name = name,
     tenant = null,
 )

@@ -23,7 +23,9 @@ import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kredis.cache.fixture.PROFILES
 import com.davils.kredis.cache.fixture.Profile
 import com.davils.kredis.cache.fixture.cacheOf
+import com.davils.kredis.cache.internal.Backend
 import com.davils.kredis.cache.internal.CacheTelemetry
+import com.davils.kredis.cache.internal.MemoryBackend
 import com.davils.kredis.cache.internal.RedisBackend
 import com.davils.kredis.core.codec.Codecs
 import com.davils.kredis.core.failure.ClientFailure
@@ -40,6 +42,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -54,6 +57,10 @@ private const val HIDDEN: String = "never-shown"
 private const val DEGRADED: Int = 3
 private const val DOWN: Int = 7
 private val ALICE: Profile = Profile(name = "alice", age = AGE)
+private const val MILLIS: String = "60000"
+private const val ENTRY: String = "kredis:cache:app:root:profiles:1"
+private const val STORED: String = """{"name":"alice","age":42}"""
+private val BOB: Profile = Profile(name = "bob", age = AGE)
 private val LIFETIME: Duration = 1.minutes
 private val DOWN_REPLY: Reply = Reply.Error("ERR down")
 
@@ -142,10 +149,10 @@ class CacheTest : FunSpec({
             cache.put(PROFILES.key("1"), ALICE, LIFETIME)
             fake.last?.words shouldBe listOf(
                 "SET",
-                "kredis:cache:app:root:profiles:1",
-                """{"name":"alice","age":42}""",
+                ENTRY,
+                STORED,
                 "PX",
-                "60000",
+                MILLIS,
             )
             cache.forTenant(Tenant.parse("acme")).invalidate(PROFILES.key("1"))
             fake.last?.words shouldBe listOf("UNLINK", "kredis:cache:app:tenants/acme:profiles:1")
@@ -277,6 +284,81 @@ class CacheTest : FunSpec({
             }
             val cache = cacheOf(RedisBackend(fake))
             cache.invalidateAll(PROFILES).shouldBeInstanceOf<Outcome.Failure<CacheFailure.Unavailable>>()
+        }
+    }
+
+    context("a load") {
+        test("never overwrites a put that happened while it loaded") {
+            val cache = memoryCache()
+            val key = PROFILES.key("1")
+
+            val loaded = cache.getOrLoad(key, LIFETIME) {
+                cache.put(key, BOB, LIFETIME)
+                ALICE
+            }
+
+            loaded shouldBe Outcome.Success(ALICE)
+            cache.get(key) shouldBe Outcome.Success(BOB)
+        }
+
+        test("never brings back a value invalidated while it loaded") {
+            val cache = memoryCache()
+            val key = PROFILES.key("1")
+
+            cache.getOrLoad(key, LIFETIME) {
+                cache.invalidate(key)
+                ALICE
+            }
+            cache.getOrLoad(PROFILES.key("2"), LIFETIME) {
+                cache.invalidateAll(PROFILES)
+                ALICE
+            }
+
+            cache.get(key) shouldBe Outcome.Success(null)
+            cache.get(PROFILES.key("2")) shouldBe Outcome.Success(null)
+        }
+
+        test("forgets its value again when an invalidation lands while it is written") {
+            val memory = MemoryBackend(CacheBuilder().build())
+            var racer: suspend () -> Unit = {}
+            val racing = object : Backend by memory {
+                override suspend fun putAbsent(
+                    key: String,
+                    value: ByteString,
+                    lifetime: Duration,
+                ): Outcome<Unit, CacheFailure> {
+                    val written = memory.putAbsent(key, value, lifetime)
+                    racer()
+                    return written
+                }
+            }
+            val cache = cacheOf(racing)
+            val key = PROFILES.key("1")
+            racer = { cache.invalidate(key) }
+
+            cache.getOrLoad(key, LIFETIME) { ALICE } shouldBe Outcome.Success(ALICE)
+
+            cache.get(key) shouldBe Outcome.Success(null)
+        }
+
+        test("writes back to Redis only where no other process wrote, unless the stored value was corrupt") {
+            val missing = FakeCommands { command -> Reply.Nil.takeIf { command.name == "GET" } ?: Reply.Nil }
+            cacheOf(RedisBackend(missing), name = "app").getOrLoad(PROFILES.key("1"), LIFETIME) { ALICE } shouldBe
+                Outcome.Success(ALICE)
+            missing.last?.words shouldBe listOf(
+                "SET",
+                ENTRY,
+                STORED,
+                "PX",
+                MILLIS,
+                "NX",
+            )
+            val corrupt = FakeCommands { command ->
+                Reply.Bulk("x".encodeToByteString()).takeIf { command.name == "GET" } ?: Reply.Status("OK")
+            }
+            cacheOf(RedisBackend(corrupt)).getOrLoad(PROFILES.key("1"), LIFETIME) { ALICE }
+            val written = checkNotNull(corrupt.last)
+            written.words.last() shouldBe MILLIS
         }
     }
 

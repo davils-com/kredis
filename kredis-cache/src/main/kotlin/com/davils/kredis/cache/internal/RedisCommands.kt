@@ -47,6 +47,15 @@ internal object RedisCommands {
             number(lifetime.inWholeMilliseconds.coerceAtLeast(1L))
         }
 
+    fun setAbsent(key: Key, value: ByteString, lifetime: Duration): Command<Unit?> =
+        command("SET", Decoders.nullable(Decoders.ok), Safety.Unsafe) {
+            key(key)
+            value(Value(value))
+            token("PX")
+            number(lifetime.inWholeMilliseconds.coerceAtLeast(1L))
+            token("NX")
+        }
+
     fun unlink(keys: List<Key>): Command<Long> = command("UNLINK", Decoders.integer, Safety.Idempotent) { keys(keys) }
 
     fun scan(cursor: String, pattern: String, count: Long): Command<Pair<String, List<ByteString>>> =

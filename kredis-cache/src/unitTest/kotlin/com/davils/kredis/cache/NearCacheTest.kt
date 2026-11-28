@@ -98,6 +98,9 @@ class NearCacheTest : FunSpec({
             val cache = cacheOf(near)
             repeat(2) { cache.get(PROFILES.key("1")) shouldBe Outcome.Success(null) }
             fake.commands.size shouldBe 2
+            cache.getOrLoad(PROFILES.key("2"), 1.minutes) { ALICE } shouldBe Outcome.Success(ALICE)
+            val written = checkNotNull(fake.last)
+            written.words.last() shouldBe "NX"
         }
     }
 })
