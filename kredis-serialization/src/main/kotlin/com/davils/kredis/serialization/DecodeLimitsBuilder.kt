@@ -21,7 +21,7 @@ import com.davils.kore.core.dsl.ValidatingBuilder
 
 /**
  * Decides how much a codec decodes at most. Bytes that Redis hands back may come from anyone who can write the key, so
- * a codec checks their size and, for JSON, their nesting before it decodes them.
+ * a codec checks their size and their nesting before it decodes them.
  *
  * @since 1.0.0
  */
@@ -41,7 +41,9 @@ public class DecodeLimitsBuilder internal constructor() : ValidatingBuilder<Deco
         }
 
     /**
-     * The deepest nesting of a JSON value, from 1 to [Limits.MAX_DEPTH]; 64 by default.
+     * The deepest nesting of a JSON or CBOR value, and of the type of a ProtoBuf codec, from 1 to [Limits.MAX_DEPTH];
+     * 64 by default. Every array, object and map counts as one level, and so does every class, list, map and
+     * polymorphic value of the type of a ProtoBuf codec.
      *
      * @since 1.0.0
      */
@@ -67,7 +69,7 @@ public class DecodeLimitsBuilder internal constructor() : ValidatingBuilder<Deco
         public const val DEFAULT_MAX_BYTES: Int = 16 * 1_024 * 1_024
 
         /**
-         * The deepest nesting of a JSON value unless another depth is set.
+         * The deepest nesting of a value unless another depth is set.
          *
          * @since 1.0.0
          */

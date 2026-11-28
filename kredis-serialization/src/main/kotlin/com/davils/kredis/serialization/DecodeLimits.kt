@@ -33,7 +33,7 @@ public class DecodeLimits internal constructor(builder: DecodeLimitsBuilder) : V
     public val maxBytes: Int = builder.maxBytes
 
     /**
-     * The deepest nesting of a JSON value.
+     * The deepest nesting of a JSON or CBOR value, and of the type of a ProtoBuf codec.
      *
      * @since 1.0.0
      */

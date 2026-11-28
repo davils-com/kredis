@@ -29,9 +29,11 @@ import kotlinx.serialization.serializer
 
 /**
  * Codecs of Kredis from the serializers of kotlinx-serialization. Every codec checks the size of the bytes before it
- * decodes them and, for JSON, their nesting; bytes past a limit and bytes the format cannot read become a
- * `DecodeResult.Rejected` that names neither the bytes nor the type. Encoding runs the serializer of the caller, which
- * may throw for a value it cannot write.
+ * decodes them, and their nesting against [DecodeLimits.maxDepth] without recursion: a JSON or CBOR codec scans the
+ * bytes, and a ProtoBuf codec, whose bytes do not say which field holds a nested message, refuses at construction a
+ * type that is recursive or nests more structures than the limit. Bytes past a limit and bytes the format cannot read
+ * become a `DecodeResult.Rejected` that names neither the bytes nor the type. Encoding runs the serializer of the
+ * caller, which may throw for a value it cannot write.
  *
  * @since 1.0.0
  */
@@ -65,7 +67,8 @@ public object Serialized {
         json(serializer(), format, limits)
 
     /**
-     * A codec of CBOR in the default configuration of kotlinx-serialization.
+     * A codec of CBOR in the default configuration of kotlinx-serialization. It scans the nesting of the bytes before
+     * it decodes them, so that bytes nested past [DecodeLimits.maxDepth] are rejected without recursion.
      *
      * @param T the type of the values.
      * @param serializer the serializer of the values.
@@ -78,12 +81,16 @@ public object Serialized {
         binary(serializer = serializer, format = Cbor, limits = limits)
 
     /**
-     * A codec of ProtoBuf in the default configuration of kotlinx-serialization.
+     * A codec of ProtoBuf in the default configuration of kotlinx-serialization. Its bytes cannot be scanned for
+     * nesting without the type, so the type itself must be bounded: a recursive type, directly or through a
+     * contextual or polymorphic serializer of the format, and a type that nests more classes, lists, maps and
+     * polymorphic values than [DecodeLimits.maxDepth] are refused.
      *
      * @param T the type of the values.
      * @param serializer the serializer of the values.
      * @param limits the limits of decoding.
      * @return the codec.
+     * @throws IllegalArgumentException if the type of [serializer] is recursive or nests deeper than the limit.
      * @since 1.0.0
      */
     @OptIn(ExperimentalSerializationApi::class)
@@ -91,18 +98,21 @@ public object Serialized {
         binary(serializer = serializer, format = ProtoBuf, limits = limits)
 
     /**
-     * A codec of any binary format of kotlinx-serialization, such as a configured `Cbor` or `ProtoBuf`.
+     * A codec of a configured `Cbor` or `ProtoBuf` format of kotlinx-serialization, checked for nesting as [cbor] and
+     * [protobuf] are. Any other binary format is refused, because its nesting cannot be checked.
      *
      * @param T the type of the values.
      * @param serializer the serializer of the values.
-     * @param format the format.
+     * @param format the format, a `Cbor` or a `ProtoBuf`.
      * @param limits the limits of decoding.
      * @return the codec.
+     * @throws IllegalArgumentException if [format] is neither `Cbor` nor `ProtoBuf`, or if it is `ProtoBuf` and the
+     *   type of [serializer] is recursive or nests deeper than the limit.
      * @since 1.0.0
      */
     public fun <T> binary(
         serializer: KSerializer<T>,
         format: BinaryFormat,
         limits: DecodeLimits = DecodeLimits.DEFAULT,
-    ): Codec<T> = BinaryCodec(serializer = serializer, format = format, limits = limits)
+    ): Codec<T> = BinaryCodec.of(serializer = serializer, format = format, limits = limits)
 }

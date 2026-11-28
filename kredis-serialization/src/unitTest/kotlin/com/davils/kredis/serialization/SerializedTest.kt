@@ -18,7 +18,12 @@ package com.davils.kredis.serialization
 
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kredis.core.reply.DecodeResult
+import com.davils.kredis.serialization.fixture.Chain
+import com.davils.kredis.serialization.fixture.Line
+import com.davils.kredis.serialization.fixture.NestedLists
+import com.davils.kredis.serialization.fixture.PlainFormat
 import com.davils.kredis.serialization.fixture.Point
+import com.davils.kredis.serialization.fixture.Shape
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -40,6 +45,16 @@ private const val DEPTH: Int = 3
 private const val POINT_BYTES: Int = 13
 private const val QUOTE: Char = '"'
 private const val HIDDEN: String = "never-shown"
+private const val ARRAY: String = "81 "
+private const val EMPTY: String = "80"
+private const val BREAK: String = "FF"
+private const val HEX: Int = 16
+private const val MEBIBYTE: Int = 1_048_576
+
+private fun cbor(hex: String): ByteString {
+    val pairs = hex.split(' ')
+    return ByteString(ByteArray(pairs.size) { index -> pairs[index].toInt(radix = HEX).toByte() })
+}
 
 @OptIn(ExperimentalSerializationApi::class)
 class SerializedTest : FunSpec({
@@ -90,6 +105,37 @@ class SerializedTest : FunSpec({
             codec.decode("[[[[1]]]]".encodeToByteString()).shouldBeInstanceOf<DecodeResult.Rejected>()
             val text = Serialized.json(String.serializer(), limits = decodeLimits { maxDepth = 1 })
             text.decode(""""[[[\"]]]"""".encodeToByteString()) shouldBe DecodeResult.Decoded("[[[" + QUOTE + "]]]")
+        }
+
+        test("refuse CBOR nested past its limit before decoding it") {
+            val limits = decodeLimits { maxDepth = DEPTH }
+            val chains = Serialized.cbor(Chain.serializer(), limits)
+            chains.decode(chains.encode(Chain.of(DEPTH))) shouldBe DecodeResult.Decoded(Chain.of(DEPTH))
+            chains.decode(chains.encode(Chain.of(DEPTH + 1))).shouldBeInstanceOf<DecodeResult.Rejected>()
+            val lists = Serialized.binary(NestedLists, Cbor, limits)
+            lists.decode(cbor(ARRAY.repeat(DEPTH - 1) + EMPTY)).shouldBeInstanceOf<DecodeResult.Decoded<*>>()
+            lists.decode(cbor(ARRAY.repeat(DEPTH) + EMPTY)).shouldBeInstanceOf<DecodeResult.Rejected>()
+            lists.decode(cbor(BREAK)).shouldBeInstanceOf<DecodeResult.Rejected>()
+        }
+
+        test("reject a megabyte of nested CBOR arrays instead of overflowing the stack") {
+            val codec = Serialized.cbor(NestedLists)
+            codec.decode(cbor(ARRAY.repeat(MEBIBYTE) + EMPTY)).shouldBeInstanceOf<DecodeResult.Rejected>()
+        }
+
+        test("refuse a ProtoBuf type that is recursive or nests past the limit") {
+            shouldThrow<IllegalArgumentException> { Serialized.protobuf(Chain.serializer()) }
+            shouldThrow<IllegalArgumentException> { Serialized.protobuf(Shape.serializer()) }
+            val line = Line(points = listOf(Point(x = 1, y = 2)))
+            val codec = Serialized.protobuf(Line.serializer(), decodeLimits { maxDepth = DEPTH })
+            codec.decode(codec.encode(line)) shouldBe DecodeResult.Decoded(line)
+            shouldThrow<IllegalArgumentException> {
+                Serialized.protobuf(Line.serializer(), decodeLimits { maxDepth = DEPTH - 1 })
+            }
+        }
+
+        test("refuse a binary format whose nesting it cannot check") {
+            shouldThrow<IllegalArgumentException> { Serialized.binary(Point.serializer(), PlainFormat) }
         }
 
         test("survive hostile text") {

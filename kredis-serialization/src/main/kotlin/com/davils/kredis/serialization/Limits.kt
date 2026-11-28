@@ -30,7 +30,7 @@ public object Limits {
     public const val MAX_BYTES: Int = 512 * 1_024 * 1_024
 
     /**
-     * The deepest nesting of a JSON document a codec decodes.
+     * The deepest nesting of a JSON or CBOR value a codec decodes, and of the type of a ProtoBuf codec.
      *
      * @since 1.0.0
      */
