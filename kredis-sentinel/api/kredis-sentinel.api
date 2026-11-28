@@ -22,6 +22,7 @@ public final class com/davils/kredis/sentinel/SentinelBuilder : com/davils/kore/
 	public static final field MAX_MASTER_LENGTH I
 	public static final field MAX_NAME_LENGTH I
 	public static final field MAX_SENTINELS I
+	public final fun acceptAddress (Lkotlin/jvm/functions/Function1;)V
 	public final fun addressMap (Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun assemble ()Lcom/davils/kore/core/validation/Validatable;
 	protected fun assemble ()Lcom/davils/kredis/sentinel/SentinelConfiguration;
@@ -94,6 +95,16 @@ public final class com/davils/kredis/sentinel/SentinelEvent$Followed : com/davil
 public final class com/davils/kredis/sentinel/SentinelEvent$Switched : com/davils/kredis/sentinel/SentinelEvent {
 	public fun <init> (Ljava/lang/String;)V
 	public fun equals (Ljava/lang/Object;)Z
+	public fun getSentinel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/sentinel/SentinelEvent$SwitchesRefused : com/davils/kredis/sentinel/SentinelEvent {
+	public fun <init> (Ljava/lang/String;Lcom/davils/kredis/core/endpoint/ServerAddress;Lcom/davils/kredis/core/failure/ClientFailure;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAddress ()Lcom/davils/kredis/core/endpoint/ServerAddress;
+	public final fun getFailure ()Lcom/davils/kredis/core/failure/ClientFailure;
 	public fun getSentinel ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

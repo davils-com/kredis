@@ -465,15 +465,16 @@ public final class com/davils/kredis/commands/scan/ScanType : java/lang/Enum {
 }
 
 public final class com/davils/kredis/commands/scan/Scans {
+	public static final field DEFAULT_MAX_EMPTY_PAGES I
 	public static final field INSTANCE Lcom/davils/kredis/commands/scan/Scans;
-	public final fun hash-FtkRkKo (Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun hash-FtkRkKo$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
-	public final fun keys (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;Lcom/davils/kredis/commands/scan/ScanType;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun keys$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;Lcom/davils/kredis/commands/scan/ScanType;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
-	public final fun set-FtkRkKo (Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun set-FtkRkKo$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
-	public final fun sortedSet-FtkRkKo (Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun sortedSet-FtkRkKo$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun hash-1oCFiig (Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;I)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun hash-1oCFiig$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;IILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun keys (Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;Lcom/davils/kredis/commands/scan/ScanType;I)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun keys$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;Lcom/davils/kredis/commands/scan/ScanType;IILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun set-1oCFiig (Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;I)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun set-1oCFiig$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;IILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun sortedSet-1oCFiig (Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;I)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun sortedSet-1oCFiig$default (Lcom/davils/kredis/commands/scan/Scans;Lcom/davils/kredis/core/command/Commands;Lkotlinx/io/bytestring/ByteString;Lcom/davils/kredis/commands/Pattern;Ljava/lang/Long;IILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 }
 
 public final class com/davils/kredis/commands/server/AppendOnlyAcknowledgement {

@@ -4,6 +4,7 @@ public final class com/davils/kredis/cluster/Cluster : com/davils/kredis/core/co
 	public final fun clientFor-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun close ()V
 	public final fun drain-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun eachPrimary (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun exclusive-wu6h5rU (Lkotlinx/io/bytestring/ByteString;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun execute (Lcom/davils/kredis/core/command/Command;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getConfiguration ()Lcom/davils/kredis/cluster/ClusterConfiguration;
@@ -30,9 +31,11 @@ public final class com/davils/kredis/cluster/ClusterBuilder : com/davils/kore/co
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
 	public final fun getMaxRedirects ()I
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getMinRefreshInterval-UwyO8pc ()J
 	public final fun getName ()Ljava/lang/String;
 	public final fun getReadFrom ()Lcom/davils/kredis/core/replica/ReadFrom;
 	public final fun getRefreshInterval-UwyO8pc ()J
+	public final fun getRefreshTimeout-UwyO8pc ()J
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun node (Lkotlin/jvm/functions/Function1;)V
 	public final fun seed-CRs6AN8 (Ljava/lang/String;I)V
@@ -41,13 +44,17 @@ public final class com/davils/kredis/cluster/ClusterBuilder : com/davils/kore/co
 	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
 	public final fun setMaxRedirects (I)V
 	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
+	public final fun setMinRefreshInterval-LRDsOJo (J)V
 	public final fun setName (Ljava/lang/String;)V
 	public final fun setReadFrom (Lcom/davils/kredis/core/replica/ReadFrom;)V
 	public final fun setRefreshInterval-LRDsOJo (J)V
+	public final fun setRefreshTimeout-LRDsOJo (J)V
 }
 
 public final class com/davils/kredis/cluster/ClusterBuilder$Companion {
+	public final fun getDEFAULT_MIN_REFRESH_INTERVAL-UwyO8pc ()J
 	public final fun getDEFAULT_REFRESH_INTERVAL-UwyO8pc ()J
+	public final fun getDEFAULT_REFRESH_TIMEOUT-UwyO8pc ()J
 }
 
 public final class com/davils/kredis/cluster/ClusterConfiguration : com/davils/kore/core/validation/Validatable {
@@ -55,9 +62,11 @@ public final class com/davils/kredis/cluster/ClusterConfiguration : com/davils/k
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
 	public final fun getMaxRedirects ()I
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
+	public final fun getMinRefreshInterval-UwyO8pc ()J
 	public final fun getName ()Ljava/lang/String;
 	public final fun getReadFrom ()Lcom/davils/kredis/core/replica/ReadFrom;
 	public final fun getRefreshInterval-UwyO8pc ()J
+	public final fun getRefreshTimeout-UwyO8pc ()J
 	public final fun getSeeds ()Ljava/util/List;
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V

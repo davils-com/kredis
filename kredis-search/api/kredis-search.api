@@ -11,6 +11,7 @@ public final class com/davils/kredis/search/Dictionaries {
 
 public final class com/davils/kredis/search/Limits {
 	public static final field INSTANCE Lcom/davils/kredis/search/Limits;
+	public static final field MAX_CURSOR_PAGES I
 	public static final field MAX_DIMENSIONS I
 	public static final field MAX_EXPRESSION_LENGTH I
 	public static final field MAX_FIELDS I
@@ -93,6 +94,7 @@ public final class com/davils/kredis/search/ViolationCodes {
 	public final fun getINVALID_SEPARATOR-J_S2PC0 ()Ljava/lang/String;
 	public final fun getINVALID_TERM-J_S2PC0 ()Ljava/lang/String;
 	public final fun getMISSING_FIELDS-J_S2PC0 ()Ljava/lang/String;
+	public final fun getRESERVED_WORD-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTOO_LONG-J_S2PC0 ()Ljava/lang/String;
 	public final fun getTOO_MANY-J_S2PC0 ()Ljava/lang/String;
 }

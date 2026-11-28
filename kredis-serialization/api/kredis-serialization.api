@@ -115,12 +115,16 @@ public final class com/davils/kredis/serialization/json/JsonDocuments$Companion 
 public final class com/davils/kredis/serialization/json/JsonPath {
 	public static final field Companion Lcom/davils/kredis/serialization/json/JsonPath$Companion;
 	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/davils/kredis/serialization/json/JsonPath;
+	public static final fun child-Sv_pa54 (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun childOrNull-T4Nya8g (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
 	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
 	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
 	public final fun getExpression ()Ljava/lang/String;
 	public fun hashCode ()I
 	public static fun hashCode-impl (Ljava/lang/String;)I
+	public static final fun index-Sv_pa54 (Ljava/lang/String;J)Ljava/lang/String;
+	public static final fun indexOrNull-T4Nya8g (Ljava/lang/String;J)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
 	public final synthetic fun unbox-impl ()Ljava/lang/String;
