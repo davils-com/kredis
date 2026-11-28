@@ -33,9 +33,11 @@ import com.davils.kredis.commands.fixture.elements
 import com.davils.kredis.commands.fixture.integer
 import com.davils.kredis.commands.fixture.success
 import com.davils.kredis.commands.sortedset.Scored
+import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.fixture.fake.FakeCommands
 import com.davils.kredis.fixture.fake.RecordedCommand
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -50,6 +52,7 @@ private const val MATCH: String = "MATCH"
 private const val COUNT: String = "COUNT"
 private const val TWO: String = "2"
 private const val TYPE: String = "TYPE"
+private const val EMPTY_PAGES: Int = 3
 
 private val types: Map<ScanType, String> = mapOf(
     ScanType.String to "string",
@@ -111,6 +114,34 @@ class ScansTest : FunSpec({
 
             keys.toList() shouldBe listOf(success(KEY_A), success(KEY_A))
             fake.commands.size shouldBe 2
+        }
+
+        test("ends a walk of endless empty pages with a protocol failure, even under a collector that stops") {
+            val fake = FakeCommands { page(NEXT) }
+
+            val walk = Scans.keys(fake, maxEmptyPages = EMPTY_PAGES)
+            val results = walk.take(1).toList()
+
+            results.single() shouldBe Outcome.Failure(ClientFailure.Protocol())
+            fake.commands.size shouldBe EMPTY_PAGES
+            val endless = Scans.keys(FakeCommands { page(NEXT) }).toList()
+            endless.single() shouldBe Outcome.Failure(ClientFailure.Protocol())
+        }
+
+        test("allows empty pages in a row below the limit and counts them again after an element") {
+            val replies = ArrayDeque(
+                listOf(page(NEXT), page(NEXT), page(NEXT, bulk(X)), page(NEXT), page(NEXT), page(ZERO)),
+            )
+            val fake = FakeCommands { replies.removeFirst() }
+
+            Scans.set(fake, KEY_A, maxEmptyPages = EMPTY_PAGES).toList() shouldBe listOf(success(VALUE_X))
+            fake.commands.size shouldBe EMPTY_PAGES * 2
+        }
+
+        test("refuses a limit of empty pages below one") {
+            shouldThrow<IllegalArgumentException> { Scans.keys(FakeCommands(), maxEmptyPages = 0) }
+            Scans.hash(FakeCommands { page(ZERO) }, KEY_A, maxEmptyPages = 1).toList() shouldBe emptyList()
+            Scans.sortedSet(FakeCommands { page(ZERO) }, KEY_A, maxEmptyPages = 1).toList() shouldBe emptyList()
         }
 
         test("refuses pages without a cursor") {
