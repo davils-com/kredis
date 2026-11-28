@@ -45,8 +45,11 @@ internal class ClientDataPeer(
 
     override suspend fun retire() {
         val connection = client.configuration.connection
-        client.drain(connection.commandTimeout)
-        client.close()
+        try {
+            client.drain(connection.commandTimeout)
+        } finally {
+            client.close()
+        }
     }
 
     override fun close() {

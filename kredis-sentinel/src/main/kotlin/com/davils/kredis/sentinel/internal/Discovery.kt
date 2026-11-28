@@ -33,6 +33,7 @@ import com.davils.kredis.core.replica.ReadFrom
 import com.davils.kredis.sentinel.SentinelBuilder
 import com.davils.kredis.sentinel.SentinelConfiguration
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,6 +65,8 @@ internal class Discovery(
     private val refreshing = AtomicBoolean(false)
 
     private val failed = AtomicBoolean(false)
+
+    private val closed = AtomicBoolean(false)
 
     private val prefix: String = "${configuration.master} "
 
@@ -101,6 +104,7 @@ internal class Discovery(
     }
 
     fun close() {
+        closed.store(true)
         sentinels.values.forEach(SentinelPeer::close)
         sentinels.clear()
         current.exchange(null)?.close()
@@ -166,10 +170,17 @@ internal class Discovery(
     private fun adopted(peer: DataPeer) {
         val previous = current.exchange(peer)
         val isChanged = previous !== peer
+        if (closed.load()) return abandoned(peer, previous)
         failed.store(false)
         mutablePrimary.value = peer.primary
         telemetry.resolved(peer, isChanged)
-        if (previous != null && isChanged) scope.launch { previous.retire() }
+        if (previous != null && isChanged) scope.launch(start = CoroutineStart.UNDISPATCHED) { previous.retire() }
+    }
+
+    private fun abandoned(peer: DataPeer, previous: DataPeer?) {
+        current.compareAndSet(expectedValue = peer, newValue = null)
+        peer.close()
+        previous?.close()
     }
 
     private fun unresolved(failure: ClientFailure) {
@@ -177,10 +188,19 @@ internal class Discovery(
         telemetry.unresolved(failure)
     }
 
-    private fun sentinelAt(address: ServerAddress): SentinelPeer = sentinels.computeIfAbsent(address) { missing ->
-        val peer = connector.sentinel(missing)
-        scope.launch { watched(peer) }
-        peer
+    private fun sentinelAt(address: ServerAddress): SentinelPeer {
+        val peer = sentinels.computeIfAbsent(address) { missing ->
+            val built = connector.sentinel(missing)
+            scope.launch { watched(built) }
+            built
+        }
+        if (closed.load()) closedLate(address, peer)
+        return peer
+    }
+
+    private fun closedLate(address: ServerAddress, peer: SentinelPeer) {
+        sentinels.remove(address, peer)
+        peer.close()
     }
 
     private suspend fun watched(peer: SentinelPeer) {
