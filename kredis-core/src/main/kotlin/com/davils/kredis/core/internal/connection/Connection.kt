@@ -42,8 +42,10 @@ import kotlinx.io.Buffer
 import kotlinx.io.bytestring.decodeToString
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
 
@@ -69,6 +71,8 @@ internal class Connection(
     )
 
     private val lastActivity = AtomicReference(timeSource.markNow())
+
+    private val unanswered = AtomicInt(0)
 
     private val reader = RespReader(input = ::fill, limits = settings.limits)
 
@@ -101,7 +105,11 @@ internal class Connection(
     suspend fun exchange(frames: List<Frame>): List<Outcome<Reply, ClientFailure>> {
         val submission = Submission(frames, isAnswered = true)
         outbox.send(submission)
-        return submission.replies()
+        try {
+            return submission.replies()
+        } finally {
+            if (submission.isAbandoned) abandoned()
+        }
     }
 
     suspend fun single(frame: Frame): Outcome<Reply, ClientFailure> = exchange(listOf(frame)).single()
@@ -174,8 +182,14 @@ internal class Connection(
         subscriber.store(true)
     }
 
+    private fun abandoned() {
+        if (unanswered.incrementAndFetch() < MAX_UNANSWERED) return
+        breakWith(ClientFailure.Connection(Phase.Reply, diagnostics.of(SILENT)))
+    }
+
     private fun deliver(reply: Reply) {
         lastActivity.store(timeSource.markNow())
+        unanswered.store(0)
         val push = reply as? Reply.Push ?: subscriptionOf(reply)
         if (push != null) return pushed(push)
         answered(reply)
@@ -247,6 +261,8 @@ internal class Connection(
         private const val UNEXPECTED_REPLY: String = "the server sent a reply nobody asked for"
         private const val UNEXPECTED_PUSH: String = "the server sent a push message to a connection nobody listens to"
         private const val UNREADABLE: String = "the reply could not be read"
+        private const val MAX_UNANSWERED: Int = 16
+        private const val SILENT: String = "the server left $MAX_UNANSWERED calls in a row unanswered"
         private val SUBSCRIPTIONS: Set<String> = setOf(
             "message",
             "pmessage",

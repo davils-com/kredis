@@ -56,12 +56,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import kotlinx.io.bytestring.ByteString
 import kotlin.time.Duration.Companion.seconds
 
 private const val MESSAGE: String = "message"
 private const val DROPPED: String = "dropped"
+private const val UNANSWERED: Int = 16
 private const val NO_PERMISSION: String = "NOPERM this user has no permissions to access one of the channels"
 private const val SUBSCRIBE: String = "SUBSCRIBE"
 private const val MOST_ATTRIBUTES: Int = 100_000
@@ -425,6 +427,24 @@ class ConnectionTest : FunSpec({
             waiting.await() shouldBe Outcome.Failure(ClientFailure.Closed)
             connection.isOpen shouldBe false
             channel.isClosed shouldBe true
+        }
+
+        test("breaks when the server leaves calls in a row unanswered") {
+            val connection = connectionOf(ScriptedChannel(ScriptedServer { emptyList() }))
+            repeat(UNANSWERED - 1) { withTimeoutOrNull(1.seconds) { connection.single(Frame.of("GET", "a")) } }
+            connection.isOpen shouldBe true
+            withTimeoutOrNull(1.seconds) { connection.single(Frame.of("GET", "a")) }
+            val failure = connection.failure.shouldBeInstanceOf<ClientFailure.Connection>()
+            failure.phase shouldBe Phase.Reply
+        }
+
+        test("counts unanswered calls again once the server answers") {
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = connectionOf(channel)
+            repeat(UNANSWERED - 1) { withTimeoutOrNull(1.seconds) { connection.single(Frame.of("GET", "a")) } }
+            channel.send(bulk("late"))
+            repeat(UNANSWERED - 1) { withTimeoutOrNull(1.seconds) { connection.single(Frame.of("GET", "a")) } }
+            connection.isOpen shouldBe true
         }
 
         test("keeps what the handshake negotiated") {

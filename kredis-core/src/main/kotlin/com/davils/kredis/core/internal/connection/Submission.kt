@@ -40,6 +40,8 @@ internal class Submission(frames: List<Frame>, isAnswered: Boolean, isExpecting:
 
     val entries: List<PendingReply> = entriesOf(frames = frames, isAnswered = isAnswered, isExpecting = isExpecting)
 
+    val isAbandoned: Boolean get() = state.load() == TAKEN && entries.any(PendingReply::isOrphaned)
+
     fun take(): Boolean = state.compareAndSet(expectedValue = WAITING, newValue = TAKEN)
 
     fun moveTo(batch: Buffer) {
