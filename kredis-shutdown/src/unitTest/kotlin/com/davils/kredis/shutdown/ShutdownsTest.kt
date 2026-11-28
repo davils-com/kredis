@@ -26,6 +26,7 @@ import com.davils.kredis.sentinel.sentinel
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,13 +35,11 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val TASKS: Int = 3
@@ -106,12 +105,13 @@ class ShutdownsTest : FunSpec({
 
         test("fails its task when the coroutine does not end in time") {
             coroutineScope {
+                val stubborn = CompletableDeferred<Unit>()
                 val consumer = launch {
-                    withContext(NonCancellable) { delay(1.minutes) }
+                    withContext(NonCancellable) { stubborn.await() }
                 }
                 val report = shutdown(this) { consumer(consumer, stopTimeout = 10.milliseconds) }.initiate()
                 report.isClean shouldBe false
-                consumer.cancel()
+                stubborn.complete(Unit)
             }
         }
 
