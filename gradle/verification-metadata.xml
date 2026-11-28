@@ -4,8 +4,8 @@
       <verify-metadata>true</verify-metadata>
       <verify-signatures>true</verify-signatures>
       <trusted-artifacts>
-         <trust file=".*-javadoc[.]jar" regex="true" reason="Documentation jars are fetched by the IDE only and never enter a build."/>
-         <trust file=".*-sources[.]jar" regex="true" reason="Source jars are fetched by the IDE only and never enter a build."/>
+         <trust group="^(?!com[.]davils).*" file=".*-javadoc[.]jar" regex="true" reason="Documentation jars are fetched by the IDE only and never enter a build; those of Davils stay verified by the release key."/>
+         <trust group="^(?!com[.]davils).*" file=".*-sources[.]jar" regex="true" reason="Source jars are fetched by the IDE only and never enter a build; those of Davils stay verified by the release key."/>
          <trust group="gradle" name="gradle" file="gradle-.*-src[.]zip" regex="true" reason="The sources of the Gradle distribution are fetched by the IDE only, to navigate the Gradle API, and never enter a build."/>
       </trusted-artifacts>
       <ignored-keys>
