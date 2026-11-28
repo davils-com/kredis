@@ -43,9 +43,9 @@ public fun ClientBuilder.environment(environment: Environment = Environment.SYST
         (settings[ClientSettings.database] ?: url?.database)?.let { value -> database = value }
     }
     if (url != null && !url.isSecured) tls { isDisabled = true }
-    val password = settings[ClientSettings.password] ?: url?.password
+    val password = settings[ClientSettings.password]?.let(SecretText::of) ?: url?.password
     val username = settings[ClientSettings.username] ?: url?.username
-    password?.let { secret -> credentials(username, SecretText.of(secret)) }
+    password?.let { secret -> credentials(username, secret) }
     settings[ClientSettings.protocol]?.let { version ->
         protocol = Protocol.entries.first { entry -> entry.version == version }
     }

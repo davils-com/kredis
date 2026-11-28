@@ -24,12 +24,14 @@ import com.davils.kredis.core.Limits
 import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.redis
 import com.davils.kredis.fixture.pki.TestPki
+import com.davils.krypt.core.SecretText
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.string
@@ -53,6 +55,8 @@ private const val DATABASE_NAME: String = "REDIS_DATABASE"
 private const val PROTOCOL_NAME: String = "REDIS_PROTOCOL"
 private const val MAX_URL: Int = 2_048
 private const val SAMPLE: String = "redis://u:p@h:1/2"
+
+private fun SecretText?.shown(): String? = this?.reveal { chars -> chars.concatToString() }
 
 private fun encoded(text: String): String = text.encodeToByteArray().joinToString(separator = "") { byte ->
     val character = byte.toInt().toChar()
@@ -163,7 +167,7 @@ class EnvironmentsTest : FunSpec({
                 password = null,
             )
             Urls.parseOrNull("rediss://[::1]:6379/0")?.host shouldBe "::1"
-            Urls.parseOrNull("redis://:pw@h")?.password shouldBe "pw"
+            Urls.parseOrNull("redis://:pw@h")?.password.shown() shouldBe "pw"
             Urls.parseOrNull("redis://u@h")?.username shouldBe "u"
             listOf(
                 "redis://",
@@ -198,11 +202,23 @@ class EnvironmentsTest : FunSpec({
             bare.toString() shouldBe "Url(secured=false, port=default, database=default)"
             val secret = Urls.parseOrNull("redis://u:$HIDDEN@h").shouldNotBeNull()
             secret.toString() shouldNotContain HIDDEN
-            secret.password shouldBe "s3cr@t"
+            secret.password.shown() shouldBe "s3cr@t"
         }
 
         test("never throw on hostile text") {
             checkAll(Arb.string()) { text -> Urls.parseOrNull("redis://$text") }
+        }
+
+        test("keep the password as a secret that neither the hash code nor the text shows") {
+            val first = Urls.parseOrNull("redis://u:first@h").shouldNotBeNull()
+            val second = Urls.parseOrNull("redis://u:second@h").shouldNotBeNull()
+            val again = Urls.parseOrNull("redis://u:first@h").shouldNotBeNull()
+            first.password.shouldBeInstanceOf<SecretText>()
+            first shouldNotBe second
+            first shouldBe again
+            first.hashCode() shouldBe second.hashCode()
+            first.toString() shouldNotContain "first"
+            first.password.toString() shouldNotContain "first"
         }
 
         test("refuse text that other readers would send to another host") {
@@ -231,7 +247,7 @@ class EnvironmentsTest : FunSpec({
             val url = Urls.parseOrNull("redis://u%40x:p%3Fq%23r%2F%5B%5D%40:s@cache.internal").shouldNotBeNull()
             url.host shouldBe "cache.internal"
             url.username shouldBe "u@x"
-            url.password shouldBe "p?q#r/[]@:s"
+            url.password.shown() shouldBe "p?q#r/[]@:s"
             Urls.parseOrNull("redis://u!$&'()*+,;=-._~:p@h")?.username shouldBe "u!$&'()*+,;=-._~"
         }
 
@@ -250,7 +266,7 @@ class EnvironmentsTest : FunSpec({
                 val url = Urls.parseOrNull(text).shouldNotBeNull()
                 url.host shouldBe "cache.internal"
                 url.username shouldBe user
-                url.password shouldBe password
+                url.password.shown() shouldBe password
             }
         }
     }

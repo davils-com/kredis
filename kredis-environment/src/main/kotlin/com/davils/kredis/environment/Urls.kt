@@ -18,6 +18,7 @@ package com.davils.kredis.environment
 
 import com.davils.kredis.core.Limits
 import com.davils.kredis.core.endpoint.Host
+import com.davils.krypt.core.SecretText
 
 /**
  * Reading of `redis` and `rediss` URLs: `scheme://[user[:password]@]host[:port][/database]`. Nothing else is read:
@@ -28,7 +29,7 @@ import com.davils.kredis.core.endpoint.Host
  * anywhere but around an IPv6 host make the URL invalid. The user information allows only the unreserved and
  * sub-delimiter characters of RFC 3986, `:` and percent escapes; every other character, such as `@`, `/`, `?`, `#`,
  * `[`, `]`, a space or a character outside ASCII, must be percent-encoded. Its first `:` separates the user from
- * the password.
+ * the password. The password is decoded straight into a krypt `SecretText` and never kept as a `String`.
  *
  * @since 1.0.0
  */
@@ -65,26 +66,27 @@ public object Urls {
         val path = rest.substring(authority.length).removePrefix(SLASH.toString())
         val database = path.takeIf(String::isNotEmpty)?.toIntOrNull()
         val isDatabaseValid = path.isEmpty() || database in 0..Limits.MAX_DATABASE
-        val credentials = credentialsOf(authority.substringBefore(AT).takeIf { authority.contains(AT) })
+        val user = authority.substringBefore(AT).takeIf { authority.contains(AT) }
         val parts = addressOf(authority.substringAfter(AT))
-        val isValid = isShapeValid && isDatabaseValid
-        if (credentials == null || parts == null || !isValid) return null
-        return Url(
-            isSecured = isSecured,
-            host = parts.first,
-            port = parts.second,
-            database = database,
-            username = credentials.first,
-            password = credentials.second,
-        )
+        if (!isShapeValid || !isDatabaseValid || parts == null) return null
+        return credentialsOf(user)?.let { credentials ->
+            Url(
+                isSecured = isSecured,
+                host = parts.first,
+                port = parts.second,
+                database = database,
+                username = credentials.first,
+                password = credentials.second,
+            )
+        }
     }
 
-    private fun credentialsOf(user: String?): Pair<String?, String?>? {
+    private fun credentialsOf(user: String?): Pair<String?, SecretText?>? {
         if (user == null) return null to null
         val rawPassword = user.takeIf { info -> info.contains(COLON) }?.substringAfter(COLON)
-        val username = Percent.decoded(user.substringBefore(COLON))
-        val password = rawPassword?.let(Percent::decoded)
-        val isValid = user.all(::isUserCharacter) && username != null && (rawPassword == null || password != null)
+        val username = Percent.decoded(user.substringBefore(COLON))?.takeIf { user.all(::isUserCharacter) }
+        val password = rawPassword?.takeIf { username != null }?.let(Percent::secret)
+        val isValid = username != null && (rawPassword == null || password != null)
         return (username?.takeIf(String::isNotEmpty) to password).takeIf { isValid }
     }
 

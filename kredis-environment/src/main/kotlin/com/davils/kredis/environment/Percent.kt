@@ -16,18 +16,37 @@
 
 package com.davils.kredis.environment
 
+import com.davils.krypt.core.SecretText
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
+
 internal object Percent {
     private const val MARK: Char = '%'
     private const val RADIX: Int = 16
     private const val WIDTH: Int = 2
     private const val LAST_ASCII: Char = '\u007F'
+    private const val NOTHING: Char = '\u0000'
 
     fun decoded(text: String): String? = bytesOf(text)?.let(::textOf)
+
+    fun secret(text: String): SecretText? = bytesOf(text)?.let(::secretOf)
 
     private fun textOf(bytes: ByteArray): String {
         val text = bytes.decodeToString()
         bytes.fill(0)
         return text
+    }
+
+    private fun secretOf(bytes: ByteArray): SecretText {
+        val decoder = Charsets.UTF_8.newDecoder()
+        decoder.onMalformedInput(CodingErrorAction.REPLACE)
+        decoder.onUnmappableCharacter(CodingErrorAction.REPLACE)
+        val buffer = decoder.decode(ByteBuffer.wrap(bytes))
+        val chars = CharArray(buffer.remaining())
+        buffer.get(chars)
+        buffer.array().fill(NOTHING)
+        bytes.fill(0)
+        return SecretText.adopt(chars)
     }
 
     private fun bytesOf(text: String): ByteArray? {

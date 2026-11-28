@@ -16,6 +16,8 @@
 
 package com.davils.kredis.environment
 
+import com.davils.krypt.core.SecretText
+
 /**
  * A `redis` or `rediss` URL, read by [Urls].
  *
@@ -24,7 +26,9 @@ package com.davils.kredis.environment
  * @property port the port, or `null` for the default.
  * @property database the database, or `null` for the default.
  * @property username the user of the user information, or `null`.
- * @property password the password of the user information, decoded from percent encoding, or `null`.
+ * @property password the password of the user information, decoded from percent encoding into a krypt `SecretText`
+ *   that the URL hands on, or `null`. Two URLs compare their passwords in constant time, and the hash code leaves the
+ *   password out.
  * @since 1.0.0
  */
 public class Url internal constructor(
@@ -33,7 +37,7 @@ public class Url internal constructor(
     public val port: Int?,
     public val database: Int?,
     public val username: String?,
-    public val password: String?,
+    public val password: SecretText?,
 ) {
     override fun equals(other: Any?): Boolean = other is Url &&
         other.isSecured == isSecured &&
@@ -43,7 +47,7 @@ public class Url internal constructor(
         other.username == username &&
         other.password == password
 
-    override fun hashCode(): Int = listOf(isSecured, host, port, database, username, password).hashCode()
+    override fun hashCode(): Int = listOf(isSecured, host, port, database, username).hashCode()
 
     override fun toString(): String =
         "Url(secured=$isSecured, port=${port ?: DEFAULT}, database=${database ?: DEFAULT})"
