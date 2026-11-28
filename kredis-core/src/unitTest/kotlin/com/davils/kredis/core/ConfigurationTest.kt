@@ -55,7 +55,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 private const val MAX_ATTEMPTS: Int = 10
 private const val MIN_LINE: Int = 64
 private const val TLS_CONTEXT: String = "tls.context"
@@ -97,7 +97,7 @@ class ConfigurationTest : FunSpec({
             configuration.protocol shouldBe Protocol.Resp3
             configuration.endpoint.address.toString() shouldBe "localhost:6379"
             configuration.tls.isEnabled shouldBe true
-            configuration.toString() shouldNotContain SECRET
+            configuration.toString() shouldNotContain HIDDEN
         }
 
         test("refuses to run without TLS unless TLS is switched off") {
@@ -128,7 +128,7 @@ class ConfigurationTest : FunSpec({
         }
 
         test("refuses credentials without TLS unless they are allowed") {
-            val password = SecretText.of(SECRET)
+            val password = SecretText.of(HIDDEN)
             refusalsOf {
                 plain()
                 credentials("user", password)
@@ -527,7 +527,7 @@ class ConfigurationTest : FunSpec({
                     context = pki.context()
                     serverName = "cache.example"
                 }
-                credentials("app", SecretText.of(SECRET))
+                credentials("app", SecretText.of(HIDDEN))
                 replicas { replica("replica-1") }
                 tracking {
                     mode = TrackingMode.Broadcast
@@ -540,7 +540,7 @@ class ConfigurationTest : FunSpec({
             }
             configuration.toString() shouldBe "ClientConfiguration(name=redis, endpoint=localhost:6379/0, tls=true, " +
                 "protocol=Resp3, credentials=true, replicas=1)"
-            configuration.toString() shouldNotContain SECRET
+            configuration.toString() shouldNotContain HIDDEN
             configuration.tls.toString() shouldBe "TlsConfiguration(isEnabled=true, serverName=cache.example)"
             configuration.telemetry.toString() shouldBe
                 "TelemetryConfiguration(meters=true, events=true, isDiagnosticsEnabled=false)"
@@ -564,10 +564,10 @@ class ConfigurationTest : FunSpec({
         }
 
         test("keeps credentials secret") {
-            val credentials = Credentials("user", SecretText.of(SECRET))
-            credentials.toString() shouldNotContain SECRET
+            val credentials = Credentials("user", SecretText.of(HIDDEN))
+            credentials.toString() shouldNotContain HIDDEN
             CredentialsProvider.of(credentials).credentials() shouldBe credentials
-            Credentials(null, SecretText.of(SECRET)).toString() shouldBe "Credentials(username=default)"
+            Credentials(null, SecretText.of(HIDDEN)).toString() shouldBe "Credentials(username=default)"
         }
     }
 })

@@ -26,7 +26,7 @@ import io.kotest.matchers.string.shouldNotContain
 import kotlinx.io.bytestring.decodeToString
 import kotlinx.io.bytestring.encodeToByteString
 
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 
 class CommandTest : FunSpec({
     context("a command") {
@@ -67,14 +67,14 @@ class CommandTest : FunSpec({
 
         test("never shows its arguments") {
             val command = command("SET", Decoders.ok) {
-                key(Key.of(SECRET))
-                value(Value.of(SECRET))
+                key(Key.of(HIDDEN))
+                value(Value.of(HIDDEN))
             }
-            command.toString() shouldNotContain SECRET
-            command.arguments.forEach { argument -> argument.toString() shouldNotContain SECRET }
-            Key.of(SECRET).toString() shouldNotContain SECRET
-            Value.of(SECRET).toString() shouldNotContain SECRET
-            BlockingCommand(command, timeout = null).toString() shouldNotContain SECRET
+            command.toString() shouldNotContain HIDDEN
+            command.arguments.forEach { argument -> argument.toString() shouldNotContain HIDDEN }
+            Key.of(HIDDEN).toString() shouldNotContain HIDDEN
+            Value.of(HIDDEN).toString() shouldNotContain HIDDEN
+            BlockingCommand(command, timeout = null).toString() shouldNotContain HIDDEN
         }
     }
 

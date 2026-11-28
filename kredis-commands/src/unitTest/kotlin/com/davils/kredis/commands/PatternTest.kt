@@ -16,7 +16,7 @@
 
 package com.davils.kredis.commands
 
-import com.davils.kredis.commands.fixture.SECRET
+import com.davils.kredis.commands.fixture.HIDDEN
 import com.davils.kredis.commands.fixture.SECRET_KEY
 import com.davils.kredis.commands.fixture.shouldDifferFrom
 import com.davils.kredis.commands.fixture.shouldEqualOnly
@@ -110,9 +110,9 @@ class PatternTest : FunSpec({
 
     context("equality") {
         test("compares the bytes and never shows them") {
-            Pattern.literal(SECRET_KEY) shouldEqualOnly Pattern.glob(SECRET)
-            Pattern.literal(SECRET_KEY) shouldDifferFrom listOf(Pattern.prefix(SECRET))
-            Pattern.prefix(SECRET).toString() shouldNotContain SECRET
+            Pattern.literal(SECRET_KEY) shouldEqualOnly Pattern.glob(HIDDEN)
+            Pattern.literal(SECRET_KEY) shouldDifferFrom listOf(Pattern.prefix(HIDDEN))
+            Pattern.prefix(HIDDEN).toString() shouldNotContain HIDDEN
         }
     }
 })

@@ -32,7 +32,7 @@ import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
 
 private const val ITERATOR: Long = 7
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 
 class SharedDecodersTest : FunSpec({
     context("a chunk of a dump") {
@@ -55,14 +55,14 @@ class SharedDecodersTest : FunSpec({
         }
 
         test("is a value that never shows its data") {
-            val chunk = FilterChunk(ITERATOR, SECRET.encodeToByteString())
+            val chunk = FilterChunk(ITERATOR, HIDDEN.encodeToByteString())
 
-            chunk.toString() shouldNotContain SECRET
-            chunk shouldBe FilterChunk(ITERATOR, SECRET.encodeToByteString())
-            chunk shouldNotBe FilterChunk(0, SECRET.encodeToByteString())
+            chunk.toString() shouldNotContain HIDDEN
+            chunk shouldBe FilterChunk(ITERATOR, HIDDEN.encodeToByteString())
+            chunk shouldNotBe FilterChunk(0, HIDDEN.encodeToByteString())
             chunk shouldNotBe FilterChunk(ITERATOR, ByteString())
             chunk shouldNotBe Any()
-            chunk.hashCode() shouldBe FilterChunk(ITERATOR, SECRET.encodeToByteString()).hashCode()
+            chunk.hashCode() shouldBe FilterChunk(ITERATOR, HIDDEN.encodeToByteString()).hashCode()
         }
     }
 

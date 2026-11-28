@@ -26,11 +26,11 @@ internal const val Y: String = "y"
 internal const val ZERO: String = "0"
 internal const val ONE: String = "1"
 internal const val TWO: String = "2"
-internal const val SECRET: String = "never-shown"
+internal const val HIDDEN: String = "never-shown"
 
 internal val KEY_A: Key = Key.of(A)
 internal val KEY_B: Key = Key.of(B)
 internal val VALUE_X: Value = Value.of(X)
 internal val VALUE_Y: Value = Value.of(Y)
-internal val SECRET_KEY: Key = Key.of(SECRET)
-internal val SECRET_VALUE: Value = Value.of(SECRET)
+internal val SECRET_KEY: Key = Key.of(HIDDEN)
+internal val SECRET_VALUE: Value = Value.of(HIDDEN)

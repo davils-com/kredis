@@ -45,7 +45,7 @@ private const val ID: String = "id"
 private const val NAME: String = "index_name"
 private const val DOCUMENTS: String = "num_docs"
 private const val INDEXING: String = "indexing"
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 
 private val FIELDS: Map<String, String> = mapOf("a" to "1")
 private val FULL: Decoder<SearchResult> = SearchDecoders.search(isWithScores = true, isWithContent = true)
@@ -99,10 +99,10 @@ class SearchDecodersTest : FunSpec({
         }
 
         test("is a value that never shows a document") {
-            val result = SearchResult(1, listOf(SearchDocument(SECRET, null, mapOf(SECRET to SECRET))))
+            val result = SearchResult(1, listOf(SearchDocument(HIDDEN, null, mapOf(HIDDEN to HIDDEN))))
 
-            result.toString() shouldNotContain SECRET
-            result.documents.single().toString() shouldNotContain SECRET
+            result.toString() shouldNotContain HIDDEN
+            result.documents.single().toString() shouldNotContain HIDDEN
             result shouldNotBe SearchResult(2, result.documents)
             result shouldNotBe SearchResult(1, emptyList())
             result shouldNotBe Any()
@@ -145,9 +145,9 @@ class SearchDecodersTest : FunSpec({
         }
 
         test("is a value that never shows a row") {
-            val page = AggregatePage(listOf(mapOf(SECRET to SECRET)), CURSOR)
+            val page = AggregatePage(listOf(mapOf(HIDDEN to HIDDEN)), CURSOR)
 
-            page.toString() shouldNotContain SECRET
+            page.toString() shouldNotContain HIDDEN
             page.isLast shouldBe false
             AggregatePage(emptyList(), 0).isLast shouldBe true
             page shouldNotBe AggregatePage(page.rows, 0)

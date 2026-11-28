@@ -42,7 +42,7 @@ private const val CURSOR_COMMAND: String = "FT.CURSOR"
 private const val SCHEMA: String = "SCHEMA"
 private const val DROP: String = "FT.DROPINDEX"
 private const val ALIAS: String = "a"
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 private const val CURSOR: Long = 7
 private const val TWENTY: Long = 20
 private const val TOO_HIGH_DIALECT: Int = 5
@@ -125,10 +125,10 @@ class SearchTest : FunSpec({
         }
 
         test("describes its options without the query") {
-            val options = SearchOptionsBuilder(INDEX, term(SECRET)).build()
+            val options = SearchOptionsBuilder(INDEX, term(HIDDEN)).build()
 
             options.toString() shouldBe "SearchOptions(offset=0, count=10, dialect=2)"
-            options.toString() shouldNotContain SECRET
+            options.toString() shouldNotContain HIDDEN
             options.parameters shouldBe emptyMap()
         }
 

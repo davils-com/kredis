@@ -41,7 +41,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.StandardTestDispatcher
 
-private const val SECRET: String = "s3cr%40t"
+private const val HIDDEN: String = "s3cr%40t"
 private const val DATABASE: Int = 2
 private const val PORT: Int = 6380
 private const val URL: String = "REDIS_URL"
@@ -71,14 +71,14 @@ class EnvironmentsTest : FunSpec({
     context("a client from the environment") {
         test("reads the whole address from a redis URL") {
             val configuration = configured(
-                mapOf(URL to "redis://app:$SECRET@cache.example.com:$PORT/$DATABASE"),
+                mapOf(URL to "redis://app:$HIDDEN@cache.example.com:$PORT/$DATABASE"),
                 configure = { isPlaintextCredentialsAllowed = true },
             )
             configuration.endpoint.address.toString() shouldBe "cache.example.com:$PORT"
             configuration.endpoint.database shouldBe DATABASE
             configuration.tls.isDisabled shouldBe true
             configuration.credentials?.run { credentials().username } shouldBe "app"
-            configuration.toString() shouldNotContain SECRET
+            configuration.toString() shouldNotContain HIDDEN
         }
 
         test("lets the variables of the parts win over the URL") {
@@ -133,8 +133,8 @@ class EnvironmentsTest : FunSpec({
         }
 
         test("refuses malformed variables without showing them") {
-            val refused = shouldThrow<ValidationException> { configured(mapOf(URL to "http://$SECRET")) }
-            refused.message shouldNotContain SECRET
+            val refused = shouldThrow<ValidationException> { configured(mapOf(URL to "http://$HIDDEN")) }
+            refused.message shouldNotContain HIDDEN
             shouldThrow<ValidationException> { configured(mapOf(PORT_NAME to "0")) }
             shouldThrow<ValidationException> { configured(mapOf(PROTOCOL_NAME to "4")) }
             shouldThrow<ValidationException> { configured(mapOf(DATABASE_NAME to "-1")) }
@@ -188,8 +188,8 @@ class EnvironmentsTest : FunSpec({
             url shouldNotBe SAMPLE
             val bare = Urls.parseOrNull("redis://h").shouldNotBeNull()
             bare.toString() shouldBe "Url(secured=false, port=default, database=default)"
-            val secret = Urls.parseOrNull("redis://u:$SECRET@h").shouldNotBeNull()
-            secret.toString() shouldNotContain SECRET
+            val secret = Urls.parseOrNull("redis://u:$HIDDEN@h").shouldNotBeNull()
+            secret.toString() shouldNotContain HIDDEN
             secret.password shouldBe "s3cr@t"
         }
 

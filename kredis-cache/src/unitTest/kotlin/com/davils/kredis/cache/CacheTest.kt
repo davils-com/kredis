@@ -50,7 +50,7 @@ import kotlin.time.Duration.Companion.minutes
 
 private const val AGE: Int = 42
 private const val CALLERS: Int = 20
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 private const val DEGRADED: Int = 3
 private const val DOWN: Int = 7
 private val ALICE: Profile = Profile(name = "alice", age = AGE)
@@ -164,7 +164,7 @@ class CacheTest : FunSpec({
             val cache = cacheOf(RedisBackend(fake))
             cache.get(PROFILES.key("1")).shouldBeInstanceOf<Outcome.Failure<CacheFailure.Unavailable>>()
             cache.getOrLoad(PROFILES.key("1"), LIFETIME) { ALICE } shouldBe ALICE
-            CacheFailure.Unavailable(failure).message shouldNotContain SECRET
+            CacheFailure.Unavailable(failure).message shouldNotContain HIDDEN
         }
 
         test("degrades after three failures in a row and is down after ten") {
@@ -213,7 +213,7 @@ class CacheTest : FunSpec({
             Tenant.parseOrNull(".hidden") shouldBe null
             Tenant.parseOrNull("a".repeat(Limits.MAX_TENANT_LENGTH + 1)) shouldBe null
             shouldThrow<IllegalArgumentException> { Tenant.parse("a b") }
-            PROFILES.key(SECRET).toString() shouldNotContain SECRET
+            PROFILES.key(HIDDEN).toString() shouldNotContain HIDDEN
             PROFILES.toString() shouldBe "Namespace(profiles)"
         }
     }

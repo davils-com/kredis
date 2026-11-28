@@ -33,7 +33,7 @@ import io.kotest.property.checkAll
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
 
-private const val SECRET: String = "secret-channel"
+private const val HIDDEN: String = "secret-channel"
 private const val MAX_PARTS: Int = 6
 private const val MAX_BYTES: Int = 16
 
@@ -42,10 +42,10 @@ private fun bulk(text: String): Reply = Reply.Bulk(text.encodeToByteString())
 class PushesTest : FunSpec({
     context("a push") {
         test("becomes a message of its topic") {
-            val delivery = Pushes.delivery(Reply.Push(listOf(bulk("message"), bulk(SECRET), bulk("x"))))
+            val delivery = Pushes.delivery(Reply.Push(listOf(bulk("message"), bulk(HIDDEN), bulk("x"))))
 
-            delivery?.topic shouldBe Topic(TopicKind.Channel, SECRET.encodeToByteString())
-            delivery?.message shouldBe Message.Published(Key.of(SECRET), Value.of("x"))
+            delivery?.topic shouldBe Topic(TopicKind.Channel, HIDDEN.encodeToByteString())
+            delivery?.message shouldBe Message.Published(Key.of(HIDDEN), Value.of("x"))
         }
 
         test("of any shape never breaks the reading") {
@@ -60,9 +60,9 @@ class PushesTest : FunSpec({
 
     context("a topic") {
         test("hides its name") {
-            val topic = Topic(TopicKind.Pattern, SECRET.encodeToByteString())
+            val topic = Topic(TopicKind.Pattern, HIDDEN.encodeToByteString())
 
-            topic.toString() shouldNotContain SECRET
+            topic.toString() shouldNotContain HIDDEN
             topic.toString() shouldBe "Topic(Pattern, 14 bytes)"
         }
     }

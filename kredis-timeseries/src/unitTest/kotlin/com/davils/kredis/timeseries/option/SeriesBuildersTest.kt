@@ -35,7 +35,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val UNALIGNED: Long = 50
 private const val REGION: String = "region"
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 private const val HIGH: Double = 2.0
 
 private fun options(isCreating: Boolean = true, configure: SeriesOptionsBuilder.() -> Unit = {}): SeriesOptionsBuilder {
@@ -58,13 +58,13 @@ private fun SeriesRangeBuilder.codes() = validate().violations.map { violation -
 class SeriesBuildersTest : FunSpec({
     context("the options of a series") {
         test("are empty by default and never show a label") {
-            val built = options { label(name = REGION, value = SECRET) }.build()
+            val built = options { label(name = REGION, value = HIDDEN) }.build()
             val empty = options().build()
 
             empty.retention shouldBe null
             empty.labels shouldBe emptyMap()
             empty.toString() shouldBe "SeriesOptions(retention=none, chunkSize=none, 0 labels)"
-            built.toString() shouldNotContain SECRET
+            built.toString() shouldNotContain HIDDEN
             built.encoding shouldBe null
             built.duplicatePolicy shouldBe null
         }
@@ -218,7 +218,7 @@ class SeriesBuildersTest : FunSpec({
             listOf(
                 SeriesLabels.None,
                 SeriesLabels.All,
-                SeriesLabels.Selected(listOf(SECRET)),
+                SeriesLabels.Selected(listOf(HIDDEN)),
             ).map(Any::toString) shouldBe
                 listOf("None", "All", "Selected(1 names)")
             SeriesLabels.Selected(listOf(REGION)) shouldBe SeriesLabels.Selected(listOf(REGION))

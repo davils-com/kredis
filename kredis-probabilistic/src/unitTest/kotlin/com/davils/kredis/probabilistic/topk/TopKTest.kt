@@ -43,7 +43,7 @@ private const val DEPTH: Long = 4
 private const val DECAY: Double = 0.9
 private const val SIX: Long = 6
 private const val TOO_HIGH: Double = 1.5
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 
 class TopKTest : FunSpec({
     context("the commands of a top-k") {
@@ -113,12 +113,12 @@ class TopKTest : FunSpec({
         }
 
         test("never show the item") {
-            val item = TopKItem(Value.of(SECRET), SIX)
+            val item = TopKItem(Value.of(HIDDEN), SIX)
 
-            item.toString() shouldNotContain SECRET
+            item.toString() shouldNotContain HIDDEN
             item shouldNotBe TopKItem(A, SIX)
             item shouldNotBe Any()
-            item.hashCode() shouldBe TopKItem(Value.of(SECRET), SIX).hashCode()
+            item.hashCode() shouldBe TopKItem(Value.of(HIDDEN), SIX).hashCode()
         }
     }
 

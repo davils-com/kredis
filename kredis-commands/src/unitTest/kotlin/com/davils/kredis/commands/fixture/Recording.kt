@@ -52,7 +52,7 @@ internal infix fun <T : Any> T.shouldEqualOnly(same: T) {
     this shouldBe same
     hashCode() shouldBe same.hashCode()
     this shouldNotBe Any()
-    toString() shouldNotContain SECRET
+    toString() shouldNotContain HIDDEN
 }
 
 internal infix fun Any.shouldDifferFrom(others: List<Any>) {

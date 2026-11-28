@@ -25,7 +25,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.time.Duration.Companion.seconds
 
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 
 class ClientFailureTest : FunSpec({
     context("error codes") {
@@ -48,15 +48,15 @@ class ClientFailureTest : FunSpec({
     context("failures") {
         test("never show the text of the server") {
             val failures = listOf(
-                ClientFailure.Server(code = ErrorCode.Generic, diagnostic = SECRET, detail = SECRET),
-                ClientFailure.Connection(Phase.Reply, SECRET),
-                ClientFailure.Tls(SECRET),
-                ClientFailure.Protocol(SECRET),
-                ClientFailure.Decode(command = "GET", diagnostic = SECRET),
+                ClientFailure.Server(code = ErrorCode.Generic, diagnostic = HIDDEN, detail = HIDDEN),
+                ClientFailure.Connection(Phase.Reply, HIDDEN),
+                ClientFailure.Tls(HIDDEN),
+                ClientFailure.Protocol(HIDDEN),
+                ClientFailure.Decode(command = "GET", diagnostic = HIDDEN),
             )
             failures.forEach { failure ->
-                failure.toString() shouldNotContain SECRET
-                failure.message shouldNotContain SECRET
+                failure.toString() shouldNotContain HIDDEN
+                failure.message shouldNotContain HIDDEN
             }
         }
 

@@ -46,7 +46,7 @@ private const val TOO_HIGH: Double = 2.0
 private const val CURSOR: Long = 7
 private const val TWENTY: Long = 20
 private const val FIVE: Int = 5
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 
 private val ALL: Query = Query.All
 
@@ -163,15 +163,15 @@ class AggregationTest : FunSpec({
 
     context("the parts of an aggregation") {
         test("are values that never show an expression") {
-            val apply = AggregateStep.Apply(expression = SECRET, alias = "a")
+            val apply = AggregateStep.Apply(expression = HIDDEN, alias = "a")
             val cursor = AggregateCursor(1, 1.seconds)
             val reducer = sum("b")
 
-            apply shouldBe AggregateStep.Apply(expression = SECRET, alias = "a")
-            apply shouldNotBe AggregateStep.Filter(SECRET)
+            apply shouldBe AggregateStep.Apply(expression = HIDDEN, alias = "a")
+            apply shouldNotBe AggregateStep.Filter(HIDDEN)
             apply shouldNotBe Any()
-            apply.hashCode() shouldBe AggregateStep.Apply(expression = SECRET, alias = "a").hashCode()
-            apply.toString() shouldNotContain SECRET
+            apply.hashCode() shouldBe AggregateStep.Apply(expression = HIDDEN, alias = "a").hashCode()
+            apply.toString() shouldNotContain HIDDEN
             cursor shouldBe AggregateCursor(1, 1.seconds)
             cursor shouldNotBe AggregateCursor(1)
             cursor shouldNotBe AggregateCursor(2, 1.seconds)
@@ -184,7 +184,7 @@ class AggregationTest : FunSpec({
             reducer.toString() shouldBe "Reducer(SUM)"
             reducer.function shouldBe "SUM"
             listOf(
-                AggregateStep.Filter(SECRET),
+                AggregateStep.Filter(HIDDEN),
                 AggregateStep.Limit(offset = 0, count = 1),
                 AggregateStep.SortBy(listOf(SortField("a"))),
                 AggregateStep.GroupBy(listOf("a"), listOf(count())),
@@ -193,7 +193,7 @@ class AggregationTest : FunSpec({
                 step.hashCode() shouldNotBe 0
             }
             AggregateStep.Limit(offset = 0, count = 1) shouldBe AggregateStep.Limit(offset = 0, count = 1)
-            AggregateStep.Filter(SECRET) shouldBe AggregateStep.Filter(SECRET)
+            AggregateStep.Filter(HIDDEN) shouldBe AggregateStep.Filter(HIDDEN)
             AggregateStep.SortBy(listOf(SortField("a"))) shouldBe AggregateStep.SortBy(listOf(SortField("a")))
             AggregateStep.GroupBy(listOf("a"), emptyList()) shouldBe AggregateStep.GroupBy(listOf("a"), emptyList())
             AggregateCursor(1).toString() shouldBe "AggregateCursor(count=1, maxIdle=none)"

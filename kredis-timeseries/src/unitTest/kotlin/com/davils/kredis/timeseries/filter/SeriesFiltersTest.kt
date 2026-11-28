@@ -38,7 +38,7 @@ import io.kotest.property.checkAll
 private const val REGION: String = "region"
 private const val EU: String = "eu"
 private const val US: String = "us"
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 private const val QUERY: String = "TS.QUERYINDEX"
 private const val MOST_PIECES: Int = 6
 private const val FILTER: String = "FILTER"
@@ -77,17 +77,17 @@ class SeriesFiltersTest : FunSpec({
         }
 
         test("is a value that never shows its values") {
-            val filter = REGION equalTo SECRET
+            val filter = REGION equalTo HIDDEN
 
-            filter shouldBe (REGION equalTo SECRET)
-            filter shouldNotBe (REGION notEqualTo SECRET)
+            filter shouldBe (REGION equalTo HIDDEN)
+            filter shouldNotBe (REGION notEqualTo HIDDEN)
             filter shouldNotBe (REGION equalTo EU)
-            filter shouldNotBe ("zone" equalTo SECRET)
+            filter shouldNotBe ("zone" equalTo HIDDEN)
             filter shouldNotBe Any()
-            filter.hashCode() shouldBe (REGION equalTo SECRET).hashCode()
-            filter.toString() shouldNotContain SECRET
+            filter.hashCode() shouldBe (REGION equalTo HIDDEN).hashCode()
+            filter.toString() shouldNotContain HIDDEN
             filter.toString() shouldBe "Equal(label=region, 1 values)"
-            (REGION among listOf(SECRET)).toString() shouldNotContain SECRET
+            (REGION among listOf(HIDDEN)).toString() shouldNotContain HIDDEN
         }
     }
 

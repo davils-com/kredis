@@ -55,7 +55,7 @@ private const val ALL_SIZES: Int = 4
 private const val TUNED_SIZES: Int = 3
 private const val INSERT_WORDS: Int = 3
 private const val RESERVE: String = "CF.RESERVE"
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 
 private fun info(deleted: Long): CuckooInfo = CuckooInfo(
     size = 1,
@@ -150,11 +150,11 @@ class CuckooTest : FunSpec({
 
     context("the options") {
         test("never show the items") {
-            val options = CuckooInsertOptionsBuilder(listOf(Value.of(SECRET))).build()
+            val options = CuckooInsertOptionsBuilder(listOf(Value.of(HIDDEN))).build()
             val reserve = CuckooReserveOptionsBuilder(CAPACITY).build()
             val command = Cuckoo.insert(KEY, listOf(A)).built()
 
-            options.toString() shouldNotContain SECRET
+            options.toString() shouldNotContain HIDDEN
             options.items.size shouldBe 1
             reserve.toString() shouldBe
                 "CuckooReserveOptions(capacity=100, bucketSize=none, maxIterations=none, expansion=none)"

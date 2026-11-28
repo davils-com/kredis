@@ -54,7 +54,7 @@ private const val CLIENT: String = "orders"
 private const val OTHER: String = "other"
 private const val NODE: String = "node:1"
 private val FAILURE: ClientFailure = ClientFailure.Closed
-private val SECRET: SecretText = SecretText.of("secret")
+private val HIDDEN: SecretText = SecretText.of("secret")
 
 @OptIn(DavilsInternal::class)
 class EqualityTest : FunSpec({
@@ -141,7 +141,7 @@ class EqualityTest : FunSpec({
                 ServerInfo(version = "8", mode = STANDALONE, role = "replica", protocol = Protocol.Resp3),
                 ServerInfo(version = "8", mode = STANDALONE, role = MASTER, protocol = Protocol.Resp2),
             )
-            checkEquality({ Credentials("a", SECRET) }, Credentials("b", SECRET), Credentials("a", SecretText.of("x")))
+            checkEquality({ Credentials("a", HIDDEN) }, Credentials("b", HIDDEN), Credentials("a", SecretText.of("x")))
             checkEquality(
                 { ServerAddress(Host.parse("a"), Port(1)) },
                 ServerAddress(Host.parse("b"), Port(1)),
@@ -163,7 +163,7 @@ class EqualityTest : FunSpec({
         }
 
         test("are equal and hash alike when an optional part is absent") {
-            checkEquality({ Credentials(null, SECRET) }, Credentials("a", SECRET))
+            checkEquality({ Credentials(null, HIDDEN) }, Credentials("a", HIDDEN))
             checkEquality({ TransactionResult.Committed(null) }, TransactionResult.Committed(1))
             checkEquality({ DecodeResult.Decoded(null) }, DecodeResult.Decoded(1))
             checkEquality({ ClientFailure.Protocol(null) }, ClientFailure.Protocol("d"))

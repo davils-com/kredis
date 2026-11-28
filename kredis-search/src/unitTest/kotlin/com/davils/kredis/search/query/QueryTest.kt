@@ -40,7 +40,7 @@ private const val LOW: Double = 1.0
 private const val HIGH: Double = 2.0
 private const val TOO_FAR: Int = 4
 private const val TITLE: String = "title"
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 private const val MOST_PIECES: Int = 8
 private const val SEARCH: String = "FT.SEARCH"
 private const val QUERY_POSITION: Int = 2
@@ -119,12 +119,12 @@ class QueryTest : FunSpec({
         }
 
         test("is a value that never shows a word") {
-            term(SECRET) shouldBe term(SECRET)
-            term(SECRET) shouldNotBe prefix(SECRET)
-            term(SECRET) shouldNotBe Any()
-            term(SECRET).hashCode() shouldBe term(SECRET).hashCode()
-            term(SECRET).toString() shouldNotContain SECRET
-            term(SECRET).toString() shouldBe "Query.Term"
+            term(HIDDEN) shouldBe term(HIDDEN)
+            term(HIDDEN) shouldNotBe prefix(HIDDEN)
+            term(HIDDEN) shouldNotBe Any()
+            term(HIDDEN).hashCode() shouldBe term(HIDDEN).hashCode()
+            term(HIDDEN).toString() shouldNotContain HIDDEN
+            term(HIDDEN).toString() shouldBe "Query.Term"
             listOf(
                 between(from = LOW, to = HIGH),
                 !term("a"),

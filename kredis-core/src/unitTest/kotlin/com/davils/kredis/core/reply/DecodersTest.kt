@@ -30,7 +30,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.checkAll
 import kotlinx.io.bytestring.encodeToByteString
 
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 private const val THREE: Long = 3L
 private const val FOUR: Long = 4L
 private const val HALVES: Double = 1.5
@@ -56,33 +56,33 @@ class DecodersTest : FunSpec({
 
         test("reject other replies without repeating their content") {
             listOf(
-                Decoders.ok.decode(Reply.Status(SECRET)),
-                Decoders.status.decode(bulk(SECRET)),
-                Decoders.integer.decode(bulk(SECRET)),
+                Decoders.ok.decode(Reply.Status(HIDDEN)),
+                Decoders.status.decode(bulk(HIDDEN)),
+                Decoders.integer.decode(bulk(HIDDEN)),
                 Decoders.boolean.decode(integer(2)),
-                Decoders.boolean.decode(bulk(SECRET)),
-                Decoders.bytes.decode(Reply.Status(SECRET)),
+                Decoders.boolean.decode(bulk(HIDDEN)),
+                Decoders.bytes.decode(Reply.Status(HIDDEN)),
                 Decoders.text.decode(integer(1)),
-                Decoders.decimal.decode(bulk(SECRET)),
+                Decoders.decimal.decode(bulk(HIDDEN)),
             ).forEach { result ->
-                result.shouldBeInstanceOf<DecodeResult.Rejected>().reason shouldNotContain SECRET
+                result.shouldBeInstanceOf<DecodeResult.Rejected>().reason shouldNotContain HIDDEN
             }
         }
 
         test("name the shape of the reply they reject but never its content") {
             val shapes = listOf(
-                Reply.Status(SECRET) to "a status",
-                Reply.Error(SECRET) to "an error",
+                Reply.Status(HIDDEN) to "a status",
+                Reply.Error(HIDDEN) to "an error",
                 integer(1) to "an integer",
-                bulk(SECRET) to "a bulk string of 11 bytes",
-                Reply.Verbatim(format = "txt", text = SECRET) to "a verbatim string",
+                bulk(HIDDEN) to "a bulk string of 11 bytes",
+                Reply.Verbatim(format = "txt", text = HIDDEN) to "a verbatim string",
                 Reply.Nil to "nil",
                 Reply.Bool(true) to "a boolean",
                 Reply.Decimal(HALVES) to "a double",
-                Reply.BigNumber(SECRET) to "a big number",
-                elements(bulk(SECRET)) to "an array of 1 elements",
-                Reply.Members(listOf(bulk(SECRET), bulk(SECRET))) to "a set of 2 members",
-                entries(bulk(SECRET) to bulk(SECRET)) to "a map of 1 entries",
+                Reply.BigNumber(HIDDEN) to "a big number",
+                elements(bulk(HIDDEN)) to "an array of 1 elements",
+                Reply.Members(listOf(bulk(HIDDEN), bulk(HIDDEN))) to "a set of 2 members",
+                entries(bulk(HIDDEN) to bulk(HIDDEN)) to "a map of 1 entries",
                 Reply.Push(emptyList()) to "a push of 0 elements",
             )
             shapes.forEach { (reply, shape) ->
@@ -162,16 +162,16 @@ class DecodersTest : FunSpec({
     context("replies") {
         test("never show their content") {
             listOf(
-                Reply.Status(SECRET),
-                Reply.Error("ERR $SECRET"),
-                bulk(SECRET),
-                Reply.Verbatim(format = "txt", text = SECRET),
-                Reply.BigNumber(SECRET),
-                elements(bulk(SECRET)),
-                Reply.Members(listOf(bulk(SECRET))),
-                entries(bulk(SECRET) to bulk(SECRET)),
-                Reply.Push(listOf(bulk(SECRET))),
-            ).forEach { reply -> reply.toString() shouldNotContain SECRET }
+                Reply.Status(HIDDEN),
+                Reply.Error("ERR $HIDDEN"),
+                bulk(HIDDEN),
+                Reply.Verbatim(format = "txt", text = HIDDEN),
+                Reply.BigNumber(HIDDEN),
+                elements(bulk(HIDDEN)),
+                Reply.Members(listOf(bulk(HIDDEN))),
+                entries(bulk(HIDDEN) to bulk(HIDDEN)),
+                Reply.Push(listOf(bulk(HIDDEN))),
+            ).forEach { reply -> reply.toString() shouldNotContain HIDDEN }
             Reply.Integer(1).toString() shouldBe "Integer"
             Reply.Bool(true).toString() shouldBe "Bool"
             Reply.Decimal(1.0).toString() shouldBe "Decimal"

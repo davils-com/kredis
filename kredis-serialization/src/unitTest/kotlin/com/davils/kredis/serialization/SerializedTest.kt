@@ -39,7 +39,7 @@ import kotlinx.serialization.json.Json
 private const val DEPTH: Int = 3
 private const val POINT_BYTES: Int = 13
 private const val QUOTE: Char = '"'
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 
 @OptIn(ExperimentalSerializationApi::class)
 class SerializedTest : FunSpec({
@@ -62,13 +62,13 @@ class SerializedTest : FunSpec({
         }
 
         test("reject bytes they cannot read without naming them") {
-            val garbage = "{$SECRET".encodeToByteString()
+            val garbage = "{$HIDDEN".encodeToByteString()
             listOf(
                 Serialized.json<Point>(),
                 Serialized.cbor(Point.serializer()),
                 Serialized.protobuf(Point.serializer()),
             ).forEach { codec ->
-                codec.decode(garbage).shouldBeInstanceOf<DecodeResult.Rejected>().reason shouldNotContain SECRET
+                codec.decode(garbage).shouldBeInstanceOf<DecodeResult.Rejected>().reason shouldNotContain HIDDEN
             }
         }
 

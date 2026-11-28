@@ -63,7 +63,7 @@ private const val SIZE_FIELD: String = "Size"
 private const val FILTERS_FIELD: String = "Number of filters"
 private const val ITEMS_FIELD: String = "Number of items inserted"
 private const val EXPANSION_FIELD: String = "Expansion rate"
-private const val SECRET: String = "never-shown"
+private const val HIDDEN: String = "never-shown"
 
 private fun info(expansion: Long?): BloomInfo =
     BloomInfo(capacity = CAPACITY, size = 1, filters = 1, items = 1, expansion = expansion)
@@ -177,12 +177,12 @@ class BloomTest : FunSpec({
 
     context("the options") {
         test("are frozen once they are built and never show the items") {
-            val builder = BloomInsertOptionsBuilder(listOf(Value.of(SECRET)))
+            val builder = BloomInsertOptionsBuilder(listOf(Value.of(HIDDEN)))
             val options = builder.build()
             val reserve = BloomReserveOptionsBuilder(RATE, CAPACITY).build()
 
-            options.toString() shouldNotContain SECRET
-            options.items shouldBe listOf(Value.of(SECRET))
+            options.toString() shouldNotContain HIDDEN
+            options.items shouldBe listOf(Value.of(HIDDEN))
             shouldThrow<IllegalStateException> { builder.capacity = CAPACITY }
             reserve.toString() shouldBe
                 "BloomReserveOptions(errorRate=0.01, capacity=100, expansion=none, isNonScaling=false)"
