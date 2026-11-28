@@ -49,7 +49,8 @@ public sealed interface CacheFailure {
     }
 
     /**
-     * The stored bytes do not decode to the type of the namespace; the entry is treated as missing by `getOrLoad`.
+     * The stored bytes do not decode to the type of the namespace, or its codec threw while it decoded them; the
+     * entry is treated as missing by `getOrLoad`.
      *
      * @since 1.0.0
      */
@@ -57,6 +58,18 @@ public sealed interface CacheFailure {
         override val message: String get() = "The cached value does not match the type of its namespace"
 
         override fun toString(): String = "Corrupt"
+    }
+
+    /**
+     * The codec of the namespace threw while it encoded a value; nothing was written. It is a fault of the codec, not
+     * of the backend, so it does not count against the health of the cache.
+     *
+     * @since 1.0.0
+     */
+    public object Unencodable : CacheFailure {
+        override val message: String get() = "The codec of the namespace cannot encode the value"
+
+        override fun toString(): String = "Unencodable"
     }
 
     /**

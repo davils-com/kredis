@@ -83,6 +83,7 @@ internal class CacheTelemetry(private val name: String, private val kind: String
         null -> SUCCEEDED
         is CacheFailure.Unavailable -> UNAVAILABLE
         CacheFailure.Corrupt -> CORRUPT
+        CacheFailure.Unencodable -> UNENCODABLE
         is CacheFailure.InvalidLifetime -> INVALID
     }
 
@@ -108,6 +109,7 @@ internal class CacheTelemetry(private val name: String, private val kind: String
         private const val SUCCEEDED: String = "succeeded"
         private const val UNAVAILABLE: String = "unavailable"
         private const val CORRUPT: String = "corrupt"
+        private const val UNENCODABLE: String = "unencodable"
         private const val INVALID: String = "invalid"
         private const val HIT: String = "hit"
         private const val MISS: String = "miss"

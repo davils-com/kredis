@@ -113,10 +113,10 @@ class CacheTest : FunSpec({
                     }
                 }.awaitAll()
             }
-            values.toSet() shouldBe setOf(ALICE)
+            values.toSet() shouldBe setOf(Outcome.Success(ALICE))
             loads.load() shouldBe 1
-            cache.getOrLoad(key, LIFETIME) { error("must not load") } shouldBe ALICE
-            cache.getOrLoad(PROFILES.key("2"), Duration.ZERO) { ALICE } shouldBe ALICE
+            cache.getOrLoad(key, LIFETIME) { error("must not load") } shouldBe Outcome.Success(ALICE)
+            cache.getOrLoad(PROFILES.key("2"), Duration.ZERO) { ALICE } shouldBe Outcome.Success(ALICE)
             cache.get(PROFILES.key("2")) shouldBe Outcome.Success(null)
         }
 
@@ -155,7 +155,7 @@ class CacheTest : FunSpec({
             val fake = FakeCommands { Reply.Bulk("not json".encodeToByteString()) }
             val cache = cacheOf(RedisBackend(fake))
             cache.get(PROFILES.key("1")) shouldBe Outcome.Failure(CacheFailure.Corrupt)
-            cache.getOrLoad(PROFILES.key("1"), LIFETIME) { ALICE } shouldBe ALICE
+            cache.getOrLoad(PROFILES.key("1"), LIFETIME) { ALICE } shouldBe Outcome.Success(ALICE)
         }
 
         test("reports a backend that does not answer and loads instead") {
@@ -163,7 +163,7 @@ class CacheTest : FunSpec({
             val fake = FakeCommands { DOWN_REPLY }
             val cache = cacheOf(RedisBackend(fake))
             cache.get(PROFILES.key("1")).shouldBeInstanceOf<Outcome.Failure<CacheFailure.Unavailable>>()
-            cache.getOrLoad(PROFILES.key("1"), LIFETIME) { ALICE } shouldBe ALICE
+            cache.getOrLoad(PROFILES.key("1"), LIFETIME) { ALICE } shouldBe Outcome.Success(ALICE)
             CacheFailure.Unavailable(failure).message shouldNotContain HIDDEN
         }
 

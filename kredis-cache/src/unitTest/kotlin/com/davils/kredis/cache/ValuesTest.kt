@@ -16,6 +16,7 @@
 
 package com.davils.kredis.cache
 
+import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kredis.cache.fixture.PROFILES
 import com.davils.kredis.cache.internal.Names
@@ -29,6 +30,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import kotlinx.io.bytestring.ByteString
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -37,6 +39,9 @@ import kotlin.time.TestTimeSource
 private const val ID: String = "1"
 private const val OTHER_ID: String = "2"
 private const val SPORT: String = "sport"
+private const val BROKEN: String = "broken"
+private const val UNREADABLE: String = "unreadable"
+private const val HIDDEN: String = "never-shown"
 private val CONNECT: ClientFailure = ClientFailure.Connection(Phase.Connect)
 
 class ValuesTest : FunSpec({
@@ -134,16 +139,43 @@ class ValuesTest : FunSpec({
     }
 
     context("a cache") {
-        test("fails loudly when its codec cannot read what it wrote") {
+        test("reports a codec that cannot read what it wrote as corrupt") {
             val broken = object : Codec<String> {
                 override fun encode(value: String): ByteString = Codecs.utf8.encode(value)
 
                 override fun decode(bytes: ByteString): DecodeResult<String> = DecodeResult.Rejected("broken")
             }
             val namespace = Namespace.of(SPORT, broken)
-            shouldThrow<IllegalStateException> {
-                memoryCache().getOrLoad(namespace.key(ID), 1.seconds) { SPORT }
+
+            memoryCache().getOrLoad(namespace.key(ID), 1.seconds) { SPORT } shouldBe
+                Outcome.Failure(CacheFailure.Corrupt)
+        }
+
+        test("contains a codec that throws") {
+            val throwing = object : Codec<String> {
+                override fun encode(value: String): ByteString {
+                    check(value != BROKEN) { HIDDEN }
+                    return Codecs.utf8.encode(value)
+                }
+
+                override fun decode(bytes: ByteString): DecodeResult<String> {
+                    val text = Codecs.utf8.decode(bytes)
+                    check(text != DecodeResult.Decoded(UNREADABLE)) { HIDDEN }
+                    return text
+                }
             }
+            val namespace = Namespace.of(SPORT, throwing)
+            val cache = memoryCache()
+            val unreadable = namespace.key(OTHER_ID)
+            cache.put(unreadable, UNREADABLE, 1.seconds) shouldBe Outcome.Success(Unit)
+
+            cache.put(namespace.key(ID), BROKEN, 1.seconds) shouldBe Outcome.Failure(CacheFailure.Unencodable)
+            cache.get(namespace.key(ID)) shouldBe Outcome.Success(null)
+            cache.getOrLoad(namespace.key(ID), 1.seconds) { BROKEN } shouldBe Outcome.Failure(CacheFailure.Unencodable)
+            cache.get(unreadable) shouldBe Outcome.Failure(CacheFailure.Corrupt)
+            cache.getOrLoad(unreadable, 1.seconds) { UNREADABLE } shouldBe Outcome.Failure(CacheFailure.Corrupt)
+            CacheFailure.Unencodable.toString() shouldBe "Unencodable"
+            CacheFailure.Unencodable.message shouldNotContain HIDDEN
         }
 
         test("names its backend and its tenant") {

@@ -83,3 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`kredis-cache`: a write is never sent twice.** The `SET ... PX` of a put is unsafe, so it is tried again only when
   it provably never reached Redis; a repeated write would extend the lifetime of an entry and could overwrite a
   newer write of another process.
+- **`kredis-cache`: codecs run contained.** A codec that throws while it decodes makes `get` answer
+  `CacheFailure.Corrupt`; one that throws while it encodes makes `put` answer the new `CacheFailure.Unencodable`
+  before anything is sent. `getOrLoad` now returns an `Outcome` and answers these failures instead of throwing; what
+  the loader throws still reaches the caller.

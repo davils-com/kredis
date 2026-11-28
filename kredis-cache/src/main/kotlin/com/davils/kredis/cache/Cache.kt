@@ -22,6 +22,7 @@ import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kore.core.annotation.DavilsExperimental
 import com.davils.kore.core.concurrency.SingleFlight
+import com.davils.kore.core.failure.contained
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.flatMap
 import com.davils.kore.core.outcome.getOrNull
@@ -36,14 +37,15 @@ import kotlin.time.Duration
  * with; [getOrLoad] loads a missing value once per key and process however many callers ask at once. A cache made
  * through [forTenant] keeps the entries of its tenant apart from every other tenant and from the root. The cache is
  * safe to use from many coroutines at once; failures of the backend are values, never exceptions, and are counted
- * for its health.
+ * for its health. The codec of a namespace runs contained: what it throws becomes [CacheFailure.Unencodable] when it
+ * encodes and [CacheFailure.Corrupt] when it decodes, and never reaches the caller.
  *
  * @since 1.0.0
  */
 public class Cache internal constructor(
     private val backend: Backend,
     private val telemetry: CacheTelemetry,
-    private val flights: SingleFlight<String, ByteString>,
+    private val flights: SingleFlight<String, Outcome<ByteString, CacheFailure>>,
     /**
      * The name of the cache.
      *
@@ -62,7 +64,8 @@ public class Cache internal constructor(
      *
      * @param T the type of the value.
      * @param key the key.
-     * @return the value, `null` when there is none or it expired, or why it could not be read.
+     * @return the value, `null` when there is none or it expired, or why it could not be read;
+     *   [CacheFailure.Corrupt] when the codec cannot decode the stored bytes or throws.
      * @since 1.0.0
      */
     public suspend fun <T : Any> get(key: CacheKey<T>): Outcome<T?, CacheFailure> {
@@ -78,18 +81,12 @@ public class Cache internal constructor(
      * @param key the key.
      * @param value the value.
      * @param lifetime how long the value lives; positive and finite.
-     * @return whether it was written.
+     * @return whether it was written; [CacheFailure.InvalidLifetime] for a lifetime that is not positive and finite
+     *   and [CacheFailure.Unencodable] when the codec throws, both before anything is sent.
      * @since 1.0.0
      */
-    public suspend fun <T : Any> put(key: CacheKey<T>, value: T, lifetime: Duration): Outcome<Unit, CacheFailure> {
-        val isValid = isLasting(lifetime)
-        val codec = key.namespace.codec
-        val bytes = codec.encode(value).takeIf { isValid }
-        return telemetry.observed(PUT) {
-            bytes?.let { encoded -> backend.put(entryOf(key), encoded, lifetime) }
-                ?: Outcome.Failure(CacheFailure.InvalidLifetime(lifetime))
-        }
-    }
+    public suspend fun <T : Any> put(key: CacheKey<T>, value: T, lifetime: Duration): Outcome<Unit, CacheFailure> =
+        telemetry.observed(PUT) { written(key, value, lifetime) }
 
     /**
      * Forgets the value of [key].
@@ -115,21 +112,25 @@ public class Cache internal constructor(
 
     /**
      * Reads the value of [key], or loads it with [loader], writes it for [lifetime] and returns it. Callers that ask
-     * for
-     * the same key at once share one load. A backend that does not answer and a stored value that does not decode do
-     * not fail the call: the value is loaded instead.
+     * for the same key at once share one load. A backend that does not answer and a stored value that does not decode
+     * do not fail the call: the value is loaded instead.
      *
      * @param T the type of the value.
      * @param key the key.
      * @param lifetime how long a loaded value lives; positive and finite, or the value is loaded and not written.
      * @param loader loads the value; what it throws reaches the caller.
-     * @return the value.
+     * @return the value; [CacheFailure.Unencodable] when the codec cannot encode the loaded value and
+     *   [CacheFailure.Corrupt] when it cannot decode what it encoded, for every caller that shared the load.
      * @since 1.0.0
      */
-    public suspend fun <T : Any> getOrLoad(key: CacheKey<T>, lifetime: Duration, loader: suspend () -> T): T {
+    public suspend fun <T : Any> getOrLoad(
+        key: CacheKey<T>,
+        lifetime: Duration,
+        loader: suspend () -> T,
+    ): Outcome<T, CacheFailure> {
         val cached = telemetry.observed(GET) { read(key) }.getOrNull()
         telemetry.looked(isHit = cached != null)
-        return cached ?: loaded(key, lifetime, loader)
+        return cached?.let { found -> Outcome.Success(found) } ?: loaded(key, lifetime, loader)
     }
 
     /**
@@ -157,18 +158,27 @@ public class Cache internal constructor(
 
     override fun toString(): String = "Cache($name, ${backend.kind}, ${tenant ?: "root"})"
 
-    private suspend fun <T : Any> loaded(key: CacheKey<T>, lifetime: Duration, loader: suspend () -> T): T {
-        val codec = key.namespace.codec
+    private suspend fun <T : Any> written(key: CacheKey<T>, value: T, lifetime: Duration): Outcome<Unit, CacheFailure> {
+        if (!isLasting(lifetime)) return Outcome.Failure(CacheFailure.InvalidLifetime(lifetime))
+        return encoded(key, value).flatMap { bytes -> backend.put(entryOf(key), bytes, lifetime) }
+    }
+
+    private suspend fun <T : Any> loaded(
+        key: CacheKey<T>,
+        lifetime: Duration,
+        loader: suspend () -> T,
+    ): Outcome<T, CacheFailure> {
         var isLeader = false
         val bytes = flights.run(entryOf(key)) {
             isLeader = true
-            val encoded = codec.encode(loader())
-            if (isLasting(lifetime)) telemetry.observed(PUT) { backend.put(entryOf(key), encoded, lifetime) }
+            val encoded = encoded(key, loader())
+            if (encoded is Outcome.Success && isLasting(lifetime)) {
+                telemetry.observed(PUT) { backend.put(entryOf(key), encoded.value, lifetime) }
+            }
             encoded
         }
         telemetry.landed(isLeader)
-        val decoded = codec.decode(bytes) as? DecodeResult.Decoded
-        return checkNotNull(decoded?.value) { "The codec of the namespace cannot read what it wrote" }
+        return bytes.flatMap { found -> decodedOf(key, found) }
     }
 
     private suspend fun <T : Any> read(key: CacheKey<T>): Outcome<T?, CacheFailure> =
@@ -176,8 +186,20 @@ public class Cache internal constructor(
 
     private fun <T : Any> decoded(key: CacheKey<T>, bytes: ByteString?): Outcome<T?, CacheFailure> {
         if (bytes == null) return Outcome.Success(null)
-        val decoded = key.namespace.codec.decode(bytes) as? DecodeResult.Decoded
+        return decodedOf(key, bytes)
+    }
+
+    private fun <T : Any> decodedOf(key: CacheKey<T>, bytes: ByteString): Outcome<T, CacheFailure> {
+        val codec = key.namespace.codec
+        val result = contained { codec.decode(bytes) }
+        val decoded = result.getOrNull() as? DecodeResult.Decoded
         return decoded?.let { found -> Outcome.Success(found.value) } ?: Outcome.Failure(CacheFailure.Corrupt)
+    }
+
+    private fun <T : Any> encoded(key: CacheKey<T>, value: T): Outcome<ByteString, CacheFailure> {
+        val codec = key.namespace.codec
+        val result = contained { codec.encode(value) }
+        return result.fold(onSuccess = { bytes -> Outcome.Success(bytes) }, onFailure = { UNENCODABLE })
     }
 
     private fun entryOf(key: CacheKey<*>): String = "${prefix()}${key.namespace.name}$SEPARATOR${key.id}"
@@ -197,5 +219,6 @@ public class Cache internal constructor(
         private const val PUT: String = "put"
         private const val INVALIDATE: String = "invalidate"
         private const val INVALIDATE_ALL: String = "invalidate_all"
+        private val UNENCODABLE: Outcome<ByteString, CacheFailure> = Outcome.Failure(CacheFailure.Unencodable)
     }
 }
