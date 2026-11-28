@@ -23,14 +23,20 @@ import com.davils.kredis.serialization.DecodeLimits
 import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.decodeToString
 import kotlinx.io.bytestring.encodeToByteString
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
 internal class TextCodec<T>(
     private val serializer: KSerializer<T>,
-    private val format: Json,
+    configured: Json,
     private val limits: DecodeLimits,
 ) : Codec<T> {
+    private val isCommented: Boolean = configured.configuration.allowComments
+
+    @OptIn(ExperimentalSerializationApi::class)
+    private val format: Json = Json(from = configured) { maxNestingDepth = limits.maxDepth }
+
     override fun encode(value: T): ByteString = format.encodeToString(serializer, value).encodeToByteString()
 
     override fun decode(bytes: ByteString): DecodeResult<T> {
@@ -39,7 +45,7 @@ internal class TextCodec<T>(
     }
 
     fun decodedText(text: String): DecodeResult<T> {
-        if (!JsonDepth.isWithin(text, limits.maxDepth)) return DecodeResult.Rejected(TOO_DEEP)
+        if (!JsonDepth.isWithin(text, limits.maxDepth, isCommented)) return DecodeResult.Rejected(TOO_DEEP)
         val decoded = contained { format.decodeFromString(serializer, text) }
         return decoded.fold(
             onSuccess = { value -> DecodeResult.Decoded(value) },

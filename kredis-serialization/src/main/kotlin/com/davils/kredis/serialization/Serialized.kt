@@ -39,7 +39,9 @@ import kotlinx.serialization.serializer
  */
 public object Serialized {
     /**
-     * A codec of JSON.
+     * A codec of JSON. It scans the nesting of the text before it decodes it, skipping the comments that [format]
+     * may allow, and decodes it through a copy of [format] whose own nesting limit of kotlinx-serialization is set to
+     * [DecodeLimits.maxDepth] as well, so that the limit holds whatever the format accepts.
      *
      * @param T the type of the values.
      * @param serializer the serializer of the values.
@@ -52,7 +54,7 @@ public object Serialized {
         serializer: KSerializer<T>,
         format: Json = Json,
         limits: DecodeLimits = DecodeLimits.DEFAULT,
-    ): Codec<T> = TextCodec(serializer = serializer, format = format, limits = limits)
+    ): Codec<T> = TextCodec(serializer = serializer, configured = format, limits = limits)
 
     /**
      * A codec of JSON for a type with a serializer.

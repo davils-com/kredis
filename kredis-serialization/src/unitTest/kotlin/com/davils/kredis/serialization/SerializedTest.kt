@@ -40,6 +40,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 private const val DEPTH: Int = 3
 private const val POINT_BYTES: Int = 13
@@ -49,6 +50,7 @@ private const val ARRAY: String = "81 "
 private const val EMPTY: String = "80"
 private const val BREAK: String = "FF"
 private const val HEX: Int = 16
+private const val LINE_BREAK: Char = '\n'
 private const val MEBIBYTE: Int = 1_048_576
 
 private fun cbor(hex: String): ByteString {
@@ -105,6 +107,31 @@ class SerializedTest : FunSpec({
             codec.decode("[[[[1]]]]".encodeToByteString()).shouldBeInstanceOf<DecodeResult.Rejected>()
             val text = Serialized.json(String.serializer(), limits = decodeLimits { maxDepth = 1 })
             text.decode(""""[[[\"]]]"""".encodeToByteString()) shouldBe DecodeResult.Decoded("[[[" + QUOTE + "]]]")
+        }
+
+        test("refuse JSON nested past its limit even when comments hide the quotes") {
+            val format = Json { allowComments = true }
+            val limits = decodeLimits { maxDepth = DEPTH }
+            val codec = Serialized.json(JsonElement.serializer(), format, limits)
+            val hidden = "/*\"*/" + "[".repeat(DEPTH + 1) + "]".repeat(DEPTH + 1) + "/*\"*/"
+            codec.decode(hidden.encodeToByteString()).shouldBeInstanceOf<DecodeResult.Rejected>()
+            val within = """/*"*/[ /* ]]]" */ [[1]] // [[[[""" + LINE_BREAK + "]"
+            codec.decode(within.encodeToByteString()).shouldBeInstanceOf<DecodeResult.Decoded<*>>()
+            val unclosed = "[[[1]]] /* [[[["
+            codec.decode(unclosed.encodeToByteString()).shouldBeInstanceOf<DecodeResult.Rejected>()
+        }
+
+        test("refuse JSON nested past its limit through the limit of kotlinx-serialization itself") {
+            val format = Json {
+                allowComments = true
+                isLenient = true
+            }
+            val codec = Serialized.json(JsonElement.serializer(), format, decodeLimits { maxDepth = DEPTH })
+            val literal = "[a/*," + "[".repeat(DEPTH) + "]".repeat(DEPTH) + "]"
+            codec.decode(literal.encodeToByteString()).shouldBeInstanceOf<DecodeResult.Rejected>()
+            val chains = Serialized.json(Chain.serializer(), format, decodeLimits { maxDepth = DEPTH })
+            val deep = "{\"child\":".repeat(DEPTH) + "{}" + "}".repeat(DEPTH)
+            chains.decode(deep.encodeToByteString()).shouldBeInstanceOf<DecodeResult.Rejected>()
         }
 
         test("refuse CBOR nested past its limit before decoding it") {
