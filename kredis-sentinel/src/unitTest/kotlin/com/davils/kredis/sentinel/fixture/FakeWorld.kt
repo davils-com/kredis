@@ -18,6 +18,7 @@ package com.davils.kredis.sentinel.fixture
 
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.endpoint.ServerAddress
+import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.core.reply.ReplyEntry
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -45,6 +46,9 @@ internal class FakeWorld(
 
     @Volatile
     var isListing: Boolean = true
+
+    @Volatile
+    var subscriptionRefusal: ClientFailure? = null
 
     val switches: MutableSharedFlow<String> = MutableSharedFlow(extraBufferCapacity = CAPACITY)
 

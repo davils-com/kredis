@@ -87,6 +87,29 @@ public sealed interface SentinelEvent : Event {
     }
 
     /**
+     * A sentinel refused the subscription to `+switch-master`, such as for a user whose ACL denies the channel, so
+     * the client learns of a failover of that sentinel only through its periodic lookup and the next failed call.
+     *
+     * @property sentinel the name of the client.
+     * @property address the address of the sentinel that refused.
+     * @property failure why the sentinel refused.
+     * @since 1.0.0
+     */
+    public class SwitchesRefused(
+        override val sentinel: String,
+        public val address: ServerAddress,
+        public val failure: ClientFailure,
+    ) : SentinelEvent {
+        private val identity: List<Any> get() = listOf(sentinel, address, failure)
+
+        override fun equals(other: Any?): Boolean = other is SwitchesRefused && other.identity == identity
+
+        override fun hashCode(): Int = identity.hashCode()
+
+        override fun toString(): String = "SwitchesRefused(sentinel=$sentinel, address=$address, failure=$failure)"
+    }
+
+    /**
      * The client was closed.
      *
      * @property sentinel the name of the client.

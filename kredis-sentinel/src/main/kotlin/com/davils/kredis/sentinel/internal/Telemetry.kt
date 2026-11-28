@@ -17,6 +17,7 @@
 package com.davils.kredis.sentinel.internal
 
 import com.davils.konfetti.core.publish.Emitter
+import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.sentinel.SentinelConfiguration
 import com.davils.kredis.sentinel.SentinelEvent
@@ -45,6 +46,10 @@ internal class Telemetry(configuration: SentinelConfiguration) {
     fun switched() {
         meters?.run { notifications.with(sentinel).increment() }
         emit { SentinelEvent.Switched(sentinel) }
+    }
+
+    fun refusedSwitches(address: ServerAddress, failure: ClientFailure) {
+        emit { SentinelEvent.SwitchesRefused(sentinel = sentinel, address = address, failure = failure) }
     }
 
     fun closed() {

@@ -22,8 +22,11 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.pubsub.SubscriptionRefusedException
 import com.davils.kredis.sentinel.internal.SentinelPeer
+import com.davils.kredis.sentinel.internal.degraded
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -43,7 +46,10 @@ internal class FakeSentinelPeer(override val address: ServerAddress, private val
         return decoded(command, world.sentinelAnswer(address, command))
     }
 
-    override fun switches(): Flow<String> = world.switches
+    override fun switches(onRefused: (ClientFailure) -> Unit): Flow<String> {
+        val refusal = world.subscriptionRefusal ?: return world.switches
+        return flow<String> { throw SubscriptionRefusedException(refusal) }.degraded(onRefused)
+    }
 
     override fun close() {
         closed.store(true)

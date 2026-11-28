@@ -27,7 +27,7 @@ internal interface SentinelPeer {
 
     suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure>
 
-    fun switches(): Flow<String>
+    fun switches(onRefused: (ClientFailure) -> Unit): Flow<String>
 
     fun close()
 }

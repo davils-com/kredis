@@ -34,9 +34,10 @@ internal class ClientSentinelPeer(
 ) : SentinelPeer {
     override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> = client.execute(command)
 
-    override fun switches(): Flow<String> {
+    override fun switches(onRefused: (ClientFailure) -> Unit): Flow<String> {
         val messages = pubSub.subscribe(listOf(SWITCH_MASTER))
-        return messages.map { message -> message.payload.bytes.decodeToString() }
+        val payloads = messages.map { message -> message.payload.bytes.decodeToString() }
+        return payloads.degraded(onRefused)
     }
 
     override fun close() {

@@ -72,6 +72,7 @@ private const val CALLS: Double = 5.0
 private val NO_PRIMARY: Outcome<Nothing, ClientFailure> =
     Outcome.Failure(ClientFailure.Unavailable(UnavailableReason.NoPrimary))
 private const val EVENTS: Int = 3
+private const val RECORDER: String = "test.recorder"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SentinelTest : FunSpec({
@@ -218,7 +219,7 @@ class SentinelTest : FunSpec({
             val registry = meterRegistry()
             val recorder = EventRecorder<SentinelEvent>()
             val bus = testEventBus(backgroundScope) { topic(SentinelEvent.TOPIC) }
-            bus[SentinelEvent.TOPIC].consume("test.recorder") { handle(recorder::record) }
+            bus[SentinelEvent.TOPIC].consume(RECORDER) { handle(recorder::record) }
             val world = FakeWorld(primary = P)
             val connector = connectorOf(world)
             val sentinel = sentinelOf(connector) {
@@ -241,6 +242,33 @@ class SentinelTest : FunSpec({
                 SentinelEvent.Followed(sentinel = SentinelBuilder.DEFAULT_NAME, primary = P, replicas = 0),
                 SentinelEvent.Switched(SentinelBuilder.DEFAULT_NAME),
                 SentinelEvent.Followed(sentinel = SentinelBuilder.DEFAULT_NAME, primary = Q, replicas = 0),
+            )
+        }
+
+        test("is followed on the interval when a sentinel refuses the subscription to its announcements") {
+            val recorder = EventRecorder<SentinelEvent>()
+            val bus = testEventBus(backgroundScope) { topic(SentinelEvent.TOPIC) }
+            bus[SentinelEvent.TOPIC].consume(RECORDER) { handle(recorder::record) }
+            val refusal = ClientFailure.Server(code = ErrorCode.NoPermission, diagnostic = null)
+            val world = FakeWorld(primary = P)
+            world.subscriptionRefusal = refusal
+            val sentinel = sentinelOf(connectorOf(world)) {
+                sentinel(HOST, S1.port)
+                refreshInterval = 1.minutes
+                events = bus
+            }
+            delay(1.seconds)
+            sentinel.primary.value shouldBe P
+
+            world.failover(Q)
+            delay(1.minutes)
+
+            sentinel.primary.value shouldBe Q
+            val payloads = recorder.awaitCount(EVENTS).map { envelope -> envelope.payload }
+            payloads.first() shouldBe SentinelEvent.SwitchesRefused(
+                sentinel = SentinelBuilder.DEFAULT_NAME,
+                address = S1,
+                failure = refusal,
             )
         }
 
@@ -383,7 +411,7 @@ class SentinelTest : FunSpec({
         test("refuses every call, closes its clients and tells about it") {
             val recorder = EventRecorder<SentinelEvent>()
             val bus = testEventBus(backgroundScope) { topic(SentinelEvent.TOPIC) }
-            bus[SentinelEvent.TOPIC].consume("test.recorder") { handle(recorder::record) }
+            bus[SentinelEvent.TOPIC].consume(RECORDER) { handle(recorder::record) }
             val connector = connectorOf(FakeWorld(primary = P))
             val sentinel = sentinelOf(connector) {
                 sentinel(HOST, S1.port)

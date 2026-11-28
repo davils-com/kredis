@@ -235,7 +235,8 @@ internal class Discovery(
     }
 
     private suspend fun watched(peer: SentinelPeer) {
-        val switches = peer.switches().filter { payload -> payload.startsWith(prefix) }
+        val announced = peer.switches { failure -> telemetry.refusedSwitches(peer.address, failure) }
+        val switches = announced.filter { payload -> payload.startsWith(prefix) }
         switches.collect {
             telemetry.switched()
             requestRefresh()
