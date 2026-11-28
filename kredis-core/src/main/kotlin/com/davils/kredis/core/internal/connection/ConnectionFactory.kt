@@ -97,22 +97,26 @@ internal class ConnectionFactory(
             diagnostics = diagnostics,
         )
         connection.start(scope)
-        val timeout = configuration.connection.connectTimeout
-        val greeted = withTimeoutOrNull(timeout) { handshake.perform(connection, isTracked) }
-            ?: HandshakeResult.Failed(ClientFailure.Timeout(timeout, Phase.Handshake))
-        return when (greeted) {
+        return when (val greeted = greeted(connection, isTracked)) {
             is HandshakeResult.Ready -> ready(connection, greeted)
-            is HandshakeResult.Failed -> refused(connection, greeted.failure)
+            is HandshakeResult.Failed -> Outcome.Failure(greeted.failure)
+        }
+    }
+
+    private suspend fun greeted(connection: Connection, isTracked: Boolean): HandshakeResult {
+        val timeout = configuration.connection.connectTimeout
+        var greeted: HandshakeResult? = null
+        try {
+            greeted = withTimeoutOrNull(timeout) { handshake.perform(connection, isTracked) }
+                ?: HandshakeResult.Failed(ClientFailure.Timeout(timeout, Phase.Handshake))
+            return greeted
+        } finally {
+            if (greeted !is HandshakeResult.Ready) connection.close()
         }
     }
 
     private fun ready(connection: Connection, ready: HandshakeResult.Ready): Outcome<Connection, ClientFailure> {
         connection.negotiate(ready.info)
         return Outcome.Success(connection)
-    }
-
-    private fun refused(connection: Connection, failure: ClientFailure): Outcome<Connection, ClientFailure> {
-        connection.close()
-        return Outcome.Failure(failure)
     }
 }

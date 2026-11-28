@@ -35,6 +35,7 @@ import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.failure.RejectionKind
 import com.davils.kredis.core.failure.UnsupportedReason
+import com.davils.kredis.core.fixture.ScriptedChannel
 import com.davils.kredis.core.fixture.ScriptedServer
 import com.davils.kredis.core.fixture.ScriptedTransport
 import com.davils.kredis.core.fixture.Store
@@ -538,6 +539,34 @@ class ClientTest : FunSpec({
             dedicated.pushes.first() shouldBe push(refusal, bulk(SUBSCRIBE), bulk("x"))
             dedicated.isOpen shouldBe true
             transport.channels.size shouldBe 1
+        }
+    }
+
+    context("handshakes that never finish").config(coroutineTestScope = true) {
+        test("close every connection they opened when the command timeout cancels them") {
+            val transport = ScriptedTransport(ScriptedServer(), isAnswering = false)
+            val client = clientOf(transport) {
+                resilience { attempts = 1 }
+                connection {
+                    commandTimeout = 1.seconds
+                    connectTimeout = 10.seconds
+                }
+            }
+            client.execute(get("a")).failsWith<ClientFailure.Timeout>()
+            client.execute(get("a")).failsWith<ClientFailure.Timeout>()
+            val opened = transport.channels
+            opened.size shouldBe 2
+            opened.all(ScriptedChannel::isClosed) shouldBe true
+        }
+
+        test("close the connection when the caller is cancelled") {
+            val transport = ScriptedTransport(ScriptedServer(), isAnswering = false)
+            val client = clientOf(transport)
+            val call = async { client.connect() }
+            yield()
+            call.cancel()
+            call.join()
+            transport.channels.single().isClosed shouldBe true
         }
     }
 

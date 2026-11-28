@@ -53,9 +53,13 @@ internal class TlsChannel(
     private val wrapLock = Mutex()
 
     suspend fun handshake(): String? {
-        val refused = began()
-        if (refused != null) return refused
-        return handshaken() ?: outdated()
+        var refusal: String? = UNFINISHED
+        try {
+            refusal = began() ?: handshaken() ?: outdated()
+            return refusal
+        } finally {
+            if (refusal != null) close()
+        }
     }
 
     private fun outdated(): String? {
@@ -210,6 +214,7 @@ internal class TlsChannel(
     private companion object {
         private const val DONE: String = "done"
         private const val TLS_13: String = "TLSv1.3"
+        private const val UNFINISHED: String = "the handshake did not finish"
         private const val MAX_GROWTH: Int = 4
         private const val RECORDS_PER_WRITE: Int = 2
         private const val PEER_CLOSED: String = "the server closed the TLS session"

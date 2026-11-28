@@ -69,9 +69,19 @@ internal class NioTransportApi(private val dispatcher: CoroutineDispatcher) : Tr
             )
         }
         return socket.fold(
-            onSuccess = { io -> reached(io, request, address) },
+            onSuccess = { io -> guarded(io) { reached(io, request, address) } },
             onFailure = { thrown -> failed(request, thrown.toString()) },
         )
+    }
+
+    private inline fun guarded(io: SocketIo, open: () -> TransportOpen): TransportOpen {
+        var opened: TransportOpen? = null
+        try {
+            opened = open()
+            return opened
+        } finally {
+            if (opened !is TransportOpen.Opened) io.close()
+        }
     }
 
     private suspend fun reached(io: SocketIo, request: TransportRequest, address: InetSocketAddress): TransportOpen =

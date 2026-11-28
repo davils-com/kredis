@@ -29,9 +29,12 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.io.Buffer
 import kotlinx.io.readString
@@ -39,6 +42,7 @@ import kotlinx.io.writeString
 import java.nio.ByteBuffer
 import javax.net.ssl.SSLEngineResult
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 private const val LARGE: Int = 100_000
@@ -108,6 +112,26 @@ class TlsChannelTest : FunSpec({
             val peers = TlsPeers.of(tasks(), serverProtocols = listOf("TLSv1.2"))
             val server = async { peers.server.handshake() }
             peers.client.handshake() shouldBe "the handshake settled on TLSv1.2 instead of TLSv1.3"
+            server.cancel()
+        }
+
+        test("closes its socket when the handshake is cancelled while a task of the engine runs") {
+            val peers = TlsPeers.of(tasks())
+            val running = AtomicReference<Job?>(null)
+            peers.clientEngine.tasks += Runnable { running.load()?.cancel() }
+            val attempt = launch(start = CoroutineStart.LAZY) { peers.client.handshake() }
+            running.store(attempt)
+            attempt.start()
+            attempt.join()
+            attempt.isCancelled shouldBe true
+            peers.clientSocket.isOpen shouldBe false
+        }
+
+        test("closes its socket when the handshake fails") {
+            val peers = TlsPeers.of(tasks(), TestPki.create())
+            val server = async { peers.server.handshake() }
+            peers.client.handshake().shouldNotBeNull()
+            peers.clientSocket.isOpen shouldBe false
             server.cancel()
         }
 
