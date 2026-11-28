@@ -318,6 +318,7 @@ public final class com/davils/kredis/patterns/lock/LocksConfiguration : com/davi
 	public final fun getRenewal-UwyO8pc ()J
 	public final fun getRetryInterval-UwyO8pc ()J
 	public final fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
+	public final fun getValidity-UwyO8pc ()J
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
@@ -373,6 +374,7 @@ public final class com/davils/kredis/patterns/queue/QueueBuilder : com/davils/ko
 	public final fun getName ()Ljava/lang/String;
 	public final fun getPrefix ()Ljava/lang/String;
 	protected fun getSubject ()Ljava/lang/String;
+	public final fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
 	public final fun getVisibilityTimeout-UwyO8pc ()J
 	public final fun setBackoff (Lcom/davils/kontinuity/core/backoff/Backoff;)V
 	public final fun setBatchSize (J)V
@@ -385,6 +387,7 @@ public final class com/davils/kredis/patterns/queue/QueueBuilder : com/davils/ko
 	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
 	public final fun setName (Ljava/lang/String;)V
 	public final fun setPrefix (Ljava/lang/String;)V
+	public final fun setTimeSource (Lkotlin/time/TimeSource$WithComparableMarks;)V
 	public final fun setVisibilityTimeout-LRDsOJo (J)V
 }
 
@@ -406,6 +409,7 @@ public final class com/davils/kredis/patterns/queue/QueueConfiguration : com/dav
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getPrefix ()Ljava/lang/String;
+	public final fun getTimeSource ()Lkotlin/time/TimeSource$WithComparableMarks;
 	public final fun getVisibilityTimeout-UwyO8pc ()J
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
