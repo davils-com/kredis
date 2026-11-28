@@ -17,7 +17,7 @@
 package com.davils.kredis.core.internal.protocol
 
 internal sealed interface LineRead {
-    data class Line(val text: String) : LineRead
+    data class Line(val text: String, val size: Long) : LineRead
 
     data class Failed(val read: RespRead) : LineRead
 }

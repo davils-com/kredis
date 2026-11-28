@@ -28,9 +28,16 @@ import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.Codepoint
 import io.kotest.property.arbitrary.byte
 import io.kotest.property.arbitrary.byteArray
+import io.kotest.property.arbitrary.choice
+import io.kotest.property.arbitrary.cyrillic
+import io.kotest.property.arbitrary.egyptianHieroglyphs
+import io.kotest.property.arbitrary.hiragana
 import io.kotest.property.arbitrary.int
+import io.kotest.property.arbitrary.map
+import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 import kotlinx.io.Buffer
 import kotlinx.io.bytestring.encodeToByteString
@@ -70,6 +77,26 @@ private fun depthOf(reply: Reply): Int {
 }
 
 private val CRLF: String = charArrayOf('\r', '\n').concatToString()
+
+private const val REPLY_BYTES: Long = 200L
+private const val WIDE_CHARACTERS: Int = 20
+private const val TAIL: Int = 4
+private const val MOST_WIDE: Int = 16
+
+private const val WIDE_ELEMENTS: Int = 3
+
+private val wideTexts: Arb<String> = Arb.choice(
+    Arb.string(0..MOST_WIDE, Codepoint.cyrillic()),
+    Arb.string(0..MOST_WIDE, Codepoint.hiragana()),
+    Arb.string(0..MOST_WIDE, Codepoint.egyptianHieroglyphs()),
+)
+
+private val wideStatuses: Arb<Reply> = wideTexts.map(Reply::Status)
+
+private fun wideReply(tail: Int): String {
+    val wide = "+" + "\u4e00".repeat(WIDE_CHARACTERS) + CRLF
+    return "*${WIDE_ELEMENTS + 1}$CRLF" + wide.repeat(WIDE_ELEMENTS) + "+" + "a".repeat(tail) + CRLF
+}
 
 class RespReaderTest : FunSpec({
     context("scalars") {
@@ -163,6 +190,17 @@ class RespReaderTest : FunSpec({
             readOf("+" + "a".repeat(SMALL * 2), limits, chunk = 1).shouldBeInstanceOf<RespRead.Malformed>()
         }
 
+        test("count the bytes of multibyte text as they arrive and refuse one byte past the limit") {
+            val limits = limitsOf {
+                maxLineLength = SMALL
+                maxReplyBytes = REPLY_BYTES
+            }
+            val bytes = wideReply(TAIL).encodeToByteArray()
+            bytes.size shouldBe REPLY_BYTES.toInt()
+            readOf(wideReply(TAIL), limits).shouldBeInstanceOf<RespRead.Frame>()
+            readOf(wideReply(TAIL + 1), limits).shouldBeInstanceOf<RespRead.Malformed>()
+        }
+
         test("count the elements of the whole reply") {
             val limits = limitsOf { maxElements = 3 }
             readOf("*1$CRLF*2$CRLF:1$CRLF:2$CRLF", limits).shouldBeInstanceOf<RespRead.Frame>()
@@ -227,6 +265,15 @@ class RespReaderTest : FunSpec({
                 val prefix = bytes.copyOf(cut % bytes.size)
                 val read = RespReader(DrainedInput(prefix), limitsOf()).read()
                 read.shouldBeInstanceOf<RespRead.Ended>()
+            }
+        }
+
+        test("spends exactly the bytes of the wire on every reply, however wide its characters") {
+            checkAll(Arb.choice(replies(), wideStatuses)) { reply ->
+                val bytes = encoded(reply)
+                val reader = RespReader(DrainedInput(bytes), limitsOf())
+                reader.read().shouldBeInstanceOf<RespRead.Frame>().reply shouldBe reply
+                reader.size shouldBe bytes.size.toLong()
             }
         }
 

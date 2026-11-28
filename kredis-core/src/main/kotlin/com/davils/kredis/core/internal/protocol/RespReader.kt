@@ -39,32 +39,32 @@ internal class RespReader(private val input: RespInput, private val limits: Repl
     private suspend fun frame(depth: Int): RespRead {
         if (depth > limits.maxDepth) return RespRead.Malformed("the reply nests deeper than ${limits.maxDepth}")
         return when (val line = line()) {
-            is LineRead.Line -> described(line.text, depth)
+            is LineRead.Line -> described(line, depth)
             is LineRead.Failed -> line.read
         }
     }
 
-    private suspend fun described(text: String, depth: Int): RespRead {
-        val read = header(text, depth)
-        if (!isAttribute(text) || read !is RespRead.Frame) return read
-        return when (val line = line()) {
-            is LineRead.Line -> attributed(line.text, depth)
-            is LineRead.Failed -> line.read
+    private suspend fun described(line: LineRead.Line, depth: Int): RespRead {
+        val read = header(line, depth)
+        if (!isAttribute(line) || read !is RespRead.Frame) return read
+        return when (val next = line()) {
+            is LineRead.Line -> attributed(next, depth)
+            is LineRead.Failed -> next.read
         }
     }
 
-    private suspend fun attributed(text: String, depth: Int): RespRead {
-        if (isAttribute(text)) return RespRead.Malformed(REPEATED_ATTRIBUTE)
-        return header(text, depth)
+    private suspend fun attributed(line: LineRead.Line, depth: Int): RespRead {
+        if (isAttribute(line)) return RespRead.Malformed(REPEATED_ATTRIBUTE)
+        return header(line, depth)
     }
 
-    private fun isAttribute(text: String): Boolean = text.firstOrNull() == RespMarkers.ATTRIBUTE
+    private fun isAttribute(line: LineRead.Line): Boolean = line.text.firstOrNull() == RespMarkers.ATTRIBUTE
 
-    private suspend fun header(text: String, depth: Int): RespRead {
-        val spent = budget.bytes(text.length.toLong() + 2)
-        val reader = text.firstOrNull()?.let(readers::get)
+    private suspend fun header(line: LineRead.Line, depth: Int): RespRead {
+        val spent = budget.bytes(line.size)
+        val reader = line.text.firstOrNull()?.let(readers::get)
         if (spent != null || reader == null) return RespRead.Malformed(spent ?: UNKNOWN_MARKER)
-        return reader(this, text.substring(1), depth)
+        return reader(this, line.text.substring(1), depth)
     }
 
     private fun frameOf(reply: Reply): RespRead = RespRead.Frame(reply)
@@ -132,7 +132,7 @@ internal class RespReader(private val input: RespInput, private val limits: Repl
         if (problem != null) return problem
         val text = buffer.readString(end - 1)
         buffer.skip(2)
-        return LineRead.Line(text)
+        return LineRead.Line(text = text, size = end + 1)
     }
 
     private fun isTerminated(): Boolean = buffer.readByte() == RespMarkers.CR && buffer.readByte() == RespMarkers.LF
