@@ -23,6 +23,8 @@ internal class ReplyBudget(private val limits: ReplyLimits) {
 
     private var bytes: Long = 0L
 
+    val spent: Long get() = bytes
+
     fun reset() {
         elements = 0L
         bytes = 0L

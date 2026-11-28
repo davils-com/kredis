@@ -59,21 +59,22 @@ internal class ConnectionFactory(
         diagnostics = diagnostics,
     )
 
-    suspend fun open(isTracked: Boolean = false): Outcome<Connection, ClientFailure> = guard.connect {
-        val started = timeSource.markNow()
-        val result = attempt(isTracked)
-        when (result) {
-            is Outcome.Success -> wiring.observer.opened(
-                node = node,
-                connection = result.value.id,
-                info = checkNotNull(result.value.info),
-                duration = started.elapsedNow(),
-            )
+    suspend fun open(isTracked: Boolean = false, isListened: Boolean = isTracked): Outcome<Connection, ClientFailure> =
+        guard.connect {
+            val started = timeSource.markNow()
+            val result = attempt(isTracked, isListened)
+            when (result) {
+                is Outcome.Success -> wiring.observer.opened(
+                    node = node,
+                    connection = result.value.id,
+                    info = checkNotNull(result.value.info),
+                    duration = started.elapsedNow(),
+                )
 
-            is Outcome.Failure -> wiring.observer.failed(node, result.failure, started.elapsedNow())
+                is Outcome.Failure -> wiring.observer.failed(node, result.failure, started.elapsedNow())
+            }
+            result
         }
-        result
-    }
 
     suspend fun reauthenticate(connection: Connection): Boolean {
         val failure = handshake.reauthenticate(connection) ?: return true
@@ -81,7 +82,7 @@ internal class ConnectionFactory(
         return false
     }
 
-    private suspend fun attempt(isTracked: Boolean): Outcome<Connection, ClientFailure> {
+    private suspend fun attempt(isTracked: Boolean, isListened: Boolean): Outcome<Connection, ClientFailure> {
         val channel = when (val opened = transport.open(request)) {
             is TransportOpen.Opened -> opened.channel
             is TransportOpen.Failed -> return Outcome.Failure(opened.failure)
@@ -90,11 +91,10 @@ internal class ConnectionFactory(
             id = wiring.ids.incrementAndFetch(),
             node = node,
             channel = channel,
-            limits = configuration.limits,
+            settings = ConnectionSettings.of(configuration, isListened),
             timeSource = timeSource,
             listener = wiring.listener,
             diagnostics = diagnostics,
-            pushCapacity = configuration.connection.pushCapacity,
         )
         connection.start(scope)
         val timeout = configuration.connection.connectTimeout

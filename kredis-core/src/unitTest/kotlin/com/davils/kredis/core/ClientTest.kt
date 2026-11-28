@@ -66,6 +66,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.yield
+import kotlinx.io.bytestring.ByteString
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
@@ -84,6 +85,8 @@ private const val SELECT: String = "SELECT"
 private const val BLPOP: String = "BLPOP"
 private const val EXEC: String = "EXEC"
 private const val UNWATCH: String = "UNWATCH"
+private const val MANY_PUSHES: Int = 2_000
+private const val LARGE_PUSH: Int = 64 * 1_024
 
 private fun storeServer(): ScriptedServer {
     val store = Store()
@@ -516,11 +519,25 @@ class ClientTest : FunSpec({
             dedicated.protocol shouldBe Protocol.Resp3
             dedicated.toString() shouldBe "DedicatedConnection(1, isOpen=true)"
             dedicated.post(command("SUBSCRIBE", Decoders.unit) { token("c") }) shouldBe Outcome.Success(Unit)
-            dedicated.pushes.receive() shouldBe push(bulk("subscribe"), bulk("c"), integer(1))
+            dedicated.pushes.first() shouldBe push(bulk("subscribe"), bulk("c"), integer(1))
             dedicated.execute(get("a")) shouldBe Outcome.Success("OK")
             dedicated.close()
             dedicated.isOpen shouldBe false
             dedicated.failure shouldBe ClientFailure.Closed
+        }
+    }
+
+    context("push messages nobody listens to").config(coroutineTestScope = true) {
+        test("break a pooled connection at once instead of piling up") {
+            val large = Reply.Bulk(ByteString(ByteArray(LARGE_PUSH)))
+            val flood = List(MANY_PUSHES) { push(bulk("message"), large) } + bulk("x")
+            val server = ScriptedServer { command -> flood.takeIf { command.first() == "GET" } }
+            val transport = ScriptedTransport(server)
+            val client = clientOf(transport) { resilience { attempts = 1 } }
+            val leased = client.exclusive { execute(get("a")) }
+            val result = leased.value()
+            result?.failure().shouldBeInstanceOf<ClientFailure.Protocol>()
+            transport.channels.single().isClosed shouldBe true
         }
     }
 

@@ -183,7 +183,8 @@ class TelemetryTest : FunSpec({
             gone.cancel()
             val channel = transport.channels.single()
             channel.send(bulk("late"))
-            channel.sendRaw(pushes(listOf("a", "b")))
+            client.dedicated()
+            transport.channels.last().sendRaw(pushes(listOf("a", "b")))
             testScheduler.runCurrent()
             registry.total(Meters.ORPHANED) shouldBe 1.0
             registry.total(Meters.DROPPED) shouldBe 1.0

@@ -25,10 +25,10 @@ import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.connection.DedicatedConnection
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Reply
-import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.Flow
 
 internal class DedicatedPushConnection(private val connection: DedicatedConnection) : PushConnection {
-    override val pushes: ReceiveChannel<Reply.Push> get() = connection.pushes
+    override val pushes: Flow<Reply.Push> get() = connection.pushes
 
     override val protocol: Protocol? get() = connection.protocol
 

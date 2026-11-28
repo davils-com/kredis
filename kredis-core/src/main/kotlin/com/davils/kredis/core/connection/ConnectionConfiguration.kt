@@ -87,6 +87,13 @@ public class ConnectionConfiguration internal constructor(builder: ConnectionBui
     public val pushCapacity: Int = builder.pushCapacity
 
     /**
+     * How many bytes of push messages a connection keeps for a reader.
+     *
+     * @since 1.0.0
+     */
+    public val pushBufferBytes: Int = builder.pushBufferBytes
+
+    /**
      * The resolver of host names, or `null` for the resolver of the operating system.
      *
      * @since 1.0.0
@@ -119,6 +126,7 @@ public class ConnectionConfiguration internal constructor(builder: ConnectionBui
         positive(::commandTimeout, commandTimeout)
         within(::multiplexing, multiplexing, 1..Limits.MAX_MULTIPLEXING)
         within(::pushCapacity, pushCapacity, 1..Limits.MAX_PUSH_CAPACITY)
+        within(::pushBufferBytes, pushBufferBytes, 1..Limits.MAX_PUSH_BUFFER_BYTES)
         setup(::setup, setup)
         val name = clientName ?: return
         clientName(::clientName, name, Limits.MAX_CLIENT_NAME_LENGTH)

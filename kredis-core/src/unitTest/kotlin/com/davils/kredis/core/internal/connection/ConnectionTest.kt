@@ -17,6 +17,7 @@
 package com.davils.kredis.core.internal.connection
 
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kredis.core.Limits
 import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.ServerInfo
 import com.davils.kredis.core.connection.HeartbeatBuilder
@@ -31,12 +32,12 @@ import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.internal.telemetry.Diagnostics
 import com.davils.kredis.core.internal.transport.TransportChannel
 import com.davils.kredis.core.reply.Reply
-import com.davils.kredis.core.reply.ReplyLimitsBuilder
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.TestScope
 import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.longs.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.Arb
@@ -48,31 +49,38 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.yield
+import kotlinx.io.bytestring.ByteString
 import kotlin.time.Duration.Companion.seconds
 
 private const val MESSAGE: String = "message"
+private const val DROPPED: String = "dropped"
 private const val SUBSCRIBE: String = "SUBSCRIBE"
 private const val MOST_ATTRIBUTES: Int = 100_000
 private const val ATTRIBUTE_RUNS: Int = 12
+private const val MANY_PUSHES: Int = 2_000
+private const val LARGE_PUSH: Int = 16 * 1_024
+private const val PUSH_BUDGET: Long = 256L * 1_024
 private val CRLF: String = charArrayOf('\r', '\n').concatToString()
 
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.connectionOf(
     channel: TransportChannel,
     recorder: Recorder = Recorder(),
-    pushCapacity: Int = 4,
+    settings: ConnectionSettings = settingsOf(),
 ): Connection {
     val connection = Connection(
         id = 1L,
         node = "node:1",
         channel = channel,
-        limits = ReplyLimitsBuilder().build(),
+        settings = settings,
         timeSource = testScheduler.timeSource,
         listener = recorder,
         diagnostics = Diagnostics(isEnabled = true),
-        pushCapacity = pushCapacity,
     )
     connection.start(backgroundScope)
     return connection
@@ -95,18 +103,18 @@ class ConnectionTest : FunSpec({
             val channel = ScriptedChannel(ScriptedServer { listOf(push(bulk(MESSAGE)), bulk("reply")) })
             val connection = connectionOf(channel)
             connection.single(Frame.of("PING")) shouldBe Outcome.Success(bulk("reply"))
-            connection.pushes.receive() shouldBe push(bulk(MESSAGE))
+            connection.pushes.first() shouldBe push(bulk(MESSAGE))
         }
 
         test("drops the oldest push nobody reads and counts it") {
             val recorder = Recorder()
             val channel = ScriptedChannel(ScriptedServer { emptyList() })
-            val connection = connectionOf(channel, recorder, pushCapacity = 1)
+            val connection = connectionOf(channel, recorder, settingsOf(pushCapacity = 1))
             channel.send(push(bulk("1")))
             channel.send(push(bulk("2")))
             yield()
-            connection.pushes.receive() shouldBe push(bulk("2"))
-            recorder.events shouldContain "dropped"
+            connection.pushes.first() shouldBe push(bulk("2"))
+            recorder.events shouldContain DROPPED
         }
 
         test("keeps order when a caller left before its reply") {
@@ -192,11 +200,10 @@ class ConnectionTest : FunSpec({
                 id = 2L,
                 node = "node:2",
                 channel = channel,
-                limits = ReplyLimitsBuilder().build(),
+                settings = settingsOf(pushCapacity = 1),
                 timeSource = testScheduler.timeSource,
                 listener = Recorder(),
                 diagnostics = Diagnostics(isEnabled = false),
-                pushCapacity = 1,
             )
             connection.protocol shouldBe null
             connection.close()
@@ -218,7 +225,7 @@ class ConnectionTest : FunSpec({
             val connection = connectionOf(channel)
             connection.subscribe()
             channel.send(Reply.Elements(listOf(bulk(MESSAGE), bulk("news"), bulk("hello"))))
-            connection.pushes.receive() shouldBe push(bulk(MESSAGE), bulk("news"), bulk("hello"))
+            connection.pushes.first() shouldBe push(bulk(MESSAGE), bulk("news"), bulk("hello"))
             connection.single(Frame.of("PING")) shouldBe Outcome.Success(bulk("PING"))
             channel.send(Reply.Elements(listOf(bulk("other"))))
             yield()
@@ -246,6 +253,44 @@ class ConnectionTest : FunSpec({
             server.names shouldBe listOf("PING")
             connection.isOpen shouldBe false
             connection.failure.shouldBeInstanceOf<ClientFailure.Timeout>()
+        }
+
+        test("breaks with a protocol failure on a push nobody listens to and keeps nothing of it") {
+            val recorder = Recorder()
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = connectionOf(channel, recorder, settingsOf(isListened = false))
+            channel.send(push(bulk(MESSAGE)))
+            yield()
+            connection.failure.shouldBeInstanceOf<ClientFailure.Protocol>()
+            connection.bufferedBytes shouldBe 0L
+            channel.isClosed shouldBe true
+        }
+
+        test("keeps no more bytes of pushes than its budget, however many arrive") {
+            val recorder = Recorder()
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val settings = settingsOf(pushCapacity = Limits.MAX_PUSH_CAPACITY, pushBytes = PUSH_BUDGET)
+            val connection = connectionOf(channel, recorder, settings)
+            repeat(MANY_PUSHES) { index ->
+                channel.send(push(bulk(index.toString()), Reply.Bulk(ByteString(ByteArray(LARGE_PUSH)))))
+                yield()
+                connection.bufferedBytes shouldBeLessThanOrEqual PUSH_BUDGET
+            }
+            val kept = connection.pushes.take(connection.bufferedBytes.toInt() / LARGE_PUSH).toList()
+            kept.last().elements.first() shouldBe bulk((MANY_PUSHES - 1).toString())
+            recorder.events.count { event -> event == DROPPED } shouldBe MANY_PUSHES - kept.size
+            connection.isOpen shouldBe true
+        }
+
+        test("drops a push larger than its budget at once") {
+            val recorder = Recorder()
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = connectionOf(channel, recorder, settingsOf(pushBytes = LARGE_PUSH.toLong()))
+            channel.send(push(Reply.Bulk(ByteString(ByteArray(LARGE_PUSH)))))
+            channel.send(push(bulk(MESSAGE)))
+            connection.pushes.first() shouldBe push(bulk(MESSAGE))
+            recorder.events.toList() shouldBe listOf(DROPPED)
+            connection.bufferedBytes shouldBe 0L
         }
 
         test("breaks with a protocol failure on attributes in a row instead of overflowing its stack") {
@@ -288,11 +333,10 @@ class ConnectionTest : FunSpec({
                 id = 3L,
                 node = "node:3",
                 channel = FailingRead(::StackOverflowError, channel),
-                limits = ReplyLimitsBuilder().build(),
+                settings = settingsOf(pushCapacity = 1),
                 timeSource = testScheduler.timeSource,
                 listener = Recorder(),
                 diagnostics = Diagnostics(isEnabled = false),
-                pushCapacity = 1,
             )
             connection.start(scope)
             escaped.await().shouldBeInstanceOf<StackOverflowError>()

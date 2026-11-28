@@ -21,10 +21,10 @@ import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Reply
-import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.Flow
 
 internal interface PushConnection {
-    val pushes: ReceiveChannel<Reply.Push>
+    val pushes: Flow<Reply.Push>
 
     val protocol: Protocol?
 

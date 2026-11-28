@@ -32,19 +32,20 @@ import com.davils.kredis.core.internal.transport.TransportChannel
 import com.davils.kredis.core.internal.transport.TransportRead
 import com.davils.kredis.core.internal.transport.TransportWrite
 import com.davils.kredis.core.reply.Reply
-import com.davils.kredis.core.reply.ReplyLimits
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
 import kotlinx.io.bytestring.decodeToString
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.ComparableTimeMark
@@ -55,11 +56,10 @@ internal class Connection(
     val id: Long,
     val node: String,
     private val channel: TransportChannel,
-    limits: ReplyLimits,
+    private val settings: ConnectionSettings,
     private val timeSource: TimeSource.WithComparableMarks,
     private val listener: ConnectionListener,
     private val diagnostics: Diagnostics,
-    pushCapacity: Int,
 ) {
     private val pending = ConcurrentLinkedQueue<PendingReply>()
 
@@ -74,13 +74,15 @@ internal class Connection(
 
     private val lastActivity = AtomicReference(timeSource.markNow())
 
-    private val reader = RespReader(input = ::fill, limits = limits)
+    private val reader = RespReader(input = ::fill, limits = settings.limits)
 
-    private val pushChannel = Channel<Reply.Push>(
-        capacity = pushCapacity,
+    private val pushChannel = Channel<SizedPush>(
+        capacity = settings.pushCapacity,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
-        onUndeliveredElement = { listener.pushDropped(id) },
+        onUndeliveredElement = ::undelivered,
     )
+
+    private val buffered = AtomicLong(0L)
 
     private val readerJob = AtomicReference<Job?>(null)
 
@@ -88,13 +90,17 @@ internal class Connection(
 
     private val subscriber = AtomicBoolean(false)
 
-    val pushes: ReceiveChannel<Reply.Push> get() = pushChannel
+    val pushes: Flow<Reply.Push> = flow {
+        for (sized in pushChannel) emit(taken(sized))
+    }
 
     val isOpen: Boolean get() = broken.load() == null
 
     val failure: ClientFailure? get() = broken.load()
 
     val outstanding: Int get() = outbox.waiting + pending.size
+
+    val bufferedBytes: Long get() = buffered.load()
 
     val info: ServerInfo? get() = negotiated.load()
 
@@ -178,14 +184,37 @@ internal class Connection(
     private fun deliver(reply: Reply) {
         lastActivity.store(timeSource.markNow())
         val push = reply as? Reply.Push ?: subscriptionOf(reply)
-        if (push != null) {
-            pushChannel.trySend(push)
-            return
-        }
+        if (push != null) return buffer(push)
         val entry = pending.poll()
         if (entry == null) return breakWith(ClientFailure.Protocol(diagnostics.of(UNEXPECTED_REPLY)))
         entry.complete(Outcome.Success(reply))
         if (entry.isOrphaned) listener.orphaned(id)
+    }
+
+    private fun buffer(push: Reply.Push) {
+        if (!settings.isListened) return breakWith(ClientFailure.Protocol(diagnostics.of(UNEXPECTED_PUSH)))
+        val size = reader.size
+        if (size > settings.pushBytes) return listener.pushDropped(id)
+        madeRoom(size)
+        buffered.addAndFetch(size)
+        pushChannel.trySend(SizedPush(push, size))
+    }
+
+    private fun madeRoom(size: Long) {
+        while (buffered.load() + size > settings.pushBytes) {
+            val oldest = pushChannel.tryReceive().getOrNull() ?: return
+            undelivered(oldest)
+        }
+    }
+
+    private fun taken(sized: SizedPush): Reply.Push {
+        buffered.addAndFetch(-sized.size)
+        return sized.push
+    }
+
+    private fun undelivered(sized: SizedPush) {
+        taken(sized)
+        listener.pushDropped(id)
     }
 
     private fun subscriptionOf(reply: Reply): Reply.Push? {
@@ -212,6 +241,7 @@ internal class Connection(
 
     private companion object {
         private const val UNEXPECTED_REPLY: String = "the server sent a reply nobody asked for"
+        private const val UNEXPECTED_PUSH: String = "the server sent a push message to a connection nobody listens to"
         private const val UNREADABLE: String = "the reply could not be read"
         private val SUBSCRIPTIONS: Set<String> = setOf(
             "message",

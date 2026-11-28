@@ -23,7 +23,8 @@ import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.pubsub.internal.PushConnection
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.io.bytestring.decodeToString
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.AtomicBoolean
@@ -40,7 +41,7 @@ internal class ScriptedConnection(override val protocol: Protocol? = Protocol.Re
 
     private val broken = AtomicReference<ClientFailure?>(null)
 
-    override val pushes: ReceiveChannel<Reply.Push> get() = inbound
+    override val pushes: Flow<Reply.Push> = inbound.receiveAsFlow()
 
     override val failure: ClientFailure? get() = broken.load()
 

@@ -40,7 +40,7 @@ internal class Tracker(private val scope: CoroutineScope) {
 
     fun follow(connection: Connection) {
         scope.launch {
-            for (push in connection.pushes) delivered(push)
+            connection.pushes.collect(::delivered)
             flow.emit(Invalidation.Everything)
         }
     }

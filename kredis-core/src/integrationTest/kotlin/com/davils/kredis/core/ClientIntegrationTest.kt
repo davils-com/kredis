@@ -169,7 +169,7 @@ class ClientIntegrationTest : FunSpec({
                 val client = TestClients.plain(this, Servers.plain)
                 val dedicated = client.dedicated().value()
                 dedicated.post(raw("SUBSCRIBE", "news")).value()
-                val confirmation = dedicated.pushes.receive()
+                val confirmation = dedicated.pushes.first()
                 confirmation.elements.size shouldBe CONFIRMATION_SIZE
                 dedicated.close()
                 client.close()

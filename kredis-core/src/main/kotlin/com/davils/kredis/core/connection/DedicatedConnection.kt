@@ -26,7 +26,7 @@ import com.davils.kredis.core.internal.execution.Replies
 import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.internal.telemetry.Diagnostics
 import com.davils.kredis.core.reply.Reply
-import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.Flow
 
 /**
  * A connection of its own, outside the multiplexed connections and the pool of its client, for the modules of Kredis
@@ -40,11 +40,13 @@ public class DedicatedConnection internal constructor(
     private val diagnostics: Diagnostics,
 ) {
     /**
-     * The push messages of the server, in order; the oldest are dropped when nobody reads them.
+     * The push messages of the server, in order, until the connection closes; collect it once. The oldest are
+     * dropped and counted when more than `ConnectionConfiguration.pushCapacity` of them or more than
+     * `ConnectionConfiguration.pushBufferBytes` of their bytes wait for the collector.
      *
      * @since 1.0.0
      */
-    public val pushes: ReceiveChannel<Reply.Push> get() = connection.pushes
+    public val pushes: Flow<Reply.Push> get() = connection.pushes
 
     /**
      * Whether the connection is open.

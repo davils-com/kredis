@@ -120,6 +120,19 @@ public class ConnectionBuilder internal constructor() : ValidatingBuilder<Connec
         }
 
     /**
+     * How many bytes of push messages, as they arrived on the wire, a connection keeps for a reader before it drops
+     * the oldest, from 1 to `Limits.MAX_PUSH_BUFFER_BYTES`; 64 MiB by default. A push larger than this is dropped
+     * at once. Every dropped push is counted.
+     *
+     * @since 1.0.0
+     */
+    public var pushBufferBytes: Int = DEFAULT_PUSH_BUFFER_BYTES
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
      * The resolver of host names; the resolver of the operating system by default, called on the dispatcher of the
      * client.
      *
@@ -202,5 +215,12 @@ public class ConnectionBuilder internal constructor() : ValidatingBuilder<Connec
          * @since 1.0.0
          */
         public const val DEFAULT_PUSH_CAPACITY: Int = 1_024
+
+        /**
+         * How many bytes of push messages a connection keeps unless another count is set.
+         *
+         * @since 1.0.0
+         */
+        public const val DEFAULT_PUSH_BUFFER_BYTES: Int = 64 * 1_024 * 1_024
     }
 }

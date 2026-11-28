@@ -86,11 +86,10 @@ private fun TestScope.connectionOf(
         id = 1L,
         node = "node:1",
         channel = channel,
-        limits = LIMITS,
+        settings = settingsOf(pushCapacity = 1, limits = LIMITS),
         timeSource = testScheduler.timeSource,
         listener = recorder,
         diagnostics = Diagnostics(isEnabled = true),
-        pushCapacity = 1,
     )
     if (isStarted) connection.start(backgroundScope)
     return connection

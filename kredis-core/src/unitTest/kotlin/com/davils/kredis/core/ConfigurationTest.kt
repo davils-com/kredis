@@ -195,6 +195,7 @@ class ConfigurationTest : FunSpec({
                     commandTimeout = Duration.INFINITE
                     multiplexing = Limits.MAX_MULTIPLEXING + 1
                     pushCapacity = 0
+                    pushBufferBytes = Limits.MAX_PUSH_BUFFER_BYTES + 1
                     clientName = "has space"
                     heartbeat {
                         interval = Duration.ZERO
@@ -206,6 +207,7 @@ class ConfigurationTest : FunSpec({
                 "connection.commandTimeout" to ViolationCodes.INVALID_DURATION,
                 "connection.multiplexing" to ViolationCodes.INVALID_SIZE,
                 "connection.pushCapacity" to ViolationCodes.INVALID_SIZE,
+                "connection.pushBufferBytes" to ViolationCodes.INVALID_SIZE,
                 "connection.clientName" to ViolationCodes.INVALID_NAME,
                 "connection.heartbeat.interval" to ViolationCodes.INVALID_DURATION,
                 "connection.heartbeat.timeout" to ViolationCodes.INVALID_DURATION,
@@ -215,6 +217,7 @@ class ConfigurationTest : FunSpec({
                 connection {
                     multiplexing = Limits.MAX_MULTIPLEXING
                     pushCapacity = Limits.MAX_PUSH_CAPACITY
+                    pushBufferBytes = Limits.MAX_PUSH_BUFFER_BYTES
                     clientName = "a".repeat(Limits.MAX_CLIENT_NAME_LENGTH)
                 }
             }.shouldBeEmpty()

@@ -255,7 +255,7 @@ public class PubSub internal constructor(
         moved(PubSubState.Subscribed)
         telemetry.subscribed(topics = topics, isResubscribed = hasServed)
         pacer.reset()
-        for (push in connection.pushes) dispatched(push)
+        connection.pushes.collect(::dispatched)
     }
 
     private suspend fun attached(connection: PushConnection): Int? {

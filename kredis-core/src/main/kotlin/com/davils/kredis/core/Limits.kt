@@ -94,6 +94,13 @@ public object Limits {
     public const val MAX_PUSH_CAPACITY: Int = 65_536
 
     /**
+     * The most bytes of push messages a connection keeps for a reader before it drops the oldest.
+     *
+     * @since 1.0.0
+     */
+    public const val MAX_PUSH_BUFFER_BYTES: Int = 1_024 * 1_024 * 1_024
+
+    /**
      * The most prefixes client tracking broadcasts for.
      *
      * @since 1.0.0

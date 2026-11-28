@@ -318,7 +318,7 @@ public class Client internal constructor(
     @DavilsInternal
     public suspend fun dedicated(isSubscriber: Boolean = false): Outcome<DedicatedConnection, ClientFailure> =
         admitted {
-            factory.open().map { connection ->
+            factory.open(isListened = true).map { connection ->
                 if (isSubscriber) connection.subscribe()
                 dedicatedConnections += connection
                 DedicatedConnection(connection, diagnostics)

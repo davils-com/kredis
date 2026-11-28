@@ -29,6 +29,8 @@ internal class RespReader(private val input: RespInput, private val limits: Repl
 
     private val budget = ReplyBudget(limits)
 
+    val size: Long get() = budget.spent
+
     suspend fun read(): RespRead {
         budget.reset()
         return frame(depth = 0)
