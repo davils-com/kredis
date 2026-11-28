@@ -34,8 +34,12 @@ import com.davils.kredis.scripting.Script
 import com.davils.kredis.scripting.evaluate
 
 /**
- * A rate limiter in Redis, shared by every process that names the same prefix: each key has a limit of its own,
- * counted atomically by a Lua script with the clock of the server, so the clocks of the processes do not matter. A
+ * A rate limiter in Redis, shared by every process that names the same prefix and the same limit: each key has a
+ * count of its own, kept atomically by a Lua script with the clock of the server, so the clocks of the processes do
+ * not matter. The key in Redis is the prefix, `bucket` or `window`, the permits, the period in microseconds and the
+ * key, joined by colons, so two limiters with different limits on one key never share or refill each other's count,
+ * while equal limits share it across processes; a hash tag in the key, such as `{tenant}`, still decides the slot in
+ * a cluster. A
  * request never waits; a denied one says when to ask again. The script is never tried again once it may have reached
  * the server, so a failure of Redis may leave a permit spent. A limiter is safe to use from many coroutines at once.
  *
@@ -47,6 +51,8 @@ public class RateLimiter internal constructor(
     public val configuration: RateLimiterConfiguration,
     private val commands: Commands,
 ) {
+    private val base: String = baseOf(configuration)
+
     private val telemetry = Telemetry(
         pattern = Telemetry.RATE_LIMIT,
         source = configuration.prefix,
@@ -70,7 +76,7 @@ public class RateLimiter internal constructor(
         if (refusal != null) return Outcome.Failure(refusal)
         val decided = commands.evaluate(
             script = scriptOf(limit),
-            keys = listOf(Key.of("${configuration.prefix}$key")),
+            keys = listOf(Key.of("$base$key")),
             arguments = argumentsOf(limit, permits),
         )
         decided.onSuccess { decision -> telemetry.counted(outcomeOf(decision)) }
@@ -94,6 +100,15 @@ public class RateLimiter internal constructor(
 
     override fun toString(): String = "RateLimiter(${configuration.prefix}, ${configuration.limit})"
 
+    private fun baseOf(configuration: RateLimiterConfiguration): String {
+        val limit = configuration.limit
+        val kind = when (limit) {
+            is RateLimit.TokenBucket -> BUCKET
+            is RateLimit.SlidingWindow -> WINDOW
+        }
+        return "${configuration.prefix}$kind:${limit.permits}:${limit.period.inWholeMicroseconds}:"
+    }
+
     private fun scriptOf(limit: RateLimit): Script<RateDecision> = when (limit) {
         is RateLimit.TokenBucket -> RateScripts.tokenBucket
         is RateLimit.SlidingWindow -> RateScripts.slidingWindow
@@ -110,5 +125,11 @@ public class RateLimiter internal constructor(
     private fun outcomeOf(decision: RateDecision): String = when (decision) {
         is RateDecision.Allowed -> Outcomes.ALLOWED
         is RateDecision.Denied -> Outcomes.DENIED
+    }
+
+    private companion object {
+        private const val BUCKET: String = "bucket"
+
+        private const val WINDOW: String = "window"
     }
 }

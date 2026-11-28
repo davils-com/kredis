@@ -38,6 +38,9 @@ import kotlin.time.Duration.Companion.minutes
 private const val REQUESTS: Int = 50
 private const val BUCKET_PERMITS: Long = 10
 private const val WINDOW_PERMITS: Long = 5
+private const val STRICT_PERMITS: Long = 5
+private const val LOOSE_PERMITS: Long = 1_000
+private const val LOGINS: Int = 20
 
 private fun keyOf(): String = "user-${UUID.randomUUID()}"
 
@@ -80,6 +83,25 @@ class RateLimiterIntegrationTest : FunSpec({
                 val denied = limiter.acquire(key, permits = 2)
                 val decision = denied.shouldBeInstanceOf<Outcome.Success<RateDecision>>().value
                 decision.shouldBeInstanceOf<RateDecision.Denied>().retryAfter.isPositive() shouldBe true
+                client.close()
+            }
+        }
+
+        test("keeps a strict limit while a loose limiter counts the same key") {
+            coroutineScope {
+                val client = TestClients.plain(this, Servers.plain)
+                val strict = rateLimiter(client, RateLimit.TokenBucket(permits = STRICT_PERMITS, period = 1.minutes))
+                val loose = rateLimiter(client, RateLimit.TokenBucket(permits = LOOSE_PERMITS, period = 1.minutes))
+                val key = keyOf()
+
+                val decisions = List(LOGINS) {
+                    loose.acquire(key)
+                    delay(100.milliseconds)
+                    strict.acquire(key)
+                }
+
+                val allowed = decisions.count { outcome -> outcome.getOrNull() is RateDecision.Allowed }
+                allowed shouldBe STRICT_PERMITS.toInt()
                 client.close()
             }
         }

@@ -65,3 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   acquire or the last confirmed renewal was sent and gives it up at `LocksConfiguration.validity`, the lease time less
   1 % and 2 ms, cancelling `withLock` and ending a leadership even while a renewal hangs; a renewal must be shorter
   than that validity.
+- **`kredis-patterns`: rate limiters with different limits no longer share a count.** The key in Redis carries the
+  kind, the permits and the period of the limit, so a loose limiter on a key never refills a strict one; equal limits
+  still share across processes and a hash tag in the key still picks the slot. Two idempotency stores on one prefix
+  are documented as one store.

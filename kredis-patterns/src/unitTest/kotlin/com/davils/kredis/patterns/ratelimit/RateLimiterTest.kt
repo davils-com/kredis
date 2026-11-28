@@ -48,6 +48,7 @@ import kotlin.time.Duration.Companion.seconds
 private const val USER: String = "user-7"
 private val BUCKET: RateLimit = RateLimit.TokenBucket(permits = 10, period = 1.seconds)
 private val WINDOW: RateLimit = RateLimit.SlidingWindow(permits = 5, period = 1.minutes)
+private const val BUCKET_KEY: String = "kredis:rate:bucket:10:1000000:$USER"
 private val STAGE: InstanceName = InstanceName.of("search.limit")
 
 private fun codesOf(outcome: Outcome<RateDecision, ClientFailure>): List<String> {
@@ -75,7 +76,7 @@ class RateLimiterTest : FunSpec({
 
             limiter.acquire(USER) shouldBe Outcome.Success(RateDecision.Allowed(remaining = 9))
             val call = scripted.calls(RateScripts.tokenBucket).single()
-            call.keys shouldBe listOf("kredis:rate:$USER")
+            call.keys shouldBe listOf(BUCKET_KEY)
             call.argv shouldBe listOf("10", "1000000", "1")
         }
 
@@ -97,11 +98,50 @@ class RateLimiterTest : FunSpec({
             limiter.acquire(USER) shouldBe Outcome.Success(RateDecision.Allowed(remaining = 4))
             limiter.acquire(USER)
             val calls = scripted.calls(RateScripts.slidingWindow)
-            calls.first().keys shouldBe listOf("api:$USER")
+            calls.first().keys shouldBe listOf("api:window:5:60000000:$USER")
             val (first, second) = calls
             first.argv.dropLast(1) shouldBe listOf("5", "60000000", "1")
             first.argv.last() shouldMatch Regex("[0-9a-f]{32}")
             (first.argv.last() == second.argv.last()) shouldBe false
+        }
+    }
+
+    context("keys").config(coroutineTestScope = true) {
+        test("keep limiters with different limits on one key apart and share equal limits") {
+            val scripted = Scripted()
+            scripted.on(RateScripts.tokenBucket) { decision(isAllowed = true, remaining = 0, wait = 0) }
+            scripted.on(RateScripts.slidingWindow) { decision(isAllowed = true, remaining = 0, wait = 0) }
+            val limits = listOf(
+                BUCKET,
+                RateLimit.TokenBucket(permits = 10, period = 1.seconds),
+                RateLimit.TokenBucket(permits = 1_000, period = 1.seconds),
+                RateLimit.TokenBucket(permits = 10, period = 2.seconds),
+                RateLimit.SlidingWindow(permits = 10, period = 1.seconds),
+            )
+
+            limits.forEach { limit -> rateLimiter(scripted.commands, limit).acquire(USER) }
+
+            val keys = scripted.recorded.map { command -> command.keys.single() }
+            keys shouldBe listOf(
+                BUCKET_KEY,
+                BUCKET_KEY,
+                "kredis:rate:bucket:1000:1000000:$USER",
+                "kredis:rate:bucket:10:2000000:$USER",
+                "kredis:rate:window:10:1000000:$USER",
+            )
+        }
+
+        test("leave the hash tag of the key in charge of the slot") {
+            val scripted = Scripted()
+            scripted.on(RateScripts.tokenBucket) { decision(isAllowed = true, remaining = 0, wait = 0) }
+
+            rateLimiter(scripted.commands, BUCKET).acquire("{tenant}:user-7")
+
+            val call = scripted.recorded.single()
+            val key = call.keys.single()
+            val tagged = key.substringAfter("{")
+            key shouldBe "kredis:rate:bucket:10:1000000:{tenant}:user-7"
+            tagged.substringBefore("}") shouldBe "tenant"
         }
     }
 

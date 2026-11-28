@@ -43,6 +43,11 @@ import kotlinx.coroutines.withContext
  * the store, so a crashed owner frees its request; a completed request is replayed for the retention of the store. A
  * store is safe to use from many coroutines at once.
  *
+ * The keys of a store are its prefix and the key of a request, nothing else: two stores on one prefix, in one process
+ * or in many, are one store and share every claim and every result, whatever their lease and retention. That is how
+ * the processes of one service share their requests; give stores whose requests must stay apart prefixes of their
+ * own.
+ *
  * @property configuration the configuration.
  * @param commands what runs the scripts, such as a client.
  * @since 1.0.0
