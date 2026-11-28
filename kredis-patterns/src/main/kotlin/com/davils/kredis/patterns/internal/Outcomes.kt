@@ -27,6 +27,7 @@ internal object Outcomes {
     const val IN_PROGRESS: String = "in-progress"
     const val COMPLETED: String = "completed"
     const val DELIVERED: String = "delivered"
+    const val EXPIRED: String = "expired"
     const val DEAD_LETTERED: String = "dead-lettered"
     const val INTERRUPTED: String = "interrupted"
 }

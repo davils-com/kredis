@@ -27,6 +27,7 @@ import com.davils.kore.core.dsl.ValidatingBuilder
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * Describes a [Queue]: its name, the consumer group and the consumer that reads it, how it reads, when an entry is
@@ -88,7 +89,11 @@ public class QueueBuilder internal constructor() : ValidatingBuilder<QueueConfig
 
     /**
      * How many entries a consumer reads or reclaims at once, from 1 to
-     * [com.davils.kredis.patterns.Limits.MAX_BATCH_SIZE]; 16 by default.
+     * [com.davils.kredis.patterns.Limits.MAX_BATCH_SIZE]; 16 by default. The entries of a batch are handed on one at
+     * a time, as the collector asks for them, and only within the first half of [visibilityTimeout] after they were
+     * read, so the collector keeps at least half of it to finish an entry. An entry the collector did not take in
+     * time is left pending, is delivered again once its visibility timeout passed and counts as one delivery towards
+     * [maxDeliveries]; a collector slower than half the visibility timeout per batch should read smaller batches.
      *
      * @since 1.0.0
      */
@@ -152,6 +157,17 @@ public class QueueBuilder internal constructor() : ValidatingBuilder<QueueConfig
      * @since 1.0.0
      */
     public var backoff: Backoff = DEFAULT_BACKOFF
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The source of time the age of the entries of a batch is measured with; the monotonic source by default.
+     *
+     * @since 1.0.0
+     */
+    public var timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic
         set(value) {
             checkOpen()
             field = value

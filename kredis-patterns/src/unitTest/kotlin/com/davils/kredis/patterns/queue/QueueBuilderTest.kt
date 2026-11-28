@@ -27,6 +27,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 private const val NAME: String = "jobs"
 private const val CONSUMER: String = "worker-1"
@@ -55,6 +56,7 @@ class QueueBuilderTest : FunSpec({
             configuration.maxDeliveries shouldBe QueueBuilder.DEFAULT_MAX_DELIVERIES
             configuration.maxLength shouldBe null
             configuration.backoff shouldBe QueueBuilder.DEFAULT_BACKOFF
+            configuration.timeSource shouldBe TimeSource.Monotonic
             configuration.meters shouldBe null
             configuration.events shouldBe null
             configuration.toString() shouldBe "QueueConfiguration(name=jobs, group=workers, consumer=worker-1, " +
@@ -137,6 +139,7 @@ class QueueBuilderTest : FunSpec({
                 { builder.maxDeliveries = 1 },
                 { builder.maxLength = 1 },
                 { builder.backoff = fixed(1.seconds) },
+                { builder.timeSource = TimeSource.Monotonic },
                 { builder.meters = null },
                 { builder.events = null },
             ).forEach { change -> shouldThrow<IllegalStateException> { change() } }

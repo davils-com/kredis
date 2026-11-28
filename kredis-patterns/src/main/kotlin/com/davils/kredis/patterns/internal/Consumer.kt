@@ -36,6 +36,8 @@ import com.davils.kredis.patterns.queue.Delivery
 import com.davils.kredis.patterns.queue.QueueConfiguration
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.ComparableTimeMark
 
 internal class Consumer<V>(
     private val configuration: QueueConfiguration,
@@ -134,25 +136,35 @@ internal class Consumer<V>(
         entries: Outcome<List<StreamEntry>, ClientFailure>,
         attemptOf: (StreamId) -> Long,
     ): Outcome<Unit, ClientFailure> = entries.map { list ->
+        val deadline = configuration.timeSource.markNow() + configuration.handout
         list.forEach { entry ->
             handed(
-                entry,
-                attemptOf(entry.id),
+                entry = entry,
+                attempt = attemptOf(entry.id),
+                deadline = deadline,
             )
         }
     }
 
-    private suspend fun handed(entry: StreamEntry, attempt: Long) {
+    private suspend fun handed(entry: StreamEntry, attempt: Long, deadline: ComparableTimeMark) {
         when (val decoded = decodedOf(entry)) {
             is DecodeResult.Decoded -> {
-                telemetry.counted(Outcomes.DELIVERED)
-                sink.send(Delivery(entry.id, decoded.value, attempt))
+                offered(Delivery(entry.id, decoded.value, attempt), deadline)
             }
 
             is DecodeResult.Rejected -> {
                 graveyard.bury(id = entry.id, deliveries = attempt, reason = DeadLetterReason.Unreadable)
             }
         }
+    }
+
+    private suspend fun offered(delivery: Delivery<V>, deadline: ComparableTimeMark) {
+        val remaining = -deadline.elapsedNow()
+        val handed = withTimeoutOrNull(remaining) {
+            telemetry.counted(Outcomes.DELIVERED)
+            sink.send(delivery)
+        }
+        if (handed == null) telemetry.counted(Outcomes.EXPIRED)
     }
 
     private fun decodedOf(entry: StreamEntry): DecodeResult<V> {

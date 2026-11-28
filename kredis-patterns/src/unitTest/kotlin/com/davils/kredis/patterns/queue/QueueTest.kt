@@ -30,6 +30,7 @@ import com.davils.kredis.patterns.fixture.Recording
 import com.davils.kredis.patterns.fixture.argv
 import com.davils.kredis.patterns.fixture.bulk
 import com.davils.kredis.patterns.fixture.checkEquality
+import com.davils.kredis.patterns.fixture.since
 import com.davils.kredis.patterns.internal.QueueScripts
 import com.davils.kredis.patterns.queue.fixture.DEAD
 import com.davils.kredis.patterns.queue.fixture.GROUP
@@ -48,7 +49,12 @@ import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.io.bytestring.encodeToByteString
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -56,6 +62,10 @@ private const val BUSY_GROUP: String = "BUSYGROUP Consumer Group name already ex
 private const val FIRST: String = "1-0"
 private const val SECOND: String = "2-0"
 private const val THIRD: String = "3-0"
+private const val FOURTH: String = "4-0"
+private const val FIFTH: String = "5-0"
+private const val EXPIRED: Long = 3
+private const val OFFERED: Long = 4
 private const val JOB: String = "job"
 private const val FIRST_VALUE: String = "first"
 private const val SECOND_VALUE: String = "second"
@@ -241,6 +251,36 @@ class QueueTest : FunSpec({
                 PatternEvent.ConsumerInterrupted(source = "jobs", failure = ClientFailure.Closed, attempt = 1),
                 PatternEvent.ConsumerInterrupted(source = "jobs", failure = ClientFailure.Closed, attempt = 2),
             )
+        }
+
+        test("hands an entry of a batch on only within half its visibility timeout") {
+            val recording = Recording(backgroundScope)
+            val server = QueueServer().installed()
+            server.reads += read(
+                listOf(payload(FIRST to FIRST_VALUE), payload(SECOND to SECOND_VALUE), payload(THIRD to "third")),
+            )
+            server.reads += read(listOf(payload(FOURTH to "fourth")))
+            server.reads += read(listOf(payload(FIFTH to "fifth")))
+            val queue = server.texts {
+                blockTimeout = 1.seconds
+                visibilityTimeout = 10.seconds
+                timeSource = testScheduler.timeSource
+                meters = recording.meters
+            }
+            val start = testScheduler.currentTime
+            val received = mutableListOf<Duration>()
+
+            val first = queue.consume().take(2)
+            val slow = first.onEach {
+                received += testScheduler.since(start)
+                delay(12.seconds)
+            }
+            val deliveries = slow.toList()
+
+            deliveries shouldBe listOf(delivered(FIRST to FIRST_VALUE), delivered(FIFTH to "fifth"))
+            received shouldBe listOf(1.seconds, 13.seconds)
+            recording.counted("queue:delivered") shouldBe OFFERED
+            recording.counted("queue:expired") shouldBe EXPIRED
         }
 
         test("hands on nothing when a reclaim fails") {

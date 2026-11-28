@@ -69,3 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   kind, the permits and the period of the limit, so a loose limiter on a key never refills a strict one; equal limits
   still share across processes and a hash tag in the key still picks the slot. Two idempotency stores on one prefix
   are documented as one store.
+- **`kredis-patterns`: a work queue hands an entry of a batch on only while it is fresh.** An entry is offered to the
+  collector only within the first half of the visibility timeout after it was read; one the collector did not take
+  in time stays pending for redelivery instead of reaching a second consumer while another holds it, and is counted
+  as `expired`. `QueueBuilder.timeSource` sets the clock that measures it.

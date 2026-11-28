@@ -28,6 +28,7 @@ import com.davils.kredis.patterns.internal.Rules.lasting
 import com.davils.kredis.patterns.internal.Rules.named
 import com.davils.kredis.patterns.internal.Rules.prefixed
 import kotlin.time.Duration
+import kotlin.time.TimeSource
 
 /**
  * A [Queue] as [QueueBuilder] describes it.
@@ -106,6 +107,15 @@ public class QueueConfiguration internal constructor(builder: QueueBuilder) : Va
     public val backoff: Backoff = builder.backoff
 
     /**
+     * The source of time.
+     *
+     * @since 1.0.0
+     */
+    public val timeSource: TimeSource.WithComparableMarks = builder.timeSource
+
+    internal val handout: Duration get() = visibilityTimeout / HANDOUT_DIVISOR
+
+    /**
      * The registry of the meters, or `null`.
      *
      * @since 1.0.0
@@ -155,4 +165,8 @@ public class QueueConfiguration internal constructor(builder: QueueBuilder) : Va
 
     override fun toString(): String = "QueueConfiguration(name=$name, group=$group, consumer=$consumer, " +
         "batchSize=$batchSize, visibilityTimeout=$visibilityTimeout, maxDeliveries=$maxDeliveries)"
+
+    private companion object {
+        private const val HANDOUT_DIVISOR: Int = 2
+    }
 }
