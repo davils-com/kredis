@@ -56,10 +56,16 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * A client of Redis Cluster. Every node of the cluster is reached through a `Client` of `kredis-core` of its own,
@@ -75,7 +81,8 @@ import kotlin.time.Duration
  * `ClientFailure.Unavailable` of [UnavailableReason.SlotUnserved] without being sent.
  *
  * The topology is read from `CLUSTER SHARDS` right away, on [ClusterConfiguration.refreshInterval], after every
- * `MOVED` and after a node could not be reached. Read-only commands with keys run on replicas as
+ * `MOVED` and after a node could not be reached. A node that leaves the topology is drained for up to five seconds
+ * before its client is closed, so calls in flight on it finish. Read-only commands with keys run on replicas as
  * [ClusterConfiguration.readFrom] decides. A cluster is safe to use from many coroutines at once; it runs every
  * coroutine in a child of the scope it was built with, and closing it or cancelling that scope ends them.
  *
@@ -99,7 +106,9 @@ public class Cluster internal constructor(
 
     private val telemetry = Telemetry(configuration)
 
-    private val peers = Peers(connector)
+    private val peers = Peers(connector = connector, scope = scope, retireTimeout = RETIRE_TIMEOUT)
+
+    private val calls = MutableStateFlow(0)
 
     private val discovery = Discovery(
         configuration = configuration,
@@ -292,16 +301,22 @@ public class Cluster internal constructor(
         }
 
     /**
-     * Waits until no call runs on the client of any node, for at most [timeout] in all; the nodes are drained at once.
+     * Waits until no call of the cluster runs any more and no call runs on the client of any node, for at most
+     * [timeout] in all. A call counts from the moment the cluster admits it until it returns, so a call between two
+     * nodes, such as one that follows a redirect or falls back from a replica to the primary, is waited for as well.
      * New calls are still admitted, so the caller stops issuing them first.
      *
      * @param timeout how long to wait at most.
-     * @return whether every node became idle in time.
+     * @return whether the cluster and every node became idle in time.
      * @since 1.0.0
      */
     public suspend fun drain(timeout: Duration): Boolean = coroutineScope {
-        val drains = peers.all().map { peer -> async { peer.drain(timeout) } }
-        drains.awaitAll().all { isIdle -> isIdle }
+        val started = TimeSource.Monotonic.markNow()
+        val isQuiet = withTimeoutOrNull(timeout) { calls.first { count -> count == 0 } } != null
+        val left = (timeout - started.elapsedNow()).coerceAtLeast(Duration.ZERO)
+        val drains = peers.all().map { peer -> async { peer.drain(left) } }
+        val isIdle = drains.awaitAll().all { isDrained -> isDrained }
+        isQuiet && isIdle
     }
 
     /**
@@ -336,7 +351,12 @@ public class Cluster internal constructor(
 
     private inline fun <R> admitted(block: () -> Outcome<R, ClientFailure>): Outcome<R, ClientFailure> {
         if (closed.load()) return Outcome.Failure(ClientFailure.Closed)
-        return block()
+        calls.update { count -> count + 1 }
+        return try {
+            block()
+        } finally {
+            calls.update { count -> count - 1 }
+        }
     }
 
     private suspend fun <R> pinned(
@@ -353,5 +373,6 @@ public class Cluster internal constructor(
         private val DOWN: Health = Health.down(ReasonCode.Reported)
         private val UNREACHABLE: Health = Health.down(ReasonCode.CheckFailed)
         private val DEGRADED: Health = Health.degraded(ReasonCode.StateMatched)
+        private val RETIRE_TIMEOUT: Duration = 5.seconds
     }
 }

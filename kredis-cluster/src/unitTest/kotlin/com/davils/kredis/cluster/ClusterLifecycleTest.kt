@@ -46,7 +46,10 @@ import com.davils.kredis.core.failure.ClientFailure
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
+import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlin.time.Duration.Companion.seconds
 
 class ClusterLifecycleTest : FunSpec({
@@ -60,6 +63,19 @@ class ClusterLifecycleTest : FunSpec({
 
             low shouldBe connector.last(A).client
             high shouldBe connector.last(B).client
+            cluster.drain(1.seconds) shouldBe true
+        }
+
+        test("are drained only once no call of the cluster runs, even one that no node holds") {
+            val cluster = clusterOf(connectorOf(FakeCluster(HALVES)))
+            val gate = CompletableDeferred<Unit>()
+            val call = backgroundScope.async { cluster.exclusive(Key.of(HIGH_KEY)) { gate.await() } }
+            testScheduler.runCurrent()
+
+            cluster.drain(1.seconds) shouldBe false
+            gate.complete(Unit)
+            call.await()
+
             cluster.drain(1.seconds) shouldBe true
         }
 
