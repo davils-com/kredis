@@ -35,17 +35,13 @@ import com.davils.kredis.core.reply.Reply
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
 import kotlinx.io.bytestring.decodeToString
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.AtomicBoolean
-import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.ComparableTimeMark
@@ -76,13 +72,9 @@ internal class Connection(
 
     private val reader = RespReader(input = ::fill, limits = settings.limits)
 
-    private val pushChannel = Channel<SizedPush>(
-        capacity = settings.pushCapacity,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-        onUndeliveredElement = ::undelivered,
-    )
-
-    private val buffered = AtomicLong(0L)
+    private val inbox = PushBuffer(capacity = settings.pushCapacity, maxBytes = settings.pushBytes) {
+        listener.pushDropped(id)
+    }
 
     private val readerJob = AtomicReference<Job?>(null)
 
@@ -90,9 +82,7 @@ internal class Connection(
 
     private val subscriber = AtomicBoolean(false)
 
-    val pushes: Flow<Reply.Push> = flow {
-        for (sized in pushChannel) emit(taken(sized))
-    }
+    val pushes: Flow<Reply.Push> get() = inbox.pushes
 
     val isOpen: Boolean get() = broken.load() == null
 
@@ -100,7 +90,7 @@ internal class Connection(
 
     val outstanding: Int get() = outbox.waiting + pending.size
 
-    val bufferedBytes: Long get() = buffered.load()
+    val bufferedBytes: Long get() = inbox.bytes
 
     val info: ServerInfo? get() = negotiated.load()
 
@@ -117,7 +107,7 @@ internal class Connection(
     suspend fun single(frame: Frame): Outcome<Reply, ClientFailure> = exchange(listOf(frame)).single()
 
     suspend fun post(frames: List<Frame>): Outcome<Unit, ClientFailure> {
-        val submission = Submission(frames, isAnswered = false)
+        val submission = Submission(frames = frames, isAnswered = false, isExpecting = subscriber.load())
         outbox.send(submission)
         return submission.written()
     }
@@ -184,42 +174,53 @@ internal class Connection(
     private fun deliver(reply: Reply) {
         lastActivity.store(timeSource.markNow())
         val push = reply as? Reply.Push ?: subscriptionOf(reply)
-        if (push != null) return buffer(push)
-        val entry = pending.poll()
-        if (entry == null) return breakWith(ClientFailure.Protocol(diagnostics.of(UNEXPECTED_REPLY)))
-        entry.complete(Outcome.Success(reply))
-        if (entry.isOrphaned) listener.orphaned(id)
+        if (push != null) return pushed(push)
+        answered(reply)
+    }
+
+    private fun pushed(push: Reply.Push) {
+        confirmed(push)
+        buffer(push)
+    }
+
+    private fun confirmed(push: Reply.Push) {
+        val head = pending.peek()
+        val expectation = head?.expectation ?: return
+        val isConfirming = expectation.kind == kindOf(push.elements) && expectation.confirm()
+        if (!isConfirming || !pending.remove(head)) return
+        head.complete(Outcome.Success(push))
+    }
+
+    private fun answered(reply: Reply) {
+        val head = answerable(isError = reply is Reply.Error)
+        if (head == null) return breakWith(ClientFailure.Protocol(diagnostics.of(UNEXPECTED_REPLY)))
+        val refusal = head.expectation?.refusalOf(reply)
+        head.complete(Outcome.Success(reply))
+        if (refusal != null) return buffer(refusal)
+        if (head.isOrphaned) listener.orphaned(id)
+    }
+
+    private fun answerable(isError: Boolean): PendingReply? {
+        while (true) {
+            val head = pending.poll() ?: return null
+            if (isError || head.expectation == null) return head
+            head.complete(Outcome.Success(Reply.Nil))
+        }
+    }
+
+    private fun kindOf(elements: List<Reply>): String? {
+        val first = elements.firstOrNull() as? Reply.Bulk
+        return first?.run { value.decodeToString() }
     }
 
     private fun buffer(push: Reply.Push) {
         if (!settings.isListened) return breakWith(ClientFailure.Protocol(diagnostics.of(UNEXPECTED_PUSH)))
-        val size = reader.size
-        if (size > settings.pushBytes) return listener.pushDropped(id)
-        madeRoom(size)
-        buffered.addAndFetch(size)
-        pushChannel.trySend(SizedPush(push, size))
-    }
-
-    private fun madeRoom(size: Long) {
-        while (buffered.load() + size > settings.pushBytes) {
-            val oldest = pushChannel.tryReceive().getOrNull() ?: return
-            undelivered(oldest)
-        }
-    }
-
-    private fun taken(sized: SizedPush): Reply.Push {
-        buffered.addAndFetch(-sized.size)
-        return sized.push
-    }
-
-    private fun undelivered(sized: SizedPush) {
-        taken(sized)
-        listener.pushDropped(id)
+        inbox.offer(push, reader.size)
     }
 
     private fun subscriptionOf(reply: Reply): Reply.Push? {
         val items = (reply as? Reply.Elements)?.items.takeIf { subscriber.load() }
-        val kind = (items?.firstOrNull() as? Reply.Bulk)?.run { value.decodeToString() }
+        val kind = items?.let(::kindOf)
         return items?.let(Reply::Push).takeIf { kind in SUBSCRIPTIONS }
     }
 
@@ -227,7 +228,7 @@ internal class Connection(
         if (!broken.compareAndSet(null, failure)) return
         channel.close()
         readerJob.load()?.cancel()
-        pushChannel.close()
+        inbox.close()
         failPending(failure)
         if (failure != ClientFailure.Closed) listener.lost(node, id, failure)
     }

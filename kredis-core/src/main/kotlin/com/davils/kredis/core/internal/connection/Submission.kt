@@ -27,7 +27,7 @@ import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 @OptIn(ExperimentalAtomicApi::class)
-internal class Submission(frames: List<Frame>, isAnswered: Boolean) {
+internal class Submission(frames: List<Frame>, isAnswered: Boolean, isExpecting: Boolean = false) {
     private val bytes: Buffer = RespWriter.writeAll(frames)
 
     private val state = AtomicInt(WAITING)
@@ -38,7 +38,7 @@ internal class Submission(frames: List<Frame>, isAnswered: Boolean) {
 
     val frames: Int = frames.size
 
-    val entries: List<PendingReply> = List(frames.size.takeIf { isAnswered } ?: 0) { PendingReply() }
+    val entries: List<PendingReply> = entriesOf(frames = frames, isAnswered = isAnswered, isExpecting = isExpecting)
 
     fun take(): Boolean = state.compareAndSet(expectedValue = WAITING, newValue = TAKEN)
 
@@ -71,5 +71,11 @@ internal class Submission(frames: List<Frame>, isAnswered: Boolean) {
         private const val WAITING: Int = 0
         private const val TAKEN: Int = 1
         private const val WITHDRAWN: Int = 2
+
+        private fun entriesOf(frames: List<Frame>, isAnswered: Boolean, isExpecting: Boolean): List<PendingReply> {
+            if (isAnswered) return List(frames.size) { PendingReply() }
+            val expected = frames.takeIf { isExpecting }.orEmpty()
+            return expected.mapNotNull(Expectation::of).map(::PendingReply)
+        }
     }
 }

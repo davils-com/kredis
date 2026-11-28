@@ -26,7 +26,9 @@ import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.fixture.ScriptedChannel
 import com.davils.kredis.core.fixture.ScriptedServer
 import com.davils.kredis.core.fixture.bulk
+import com.davils.kredis.core.fixture.error
 import com.davils.kredis.core.fixture.failsWith
+import com.davils.kredis.core.fixture.integer
 import com.davils.kredis.core.fixture.push
 import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.internal.telemetry.Diagnostics
@@ -59,6 +61,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val MESSAGE: String = "message"
 private const val DROPPED: String = "dropped"
+private const val NO_PERMISSION: String = "NOPERM this user has no permissions to access one of the channels"
 private const val SUBSCRIBE: String = "SUBSCRIBE"
 private const val MOST_ATTRIBUTES: Int = 100_000
 private const val ATTRIBUTE_RUNS: Int = 12
@@ -342,6 +345,64 @@ class ConnectionTest : FunSpec({
             escaped.await().shouldBeInstanceOf<StackOverflowError>()
             connection.failure.shouldBeInstanceOf<ClientFailure.Protocol>()
             channel.isClosed shouldBe true
+        }
+
+        test("hands a refused subscription to its listener and stays open") {
+            val channel = ScriptedChannel(ScriptedServer { listOf(error(NO_PERMISSION)) })
+            val connection = connectionOf(channel)
+            connection.subscribe()
+            connection.post(listOf(Frame.of(SUBSCRIBE, "a", "b"))) shouldBe Outcome.Success(Unit)
+            connection.pushes.first() shouldBe push(error(NO_PERMISSION), bulk(SUBSCRIBE), bulk("a"), bulk("b"))
+            connection.isOpen shouldBe true
+            connection.outstanding shouldBe 0
+        }
+
+        test("keeps a refused subscription away from a ping that waits behind it") {
+            val refusal = listOf(error(NO_PERMISSION))
+            val server = ScriptedServer { command -> refusal.takeIf { command.first() == SUBSCRIBE }.orEmpty() }
+            val channel = ScriptedChannel(server)
+            val connection = connectionOf(channel)
+            connection.subscribe()
+            connection.post(listOf(Frame.of(SUBSCRIBE, "a")))
+            val ping = async { connection.single(Frame.of("PING")) }
+            yield()
+            channel.send(Reply.Status("PONG"))
+            ping.await() shouldBe Outcome.Success(Reply.Status("PONG"))
+            connection.pushes.first() shouldBe push(error(NO_PERMISSION), bulk(SUBSCRIBE), bulk("a"))
+            connection.isOpen shouldBe true
+        }
+
+        test("answers a ping after the confirmations of the subscriptions before it") {
+            val server = ScriptedServer { command ->
+                val confirmations = command.drop(1).mapIndexed { index, topic ->
+                    push(bulk("subscribe"), bulk(topic), integer(index + 1L))
+                }
+                confirmations.takeIf { command.first() == SUBSCRIBE }
+            }
+            val connection = connectionOf(ScriptedChannel(server))
+            connection.subscribe()
+            connection.post(listOf(Frame.of(SUBSCRIBE, "a", "b")))
+            connection.single(Frame.of("PING")) shouldBe Outcome.Success(Reply.Status("PONG"))
+            connection.outstanding shouldBe 0
+            connection.isOpen shouldBe true
+        }
+
+        test("passes over a subscription whose confirmations never came to answer the next caller") {
+            val server = ScriptedServer { command -> emptyList<Reply>().takeIf { command.first() == SUBSCRIBE } }
+            val connection = connectionOf(ScriptedChannel(server))
+            connection.subscribe()
+            connection.post(listOf(Frame.of(SUBSCRIBE, "a")))
+            connection.single(Frame.of("PING")) shouldBe Outcome.Success(Reply.Status("PONG"))
+            connection.outstanding shouldBe 0
+        }
+
+        test("still breaks on an error nobody asked for") {
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = connectionOf(channel)
+            connection.subscribe()
+            channel.send(error(NO_PERMISSION))
+            yield()
+            connection.failure.shouldBeInstanceOf<ClientFailure.Protocol>()
         }
 
         test("keeps what the handshake negotiated") {

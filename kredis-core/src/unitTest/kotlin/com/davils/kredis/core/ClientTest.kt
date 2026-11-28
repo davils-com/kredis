@@ -85,6 +85,7 @@ private const val SELECT: String = "SELECT"
 private const val BLPOP: String = "BLPOP"
 private const val EXEC: String = "EXEC"
 private const val UNWATCH: String = "UNWATCH"
+private const val SUBSCRIBE: String = "SUBSCRIBE"
 private const val MANY_PUSHES: Int = 2_000
 private const val LARGE_PUSH: Int = 64 * 1_024
 
@@ -512,18 +513,31 @@ class ClientTest : FunSpec({
     context("dedicated connections").config(coroutineTestScope = true) {
         test("carry push messages to their owner") {
             val server = ScriptedServer { command ->
-                listOf(push(bulk("subscribe"), bulk("c"), integer(1))).takeIf { command.first() == "SUBSCRIBE" }
+                listOf(push(bulk("subscribe"), bulk("c"), integer(1))).takeIf { command.first() == SUBSCRIBE }
             }
             val client = clientOf(ScriptedTransport(server))
             val dedicated = client.dedicated().shouldBeInstanceOf<Outcome.Success<DedicatedConnection>>().value
             dedicated.protocol shouldBe Protocol.Resp3
             dedicated.toString() shouldBe "DedicatedConnection(1, isOpen=true)"
-            dedicated.post(command("SUBSCRIBE", Decoders.unit) { token("c") }) shouldBe Outcome.Success(Unit)
+            dedicated.post(command(SUBSCRIBE, Decoders.unit) { token("c") }) shouldBe Outcome.Success(Unit)
             dedicated.pushes.first() shouldBe push(bulk("subscribe"), bulk("c"), integer(1))
             dedicated.execute(get("a")) shouldBe Outcome.Success("OK")
             dedicated.close()
             dedicated.isOpen shouldBe false
             dedicated.failure shouldBe ClientFailure.Closed
+        }
+
+        test("stay open when the server refuses a posted subscription") {
+            val refusal = error("NOPERM this user has no permissions to access one of the channels")
+            val server = ScriptedServer { command -> listOf(refusal).takeIf { command.first() == SUBSCRIBE } }
+            val transport = ScriptedTransport(server)
+            val client = clientOf(transport)
+            val opened = client.dedicated(isSubscriber = true)
+            val dedicated = opened.shouldBeInstanceOf<Outcome.Success<DedicatedConnection>>().value
+            dedicated.post(command(SUBSCRIBE, Decoders.unit) { key(Key.of("x")) }) shouldBe Outcome.Success(Unit)
+            dedicated.pushes.first() shouldBe push(refusal, bulk(SUBSCRIBE), bulk("x"))
+            dedicated.isOpen shouldBe true
+            transport.channels.size shouldBe 1
         }
     }
 

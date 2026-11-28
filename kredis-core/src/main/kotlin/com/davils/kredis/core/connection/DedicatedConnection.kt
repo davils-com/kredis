@@ -70,7 +70,11 @@ public class DedicatedConnection internal constructor(
     public val failure: ClientFailure? get() = connection.failure
 
     /**
-     * Writes [command] without waiting for a reply, for commands whose answers arrive as push messages.
+     * Writes [command] without waiting for a reply, for commands whose answers arrive as push messages. On a
+     * subscriber connection a posted `SUBSCRIBE`, `PSUBSCRIBE`, `SSUBSCRIBE` or one of their `UNSUBSCRIBE` commands
+     * waits in line for one confirmation per topic; when the server refuses it instead, with `NOPERM`, `CROSSSLOT` or
+     * `MOVED` for example, the connection stays open and [pushes] carries a push whose first element is the
+     * [Reply.Error] and whose other elements are the words of the refused command, its name and its topics.
      *
      * @param command the command.
      * @return whether it was written.

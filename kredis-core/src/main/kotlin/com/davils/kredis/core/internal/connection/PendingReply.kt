@@ -27,7 +27,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.resume
 
 @OptIn(ExperimentalAtomicApi::class)
-internal class PendingReply {
+internal class PendingReply(val expectation: Expectation? = null) {
     private val orphaned = AtomicBoolean(false)
 
     private val delivered = CompletableDeferred<Outcome<Reply, ClientFailure>>()
