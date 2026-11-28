@@ -27,9 +27,12 @@ internal sealed interface Placement {
     object Spread : Placement
 
     companion object {
+        private const val SCAN: String = "SCAN"
+
         fun of(command: Command<*>): Placement {
             val slots = command.keys.map(Slots::of).toSet()
-            if (slots.isEmpty()) return Anywhere
+            val isNodeWalk = slots.isEmpty() && command.name.equals(SCAN, ignoreCase = true)
+            if (slots.isEmpty() && !isNodeWalk) return Anywhere
             return slots.singleOrNull()?.let(::At) ?: Spread
         }
     }

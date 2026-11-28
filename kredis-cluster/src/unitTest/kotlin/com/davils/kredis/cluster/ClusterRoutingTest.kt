@@ -24,6 +24,7 @@ import com.davils.konfetti.testing.EventRecorder
 import com.davils.konfetti.testing.testEventBus
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
+import com.davils.kore.core.outcome.getOrNull
 import com.davils.kredis.cluster.fixture.A
 import com.davils.kredis.cluster.fixture.B
 import com.davils.kredis.cluster.fixture.C
@@ -48,10 +49,14 @@ import com.davils.kredis.cluster.fixture.ping
 import com.davils.kredis.cluster.fixture.served
 import com.davils.kredis.cluster.fixture.valueOf
 import com.davils.kredis.cluster.internal.Meters
+import com.davils.kredis.core.command.Command
+import com.davils.kredis.core.command.Safety
+import com.davils.kredis.core.command.command
 import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.UnsupportedReason
+import com.davils.kredis.core.reply.Decoders
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.matchers.collections.shouldContain
@@ -62,6 +67,10 @@ import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
 private const val GET: String = "GET"
+
+private fun scanOf(name: String): Command<String> = command(name, Decoders.text, Safety.ReadOnly) { token("0") }
+
+private fun walk(cursor: String): Command<String> = command("SCAN", Decoders.text, Safety.ReadOnly) { token(cursor) }
 
 private fun codeOf(result: Outcome<*, ClientFailure>): ErrorCode? =
     (result.failureOrNull() as? ClientFailure.Server)?.code
@@ -110,6 +119,42 @@ class ClusterRoutingTest : FunSpec({
 
             cluster.execute(ping) shouldBe Outcome.Failure(FakePeer.DOWN)
             cluster.check().status shouldBe HealthStatus.Down
+        }
+
+        test("refuses a walk of the keys without keys, which would mix the cursors of the primaries") {
+            val connector = connectorOf(FakeCluster(HALVES))
+            val cluster = clusterOf(connector)
+            val crossSlot = Outcome.Failure(ClientFailure.Unsupported(UnsupportedReason.CrossSlot))
+
+            cluster.execute(walk("0")) shouldBe crossSlot
+            cluster.execute(walk("17")) shouldBe crossSlot
+            cluster.execute(scanOf("scan")) shouldBe crossSlot
+            val piped = cluster.pipeline { queue(walk("0")) }.getOrNull()
+            piped?.result shouldBe crossSlot
+            connector.calls(A, "SCAN") + connector.calls(B, "SCAN") shouldBe 0
+        }
+
+        test("walks every primary in turn, each with its own cursor") {
+            val connector = connectorOf(FakeCluster(HALVES))
+            val cluster = clusterOf(connector)
+
+            val walks = cluster.eachPrimary { scope -> scope.execute(walk("0")) }
+
+            walks shouldBe Outcome.Success(listOf(served(A), served(B)))
+            connector.calls(A, "SCAN") shouldBe 1
+            connector.calls(B, "SCAN") shouldBe 1
+        }
+
+        test("ends a walk of the primaries at the first one that fails, or without primaries") {
+            val fake = FakeCluster(HALVES)
+            val cluster = clusterOf(connectorOf(fake))
+            cluster.refresh()
+            fake.stop(A)
+
+            cluster.eachPrimary { scope -> scope.execute(walk("0")) } shouldBe Outcome.Failure(FakePeer.DOWN)
+            val empty = FakeCluster(HALVES)
+            empty.stop(A)
+            clusterOf(connectorOf(empty)).eachPrimary { scope -> scope.execute(ping) } shouldBe UNSERVED
         }
 
         test("passes errors of the server through") {

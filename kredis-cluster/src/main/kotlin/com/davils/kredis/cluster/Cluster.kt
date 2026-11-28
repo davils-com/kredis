@@ -23,6 +23,7 @@ import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kollect.core.health.ReasonCode
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
+import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.map
 import com.davils.kore.core.outcome.onFailure
 import com.davils.kredis.cluster.execution.SlotExclusive
@@ -65,10 +66,13 @@ import kotlin.time.Duration
  * built from the template of [ClusterBuilder.node], so TLS, credentials, pools, resilience and telemetry apply per
  * node. A command goes to the primary that serves the hash slot of its keys, as [Slots] computes it, a command without
  * keys to any primary in turn; a command whose keys span several slots is refused with
- * [UnsupportedReason.CrossSlot] and never fanned out. `MOVED` and `ASK` redirects are followed up to
- * [ClusterConfiguration.maxRedirects] times, and only to a node of the known topology or to an address the address map
- * rewrites, after one refresh of the topology at most; any other redirect fails with the redirect itself. A slot that
- * no node serves fails with `ClientFailure.Unavailable` of [UnavailableReason.SlotUnserved] without being sent.
+ * [UnsupportedReason.CrossSlot] and never fanned out. `SCAN` without keys is refused the same way, because its
+ * cursor belongs to the node that handed it out and a walk that went to the next primary in turn would mix the
+ * cursors of different nodes; walk the keys of a cluster with [eachPrimary], which runs `Scans.keys` once per primary
+ * with a cursor of its own. `MOVED` and `ASK` redirects are followed up to [ClusterConfiguration.maxRedirects] times,
+ * and only to a node of the known topology or to an address the address map rewrites, after one refresh of the
+ * topology at most; any other redirect fails with the redirect itself. A slot that no node serves fails with
+ * `ClientFailure.Unavailable` of [UnavailableReason.SlotUnserved] without being sent.
  *
  * The topology is read from `CLUSTER SHARDS` right away, on [ClusterConfiguration.refreshInterval], after every
  * `MOVED` and after a node could not be reached. Read-only commands with keys run on replicas as
@@ -260,6 +264,32 @@ public class Cluster internal constructor(
      */
     @DavilsInternal
     public suspend fun clientFor(key: Key): Outcome<Client, ClientFailure> = nodeFor(Slots.of(key))
+
+    /**
+     * Lends [block] a connection of the pool of every primary of the current topology in turn, for work that must run
+     * on each node on its own, such as a walk of the keys of the cluster: `Scans.keys` inside [block] walks the keys of
+     * one primary with a cursor of that node. A command with keys inside [block] runs on that primary unchecked, so
+     * the block keeps to commands without keys. The primaries are visited one after another, in the order of the
+     * topology, and the first failure ends the visit.
+     *
+     * @param R the type of the value of the block.
+     * @param block the block, called once per primary.
+     * @return the values of [block] in the order of the primaries, or why the topology could not be read or a
+     *   connection of a primary could not be borrowed.
+     * @since 1.0.0
+     */
+    public suspend fun <R> eachPrimary(block: suspend (BlockingCommands) -> R): Outcome<List<R>, ClientFailure> =
+        admitted {
+            val primaries = discovery.ensured().primaries
+            var visited: Outcome<List<R>, ClientFailure> = Outcome.Success(emptyList())
+            for (primary in primaries) {
+                val done = visited.getOrNull() ?: break
+                val peer = peers.at(primary)
+                val visit = peer.exclusive { scope -> block(scope) }.onFailure(router::observed)
+                visited = visit.map { value -> done + value }
+            }
+            visited.takeUnless { primaries.isEmpty() } ?: Outcome.Failure(Router.UNSERVED)
+        }
 
     /**
      * Waits until no call runs on the client of any node, for at most [timeout] in all; the nodes are drained at once.

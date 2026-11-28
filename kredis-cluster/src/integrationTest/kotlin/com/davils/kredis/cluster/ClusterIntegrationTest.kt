@@ -33,9 +33,11 @@ import com.davils.kredis.cluster.fixture.get
 import com.davils.kredis.cluster.fixture.keys
 import com.davils.kredis.cluster.fixture.ping
 import com.davils.kredis.cluster.fixture.popped
+import com.davils.kredis.cluster.fixture.scanned
 import com.davils.kredis.cluster.fixture.serverOf
 import com.davils.kredis.cluster.fixture.set
 import com.davils.kredis.cluster.fixture.shardOf
+import com.davils.kredis.cluster.fixture.walked
 import com.davils.kredis.cluster.fixture.withCluster
 import com.davils.kredis.cluster.topology.Topology
 import com.davils.kredis.core.command.Key
@@ -88,6 +90,20 @@ class ClusterIntegrationTest : FunSpec({
                 names.map { name -> cluster.shardOf(name).aliasOf() }.toSet().size shouldBe SHARDS
                 cluster.execute(keys("routed-0", "routed-1")) shouldBe Outcome.Failure(CROSS_SLOT)
                 cluster.execute(keys("{routed}.a", "{routed}.b")) shouldBe Outcome.Success(listOf(null, null))
+            }
+        }
+
+        test("refuses a walk of the keys across primaries and walks every primary with its own cursor") {
+            withCluster(Servers.cluster()) { cluster ->
+                val names = List(KEYS) { index -> "walked-$index" }
+                names.forEach { name -> cluster.execute(set(key = name, value = name)) shouldBe Outcome.Success(Unit) }
+
+                cluster.execute(scanned(cursor = "0", prefix = "walked-")) shouldBe Outcome.Failure(CROSS_SLOT)
+                val walked = cluster.eachPrimary { scope -> walked(scope, prefix = "walked-") }
+                val walks = walked.getOrNull().orEmpty()
+
+                walks.size shouldBe SHARDS
+                walks.flatten().sorted() shouldBe names.sorted()
             }
         }
 

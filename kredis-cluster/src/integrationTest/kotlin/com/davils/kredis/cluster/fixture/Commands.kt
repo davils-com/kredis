@@ -16,13 +16,18 @@
 
 package com.davils.kredis.cluster.fixture
 
+import com.davils.kore.core.outcome.getOrNull
 import com.davils.kredis.core.command.BlockingCommand
+import com.davils.kredis.core.command.BlockingCommands
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Safety
 import com.davils.kredis.core.command.Value
 import com.davils.kredis.core.command.command
+import com.davils.kredis.core.reply.DecodeResult
+import com.davils.kredis.core.reply.Decoder
 import com.davils.kredis.core.reply.Decoders
+import com.davils.kredis.core.reply.Reply
 import kotlin.time.Duration
 
 internal fun get(key: String): Command<String?> =
@@ -49,3 +54,31 @@ internal fun popped(key: String, timeout: Duration): BlockingCommand<List<String
 internal fun broken(key: String): Command<Unit> = command("SET", Decoders.ok, Safety.Idempotent) { key(Key.of(key)) }
 
 internal val ping: Command<String> = command("PING", Decoders.status, Safety.ReadOnly)
+
+internal fun scanned(cursor: String, prefix: String): Command<List<Reply>> =
+    command("SCAN", Decoders.list(Decoders.reply), Safety.ReadOnly) {
+        token(cursor)
+        token("MATCH")
+        token("$prefix*")
+    }
+
+internal suspend fun walked(commands: BlockingCommands, prefix: String): List<String> {
+    val found = mutableListOf<String>()
+    var cursor = START
+    do {
+        val page = commands.execute(scanned(cursor, prefix))
+        val parts = page.getOrNull().orEmpty()
+        cursor = parts.firstOrNull()?.let(::textOf) ?: START
+        val names = parts.getOrNull(1)?.let(::textsOf)
+        found += names.orEmpty()
+    } while (cursor != START)
+    return found
+}
+
+private const val START: String = "0"
+
+private val texts: Decoder<List<String>> = Decoders.list(Decoders.text)
+
+private fun textOf(reply: Reply): String? = (Decoders.text.decode(reply) as? DecodeResult.Decoded)?.value
+
+private fun textsOf(reply: Reply): List<String>? = (texts.decode(reply) as? DecodeResult.Decoded)?.value
