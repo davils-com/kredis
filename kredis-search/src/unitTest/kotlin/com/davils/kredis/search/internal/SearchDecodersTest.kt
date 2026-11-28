@@ -168,6 +168,9 @@ class SearchDecodersTest : FunSpec({
             idle shouldNotBe Any()
             idle.hashCode() shouldBe SearchInfo("i", 2, isIndexing = false).hashCode()
             idle.toString() shouldBe "SearchInfo(name=i, documents=2, isIndexing=false)"
+            val forged = SearchInfo("i\nforged\u001b[2J", 1, isIndexing = false).toString()
+            forged shouldNotContain "\n"
+            forged shouldNotContain "\u001b"
         }
 
         test("is rejected when a field is missing") {

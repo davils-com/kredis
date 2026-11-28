@@ -14,10 +14,15 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.search.result
 
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.text.SafeText
+
 /**
- * What `FT.INFO` tells about an index.
+ * What `FT.INFO` tells about an index. Its `toString` escapes the name, which the server answers, through `SafeText`.
  *
  * @property name the name of the index.
  * @property documents the number of indexed documents.
@@ -31,5 +36,6 @@ public class SearchInfo(public val name: String, public val documents: Long, pub
 
     override fun hashCode(): Int = identity.hashCode()
 
-    override fun toString(): String = "SearchInfo(name=$name, documents=$documents, isIndexing=$isIndexing)"
+    override fun toString(): String =
+        "SearchInfo(name=${SafeText.text(name)}, documents=$documents, isIndexing=$isIndexing)"
 }
