@@ -18,6 +18,7 @@ package com.davils.kredis.pubsub.internal
 
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Value
+import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.pubsub.Message
 import kotlinx.io.bytestring.ByteString
@@ -32,6 +33,28 @@ internal object Pushes {
         TopicKind.Channel.message to ::published,
         TopicKind.Pattern.message to ::matched,
         TopicKind.Shard.message to ::sharded,
+    )
+
+    private val subscribing: Map<String, TopicKind> = TopicKind.entries.associateBy(TopicKind::subscribe)
+
+    private val confirmations: Set<String> = TopicKind.entries.mapTo(HashSet()) { kind -> kind.subscribe.lowercase() }
+
+    fun isConfirmation(push: Reply.Push): Boolean {
+        val kind = push.elements.firstOrNull() as? Reply.Bulk
+        return kind?.run { value.decodeToString() } in confirmations
+    }
+
+    fun refusal(push: Reply.Push): Refusal? {
+        val error = push.elements.firstOrNull() as? Reply.Error ?: return null
+        val words = push.elements.drop(1).mapNotNull { element -> (element as? Reply.Bulk)?.value }
+        val name = words.firstOrNull()?.run { decodeToString().uppercase() }
+        val kind = name?.let(subscribing::get)
+        return kind?.let { found -> refusalOf(found, words.drop(1), error) }
+    }
+
+    private fun refusalOf(kind: TopicKind, names: List<ByteString>, error: Reply.Error): Refusal = Refusal(
+        topics = names.mapTo(LinkedHashSet()) { name -> Topic(kind, name) },
+        failure = ClientFailure.Server(code = error.code, detail = error.text),
     )
 
     fun delivery(push: Reply.Push): Delivery? {

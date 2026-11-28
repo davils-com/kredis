@@ -19,6 +19,7 @@ package com.davils.kredis.pubsub
 import com.davils.kollect.core.meterRegistry
 import com.davils.konfetti.testing.EventRecorder
 import com.davils.konfetti.testing.testEventBus
+import com.davils.kontinuity.core.backoff.exponential
 import com.davils.kontinuity.core.backoff.fixed
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.validation.report.ValidationException
@@ -26,6 +27,7 @@ import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Value
 import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.pubsub.fixture.CLIENT
 import com.davils.kredis.pubsub.fixture.REFUSED
@@ -40,17 +42,24 @@ import com.davils.kredis.pubsub.internal.PushConnector
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
+import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -65,6 +74,12 @@ private const val SUBSCRIBE: String = "SUBSCRIBE"
 private const val UNSUBSCRIBE: String = "UNSUBSCRIBE"
 private const val ATTEMPTS: Int = 3
 private const val BATCHES: Int = 4
+private const val BATCH: Int = 1_024
+private const val PAUSES: Int = 5
+private const val NO_PERMISSION: String = "NOPERM this user has no permissions to access one of the channels"
+
+private fun refusalOf(command: String, vararg topics: String): Reply.Push =
+    Reply.Push(listOf(Reply.Error(NO_PERMISSION)) + push(command, *topics).elements)
 
 private val NEWS_KEY: Key = Key.of(NEWS)
 private val SPORT_KEY: Key = Key.of(SPORT)
@@ -74,6 +89,7 @@ private val NEWS_MESSAGE: Message = Message.Published(NEWS_KEY, HELLO_VALUE)
 
 private fun channelsOf(count: Int): List<Key> = List(count) { index -> Key.of("c$index") }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PubSubTest : FunSpec({
     context("subscribing").config(coroutineTestScope = true) {
         test("subscribes while collecting and unsubscribes afterwards") {
@@ -124,7 +140,8 @@ class PubSubTest : FunSpec({
             yield()
 
             connection.posted shouldBe listOf(
-                listOf(SUBSCRIBE, NEWS, SPORT),
+                listOf(SUBSCRIBE, NEWS),
+                listOf(SUBSCRIBE, SPORT),
                 listOf(UNSUBSCRIBE, SPORT),
                 listOf(UNSUBSCRIBE, NEWS),
             )
@@ -293,6 +310,109 @@ class PubSubTest : FunSpec({
             pubSub.subscribe(listOf(NEWS_KEY)).toList() shouldBe emptyList()
 
             pubSub.state.value shouldBe PubSubState.Closed
+        }
+    }
+
+    context("refused subscriptions").config(coroutineTestScope = true) {
+        test("end only the flow that asked for the refused topic and keep the connection") {
+            val connection = ScriptedConnection()
+            val connector = connected(connection)
+            val pubSub = pubSubOf(connector)
+            val news = async { pubSub.subscribe(listOf(NEWS_KEY)).first() }
+            val sport = async {
+                shouldThrow<SubscriptionRefusedException> { pubSub.subscribe(listOf(SPORT_KEY)).first() }
+            }
+            yield()
+            connection.send(refusalOf(SUBSCRIBE, SPORT))
+            yield()
+            connection.send(push(MESSAGE, NEWS, HELLO))
+
+            news.await() shouldBe NEWS_MESSAGE
+            val failure = sport.await().failure.shouldBeInstanceOf<ClientFailure.Server>()
+            failure.code shouldBe ErrorCode.NoPermission
+            failure.toString() shouldNotContain NO_PERMISSION
+            connector.count shouldBe 1
+            connection.isClosed shouldBe false
+            pubSub.state.value shouldBe PubSubState.Subscribed
+        }
+
+        test("unsubscribe the topics of a refused flow that the server had accepted") {
+            val connection = ScriptedConnection()
+            val pubSub = pubSubOf(connected(connection))
+            val channels = channelsOf(BATCH + 1)
+            val refused = async { shouldThrow<SubscriptionRefusedException> { pubSub.subscribe(channels).first() } }
+            yield()
+            connection.send(refusalOf(SUBSCRIBE, channels.last().text))
+            refused.await().failure.shouldBeInstanceOf<ClientFailure.Server>()
+            yield()
+            connection.posted.last() shouldBe listOf(UNSUBSCRIBE) + channels.dropLast(1).map(Key::text)
+        }
+
+        test("are told apart after a reconnect, which subscribes every flow on its own") {
+            val first = ScriptedConnection()
+            val second = ScriptedConnection()
+            val pubSub = pubSubOf(connected(first, second)) { backoff = fixed(1.seconds) }
+            val news = async { pubSub.subscribe(listOf(NEWS_KEY)).first() }
+            val sport = async {
+                shouldThrow<SubscriptionRefusedException> { pubSub.subscribe(listOf(SPORT_KEY)).first() }
+            }
+            yield()
+            first.hangUp()
+            delay(1.minutes)
+            second.posted shouldBe listOf(listOf(SUBSCRIBE, NEWS), listOf(SUBSCRIBE, SPORT))
+            second.send(refusalOf(SUBSCRIBE, SPORT))
+            second.send(push(MESSAGE, NEWS, HELLO))
+
+            news.await() shouldBe NEWS_MESSAGE
+            sport.await().failure.shouldBeInstanceOf<ClientFailure.Server>()
+            second.isClosed shouldBe false
+        }
+
+        test("ignore a refusal of a command that subscribes nothing") {
+            val connection = ScriptedConnection()
+            val pubSub = pubSubOf(connected(connection))
+            val news = async { pubSub.subscribe(listOf(NEWS_KEY)).first() }
+            yield()
+            connection.send(refusalOf(UNSUBSCRIBE, NEWS))
+            connection.send(Reply.Push(listOf(Reply.Error(NO_PERMISSION))))
+            connection.send(push(MESSAGE, NEWS, HELLO))
+            news.await() shouldBe NEWS_MESSAGE
+        }
+    }
+
+    context("the backoff").config(coroutineTestScope = true) {
+        test("grows while connections close right after they opened") {
+            val opened = mutableListOf<Long>()
+            val pubSub = pubSubOf(
+                PushConnector {
+                    opened += testScheduler.currentTime
+                    val connection = ScriptedConnection()
+                    connection.hangUp()
+                    Outcome.Success(connection)
+                },
+            ) { backoff = exponential(initial = 100.milliseconds, maximum = 10.seconds) }
+            backgroundScope.launch { pubSub.subscribe(listOf(NEWS_KEY)).toList() }
+            delay(1.minutes)
+            val pauses = opened.zipWithNext { earlier, later -> later - earlier }.take(PAUSES)
+            pauses.size shouldBe PAUSES
+            pauses.zipWithNext().forEach { (shorter, longer) -> longer shouldBeGreaterThan shorter }
+        }
+
+        test("starts over once the server confirmed a subscription") {
+            val opened = mutableListOf<Long>()
+            val pubSub = pubSubOf(
+                PushConnector {
+                    opened += testScheduler.currentTime
+                    val connection = ScriptedConnection()
+                    connection.send(push(SUBSCRIBE.lowercase(), NEWS))
+                    connection.hangUp()
+                    Outcome.Success(connection)
+                },
+            ) { backoff = exponential(initial = 100.milliseconds, maximum = 10.seconds) }
+            backgroundScope.launch { pubSub.subscribe(listOf(NEWS_KEY)).toList() }
+            delay(1.minutes)
+            val pauses = opened.zipWithNext { earlier, later -> later - earlier }.take(PAUSES)
+            pauses.distinct().size shouldBe 1
         }
     }
 

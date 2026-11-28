@@ -16,11 +16,17 @@
 
 package com.davils.kredis.pubsub.internal
 
+import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.pubsub.Message
+import com.davils.kredis.pubsub.SubscriptionRefusedException
 import kotlinx.coroutines.channels.Channel
 
 internal class Sink(val topics: Set<Topic>, val channel: Channel<Message>) {
     fun close() {
         channel.close()
+    }
+
+    fun fail(failure: ClientFailure) {
+        channel.close(SubscriptionRefusedException(failure))
     }
 }

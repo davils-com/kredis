@@ -16,6 +16,8 @@
 
 package com.davils.kredis.pubsub
 
+import com.davils.konfetti.testing.EventRecorder
+import com.davils.konfetti.testing.testEventBus
 import com.davils.kontinuity.core.backoff.fixed
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.Client
@@ -23,11 +25,18 @@ import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Value
+import com.davils.kredis.core.command.command
+import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.core.failure.ErrorCode
+import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.fixture.client.TestClients
 import com.davils.kredis.fixture.server.Docker
 import com.davils.kredis.fixture.server.Servers
+import com.davils.krypt.core.SecretText
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -69,7 +78,54 @@ private suspend fun published(client: Client, channel: Key, receivers: Long = 1)
     }
 }
 
+private const val LIMITED_USER: String = "kredis-limited"
+private const val LIMITED_PASSWORD: String = "kredis-limited-secret"
+private const val OPEN_PREFIX: String = "open"
+
+private val limitedUser: Command<Unit> = command(name = "ACL", decoder = Decoders.ok, subcommand = "SETUSER") {
+    listOf(LIMITED_USER, "on", ">$LIMITED_PASSWORD", "~*", "&$OPEN_PREFIX-*", "+@all").forEach(::token)
+}
+
 class PubSubIntegrationTest : FunSpec({
+    context("subscriptions an ACL refuses").config(enabledIf = { Docker.isAvailable }) {
+        test("end only the refused flow while the others keep their connection") {
+            coroutineScope {
+                val owner = CoroutineScope(coroutineContext + Job())
+                val server = Servers.secured()
+                val admin = TestClients.secured(owner, server)
+                admin.valueOf(limitedUser) shouldBe Unit
+                val client = TestClients.secured(owner, server) {
+                    credentials(LIMITED_USER, SecretText.of(LIMITED_PASSWORD))
+                }
+                val recorder = EventRecorder<PubSubEvent>()
+                val bus = testEventBus(owner) { topic(PubSubEvent.TOPIC) }
+                bus[PubSubEvent.TOPIC].consume("test.recorder") { handle(recorder::record) }
+                val messages = pubSub(client, owner) { events = bus }
+                val open = unique(OPEN_PREFIX)
+
+                val subscription = messages.subscribe(listOf(open))
+                val received = async { subscription.take(MESSAGES).toList() }
+                val refused = async {
+                    shouldThrow<SubscriptionRefusedException> { messages.subscribe(listOf(unique("closed"))).first() }
+                }
+                val failure = refused.await().failure
+                failure.shouldBeInstanceOf<ClientFailure.Server>().code shouldBe ErrorCode.NoPermission
+                published(admin, open)
+                published(admin, open)
+
+                received.await().size shouldBe MESSAGES
+                messages.state.value shouldBe PubSubState.Subscribed
+                val events = recorder.payloads
+                events.filterIsInstance<PubSubEvent.Subscribed>().size shouldBe 1
+                events.filterIsInstance<PubSubEvent.ConnectionLost>() shouldBe emptyList()
+                messages.close()
+                client.close()
+                admin.close()
+                owner.cancel()
+            }
+        }
+    }
+
     context("subscriptions on a plain server").config(enabledIf = { Docker.isAvailable }) {
         listOf(Protocol.Resp3, Protocol.Resp2).forEach { protocol ->
             test("deliver messages and pattern matches over $protocol") {

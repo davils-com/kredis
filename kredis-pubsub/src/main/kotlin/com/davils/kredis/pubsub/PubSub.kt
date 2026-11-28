@@ -26,6 +26,7 @@ import com.davils.kredis.pubsub.internal.Pacer
 import com.davils.kredis.pubsub.internal.PushConnection
 import com.davils.kredis.pubsub.internal.PushConnector
 import com.davils.kredis.pubsub.internal.Pushes
+import com.davils.kredis.pubsub.internal.Refusal
 import com.davils.kredis.pubsub.internal.Registry
 import com.davils.kredis.pubsub.internal.Sink
 import com.davils.kredis.pubsub.internal.Subscription
@@ -64,7 +65,11 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * again; messages published while it was down are lost. Every subscriber has a buffer of its own, and a subscriber
  * that falls behind loses messages as [PubSubConfiguration.overflow] decides instead of stalling the others; every
  * lost message is counted. It works on RESP3 and on RESP2, where the connection carries nothing but subscriptions;
- * a connection whose protocol is unknown turns it [PubSubState.Unsupported].
+ * a connection whose protocol is unknown turns it [PubSubState.Unsupported]. When the server refuses a subscription,
+ * such as a channel the ACL denies, only the flows that asked for a refused topic end, with a
+ * [SubscriptionRefusedException]; the connection and every other subscription carry on. The backoff between
+ * reconnects starts over only once the server confirmed a subscription, so a connection that breaks right after it
+ * opened is opened again ever more slowly.
  *
  * A Pub/Sub is safe to use from many coroutines at once. It runs its one coroutine in a child of the scope it was
  * built with; closing it, closing its client or cancelling that scope ends it. It never logs and never shows a
@@ -254,15 +259,34 @@ public class PubSub internal constructor(
         val topics = lock.withLock { attached(connection) } ?: return
         moved(PubSubState.Subscribed)
         telemetry.subscribed(topics = topics, isResubscribed = hasServed)
-        pacer.reset()
-        connection.pushes.collect(::dispatched)
+        connection.pushes.collect { push -> handled(connection, push) }
+    }
+
+    private suspend fun handled(connection: PushConnection, push: Reply.Push) {
+        if (Pushes.isConfirmation(push)) pacer.reset()
+        val refusal = Pushes.refusal(push) ?: return dispatched(push)
+        lock.withLock { refused(connection, refusal) }
+    }
+
+    private suspend fun refused(connection: PushConnection, refusal: Refusal) {
+        val affected = registry.all.filter { sink -> sink.topics.any(refusal.topics::contains) }
+        affected.forEach { sink ->
+            val removed = registry.unregister(sink) ?: return@forEach
+            telemetry.left()
+            sink.fail(refusal.failure)
+            posted(connection, removed - refusal.topics, isSubscribing = false)
+        }
     }
 
     private suspend fun attached(connection: PushConnection): Int? {
         if (state.value in finished) return null
         current.store(connection)
-        val topics = registry.topics
-        posted(connection, topics, isSubscribing = true)
+        val topics = LinkedHashSet<Topic>()
+        registry.all.forEach { sink ->
+            val fresh = sink.topics - topics
+            topics += fresh
+            posted(connection, fresh, isSubscribing = true)
+        }
         return topics.size
     }
 
