@@ -27,6 +27,7 @@ import com.davils.kore.core.dsl.ValidatingBuilder
 import com.davils.kredis.core.ClientBuilder
 import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.endpoint.AddressMapBuilder
+import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.replica.ReadFrom
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -48,6 +49,8 @@ public class SentinelBuilder internal constructor() : ValidatingBuilder<Sentinel
     internal var node: ClientBuilder.() -> Unit = {}
 
     internal var sentinelNode: ClientBuilder.() -> Unit = {}
+
+    internal var acceptance: (ServerAddress) -> Boolean = { true }
 
     /**
      * The name in meters and events; the clients of the primary and of the sentinels are named after it. 1 to
@@ -169,6 +172,21 @@ public class SentinelBuilder internal constructor() : ValidatingBuilder<Sentinel
     public fun sentinelNode(configure: ClientBuilder.() -> Unit) {
         checkOpen()
         sentinelNode = configure
+    }
+
+    /**
+     * Decides which addresses that the sentinels announce the client may use, before the address map applies: the
+     * primary, its replicas and the other sentinels; every address by default. An address the predicate refuses is
+     * treated as if the sentinel had not named it, so a primary outside it makes the client ask the next sentinel.
+     * Applications pin the networks of their servers with it. The predicate is called from the coroutines of the
+     * client and must be fast and safe from many threads; one that throws refuses the address.
+     *
+     * @param predicate whether an announced address is accepted.
+     * @since 1.0.0
+     */
+    public fun acceptAddress(predicate: (ServerAddress) -> Boolean) {
+        checkOpen()
+        acceptance = predicate
     }
 
     /**

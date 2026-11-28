@@ -39,6 +39,10 @@ internal class FakeWorld(
 
     private val refusing = ConcurrentHashMap.newKeySet<ServerAddress>()
 
+    private val masquerading = ConcurrentHashMap.newKeySet<ServerAddress>()
+
+    private val listedPeers = ConcurrentHashMap<ServerAddress, List<ServerAddress>>()
+
     @Volatile
     var isListing: Boolean = true
 
@@ -62,6 +66,14 @@ internal class FakeWorld(
         announced[sentinel] = address
     }
 
+    fun masquerade(address: ServerAddress) {
+        masquerading += address
+    }
+
+    fun listPeers(sentinel: ServerAddress, listed: List<ServerAddress>) {
+        listedPeers[sentinel] = listed
+    }
+
     fun refuseWrites(address: ServerAddress) {
         refusing += address
     }
@@ -79,20 +91,27 @@ internal class FakeWorld(
     fun sentinelAnswer(sentinel: ServerAddress, command: Command<*>): Reply {
         val subcommand = command.subcommand
         if (subcommand == PRIMARY_OF) return primaryAnswer(sentinel)
-        return listedAnswer(subcommand)
+        return listedAnswer(subcommand, sentinel)
     }
 
-    private fun listedAnswer(subcommand: String?): Reply {
+    private fun listedAnswer(subcommand: String?, sentinel: ServerAddress): Reply {
         if (!isListing) return UNLISTED
-        val listed = peers.map { peer -> nodeOf(peer, emptyList()) }.takeIf { subcommand == PEERS }
+        val named = listedPeers[sentinel] ?: peers
+        val listed = named.map { peer -> nodeOf(peer, emptyList()) }.takeIf { subcommand == PEERS }
         val linked = listOf(FLAGS to SLAVE, LINK to "ok")
         return Reply.Elements(listed ?: replicas.map { replica -> nodeOf(replica, linked) })
     }
 
     fun dataAnswer(address: ServerAddress, command: Command<*>): Reply {
-        if (command.name == ROLE) return Reply.Elements(listOf(bulk(SLAVE.takeIf { address in demoted } ?: MASTER)))
+        if (command.name == ROLE) return Reply.Elements(listOf(bulk(roleOf(address))))
         val isRefusing = address in demoted || address in refusing
         return REFUSED.takeIf { isRefusing && command.name == WRITE } ?: bulk(address.toString())
+    }
+
+    private fun roleOf(address: ServerAddress): String {
+        val isListed = address in replicas && address != primary && address !in masquerading
+        val isReplica = address in demoted || isListed
+        return SLAVE.takeIf { isReplica } ?: MASTER
     }
 
     private fun primaryAnswer(sentinel: ServerAddress): Reply {

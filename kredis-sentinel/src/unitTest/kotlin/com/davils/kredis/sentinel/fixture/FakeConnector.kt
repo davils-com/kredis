@@ -34,6 +34,10 @@ internal class FakeConnector(
 
     private val createdData = ConcurrentLinkedQueue<FakeDataPeer>()
 
+    private val createdProbes = ConcurrentLinkedQueue<FakeDataPeer>()
+
+    val probes: List<FakeDataPeer> get() = createdProbes.toList()
+
     val sentinels: List<FakeSentinelPeer> get() = createdSentinels.toList()
 
     val data: List<FakeDataPeer> get() = createdData.toList()
@@ -48,6 +52,13 @@ internal class FakeConnector(
         val client = redis(scope, dispatcher) { tls { isDisabled = true } }
         val peer = FakeDataPeer(primary = primary, replicas = replicas, client = client, world = world)
         createdData += peer
+        return peer
+    }
+
+    override fun probe(address: ServerAddress): DataPeer {
+        val client = redis(scope, dispatcher) { tls { isDisabled = true } }
+        val peer = FakeDataPeer(primary = address, replicas = emptyList(), client = client, world = world)
+        createdProbes += peer
         return peer
     }
 }

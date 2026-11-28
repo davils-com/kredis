@@ -25,6 +25,7 @@ internal class CheckedConnector(
     private val fake: FakeConnector,
     private val real: PeerConnector,
     private val refused: Set<ServerAddress> = emptySet(),
+    private val isProbing: Boolean = true,
 ) : PeerConnector {
     override fun sentinel(address: ServerAddress): SentinelPeer = fake.sentinel(address)
 
@@ -32,5 +33,10 @@ internal class CheckedConnector(
         check(primary !in refused) { "A connector that refuses this primary" }
         real.data(primary, replicas).close()
         return fake.data(primary, replicas)
+    }
+
+    override fun probe(address: ServerAddress): DataPeer {
+        check(isProbing) { "A connector that cannot reach the replicas" }
+        return fake.probe(address)
     }
 }

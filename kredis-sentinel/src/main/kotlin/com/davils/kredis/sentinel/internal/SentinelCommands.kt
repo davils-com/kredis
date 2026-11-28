@@ -35,6 +35,8 @@ import com.davils.kredis.core.reply.Reply
 internal object SentinelCommands {
     const val PRIMARY: String = "master"
 
+    val REPLICAS: Set<String> = setOf("slave", "replica")
+
     private const val SENTINEL: String = "SENTINEL"
     private const val IP: String = "ip"
     private const val PORT: String = "port"

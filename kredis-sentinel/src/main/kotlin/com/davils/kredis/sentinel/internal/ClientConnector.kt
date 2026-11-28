@@ -57,6 +57,12 @@ internal class ClientConnector(
         return ClientDataPeer(primary = primary, replicas = replicas, client = client)
     }
 
+    @Suppress("MissingUseCall")
+    override fun probe(address: ServerAddress): DataPeer {
+        val client = clientOf(address, REPLICA, configuration.node) { }
+        return ClientDataPeer(primary = address, replicas = emptyList(), client = client)
+    }
+
     private fun clientOf(
         address: ServerAddress,
         role: String,
@@ -78,5 +84,6 @@ internal class ClientConnector(
     private companion object {
         private const val SENTINEL: String = "sentinel"
         private const val PRIMARY: String = "primary"
+        private const val REPLICA: String = "replica"
     }
 }

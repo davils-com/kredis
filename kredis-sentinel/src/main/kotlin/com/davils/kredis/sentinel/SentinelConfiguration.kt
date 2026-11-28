@@ -48,6 +48,8 @@ public class SentinelConfiguration internal constructor(builder: SentinelBuilder
 
     internal val sentinelNode: ClientBuilder.() -> Unit = builder.sentinelNode
 
+    internal val acceptance: (ServerAddress) -> Boolean = builder.acceptance
+
     /**
      * The name.
      *

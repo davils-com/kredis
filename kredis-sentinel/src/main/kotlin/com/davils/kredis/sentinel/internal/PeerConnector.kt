@@ -22,4 +22,6 @@ internal interface PeerConnector {
     fun sentinel(address: ServerAddress): SentinelPeer
 
     fun data(primary: ServerAddress, replicas: List<ServerAddress>): DataPeer
+
+    fun probe(address: ServerAddress): DataPeer
 }

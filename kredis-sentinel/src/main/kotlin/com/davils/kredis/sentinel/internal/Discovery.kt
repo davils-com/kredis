@@ -68,6 +68,8 @@ internal class Discovery(
 
     private val closed = AtomicBoolean(false)
 
+    private val answered = AtomicReference<Set<ServerAddress>>(emptySet())
+
     private val prefix: String = "${configuration.master} "
 
     val primary: StateFlow<ServerAddress?> = mutablePrimary.asStateFlow()
@@ -128,31 +130,55 @@ internal class Discovery(
         sentinel: SentinelPeer,
         address: ServerAddress?,
     ): Outcome<DataPeer, ClientFailure> {
-        if (address == null) return Outcome.Failure(UNRESOLVED)
-        learned(sentinel)
-        val primary = mapped(address)
-        return verified(primary = primary, replicas = replicasOf(sentinel, primary))
+        val accepted = address?.takeIf(::isAccepted) ?: return Outcome.Failure(UNRESOLVED)
+        val primary = mapped(accepted)
+        val verified = verified(primary = primary, replicas = replicasOf(sentinel, primary))
+        if (verified is Outcome.Success) learned(sentinel)
+        return verified
     }
 
     private suspend fun verified(
         primary: ServerAddress,
         replicas: List<ServerAddress>,
     ): Outcome<DataPeer, ClientFailure> {
-        val existing = current.load()?.takeIf { peer -> peer.primary == primary && peer.replicas == replicas }
-        val peer = existing ?: built(primary, replicas) ?: return Outcome.Failure(UNRESOLVED)
+        val existing = current.load()?.takeIf { peer -> isFollowing(peer, primary, replicas) }
+        val peer = existing ?: built(primary, replicasConfirmed(replicas)) ?: return Outcome.Failure(UNRESOLVED)
         val role = peer.execute(SentinelCommands.role)
         val isPrimary = role.getOrNull() == SentinelCommands.PRIMARY
+        if (isPrimary && peer !== existing) answered.store(replicas.toSet())
         if (!isPrimary && peer !== existing) peer.close()
         return Outcome.Success(peer).takeIf { isPrimary } ?: Outcome.Failure(role.failureOrNull() ?: UNRESOLVED)
+    }
+
+    private fun isFollowing(peer: DataPeer, primary: ServerAddress, replicas: List<ServerAddress>): Boolean {
+        val listed = replicas.toSet()
+        val isListed = peer.replicas.toSet() == listed || answered.load() == listed
+        return peer.primary == primary && isListed
     }
 
     private fun built(primary: ServerAddress, replicas: List<ServerAddress>): DataPeer? =
         contained { connector.data(primary, replicas) }.getOrNull()
 
+    private suspend fun replicasConfirmed(replicas: List<ServerAddress>): List<ServerAddress> =
+        replicas.filter { replica -> isReplica(replica) }
+
+    private suspend fun isReplica(address: ServerAddress): Boolean {
+        val probe = contained { connector.probe(address) }.getOrNull() ?: return false
+        val role = probe.execute(SentinelCommands.role).getOrNull()
+        probe.close()
+        return role in SentinelCommands.REPLICAS
+    }
+
+    private fun isAccepted(address: ServerAddress): Boolean {
+        val accepts = configuration.acceptance
+        return contained { accepts(address) }.getOrNull() == true
+    }
+
     private suspend fun replicasOf(sentinel: SentinelPeer, primary: ServerAddress): List<ServerAddress> {
         if (configuration.readFrom == ReadFrom.Primary) return emptyList()
         val listed = sentinel.execute(SentinelCommands.replicasOf(configuration.master))
-        val replicas = listed.getOrNull().orEmpty()
+        val answered = listed.getOrNull().orEmpty()
+        val replicas = answered.filter(::isAccepted)
         val distinct = replicas.map(::mapped).distinct()
         val others = distinct.filterNot { replica -> replica == primary }
         return others.take(Limits.MAX_REPLICAS)
@@ -161,10 +187,16 @@ internal class Discovery(
     private suspend fun learned(sentinel: SentinelPeer) {
         val answered = sentinel.execute(SentinelCommands.peersOf(configuration.master))
         val listed = answered.getOrNull().orEmpty()
-        val peers = listed.map(::mapped)
-        val all = (known.load() + peers).distinct()
-        known.store(all.take(SentinelBuilder.MAX_SENTINELS))
-        known.load().forEach(::sentinelAt)
+        val peers = listed.filter(::isAccepted).map(::mapped)
+        val all = (configuration.sentinels + sentinel.address + peers).distinct()
+        val kept = all.take(SentinelBuilder.MAX_SENTINELS)
+        known.store(kept)
+        val dropped = sentinels.filterKeys { address -> address !in kept }
+        dropped.forEach { (address, peer) ->
+            sentinels.remove(address, peer)
+            peer.close()
+        }
+        kept.forEach(::sentinelAt)
     }
 
     private fun adopted(peer: DataPeer) {
@@ -179,8 +211,7 @@ internal class Discovery(
 
     private fun abandoned(peer: DataPeer, previous: DataPeer?) {
         current.compareAndSet(expectedValue = peer, newValue = null)
-        peer.close()
-        previous?.close()
+        listOfNotNull(peer, previous).forEach(DataPeer::close)
     }
 
     private fun unresolved(failure: ClientFailure) {
