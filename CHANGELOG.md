@@ -94,3 +94,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   connections are tracked, even when the client reads from replicas; it forgets an entry again after each of its own
   writes, so with `isNoLoop` a read that raced the write is never kept; and it listens to the invalidations from the
   moment it is built.
+- **`kredis-core`: replies.** A reply carries at most one RESP3 attribute, so a run of attributes no longer overflows
+  the stack of the reader; anything that escapes reading breaks the connection with `ClientFailure.Protocol`, and a
+  reader that ends for any reason fails every waiting call. The reply budget counts the bytes of a line, not its
+  characters, and the search for the end of a line resumes where it stopped instead of rescanning the buffer.
+- **`kredis-core`: hashing.** `Key` and `Value` are `Comparable`, so maps of fields whose hashes collide decode in
+  time that grows with their number.
+- **`kredis-core`: pushes.** A push on a connection nobody listens to breaks it; the push buffer of a listened
+  connection is also bounded by bytes through `connection { pushBufferBytes }`, and
+  `DedicatedConnection.pushes` is a `Flow`.
+- **`kredis-core`: TLS.** A context that does not verify the host name (`ViolationCodes.TLS_UNVERIFIED`), that offers
+  TLS 1.2 (`ViolationCodes.TLS_OUTDATED`) or that names the server itself is refused, and a handshake that settles on
+  another version than TLS 1.3 fails.
+- **`kredis-core`: connections.** A connection whose handshake was cancelled or failed is closed, `Client.close()`
+  closes lent pool connections, a connection that leaves 16 calls in a row unanswered or does not finish a write
+  within the command timeout breaks, closed dedicated connections are forgotten, and the heartbeat and
+  reauthentication claim an idle pool connection before they use it.
+- **`kredis-core`: text of the server.** The fields of the greeting are capped at `ServerInfo.MAX_FIELD_LENGTH`, and
+  `ServerInfo` and `Reply.Verbatim` escape server text in `toString`.
+- **`kredis-pubsub`.** A subscription the server refuses, such as by its ACL, ends only the flows that asked for a
+  refused topic with a `SubscriptionRefusedException`; the connection and the other subscriptions carry on, every
+  flow is subscribed on its own after a reconnect, and the backoff starts over only after the server confirmed a
+  subscription.
