@@ -116,3 +116,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refused topic with a `SubscriptionRefusedException`; the connection and the other subscriptions carry on, every
   flow is subscribed on its own after a reconnect, and the backoff starts over only after the server confirmed a
   subscription.
+- **`kredis-cluster`: topologies.** A `CLUSTER SHARDS` answer that names a slot twice, in one shard or across shards,
+  is refused as a whole, so overlapping ranges no longer cost minutes of work; the id of a node is escaped in its
+  text.
+- **`kredis-cluster`: refreshes.** Requested refreshes are at least `minRefreshInterval` apart, one second by default,
+  and every refresh ends after `refreshTimeout`, ten seconds by default; it asks the first known primary, then the
+  seeds, then the other nodes.
+- **`kredis-cluster`: clients of nodes.** A client built after `close()` is closed at once, a node that leaves the
+  topology is drained for up to five seconds before it is closed, and `drain` also waits for calls between nodes.
+- **`kredis-cluster`: keyless scans.** `SCAN` without keys is refused with `UnsupportedReason.CrossSlot` instead of
+  mixing the cursors of the primaries; `Cluster.eachPrimary` walks every primary with its own cursor.
+- **`kredis-sentinel`: answers of sentinels.** Duplicate replicas and the primary are dropped from a replica list, the
+  client of the primary is built contained, so a hostile answer fails as a value and the next sentinel is asked;
+  replicas must confirm their role, sentinels are learned only from an answer whose primary was confirmed and
+  forgotten when the latest one no longer names them, a reordered replica list keeps the client, and
+  `acceptAddress` filters every announced address.
+- **`kredis-sentinel`: lifecycle.** Clients built after `close()` are closed, the previous primary client is closed
+  even when the retirement is cancelled, and a refused subscription to `+switch-master` falls back to the periodic
+  lookup with `SentinelEvent.SwitchesRefused`.
+- **`kredis-environment`.** A `REDIS_URL` with a raw `?`, `#`, a second `@` or brackets outside an IPv6 host is
+  refused, reserved characters in the user information must be percent-encoded, and the password of a `Url` is a
+  `SecretText` outside its hash code.
+- **`kredis-serialization`: nesting.** CBOR is scanned for its nesting without recursion, a ProtoBuf codec refuses a
+  recursive type or one nested past the limit, other binary formats are refused, and JSON skips comments in its scan
+  and sets the nesting limit of kotlinx-serialization to the same depth.
+- **`kredis-serialization`: paths and retries.** `JsonPath.child` and `index` build paths from input with the name
+  quoted; `JSON.DEL` is retried only for paths of names and `JSON.ARRTRIM` only for ranges that trim nothing more.
+- **`kredis-commands`.** `LTRIM`, `BITOP` with `NOT` or `XOR` in place and `SDIFFSTORE` into a subtracted key are
+  unsafe where a repeat changes the result; a scan ends with `ClientFailure.Protocol` after `maxEmptyPages` empty
+  pages in a row; stream ids from the server must be `milliseconds-sequence` and are escaped in text.
+- **`kredis-search`.** `FT.AGGREGATE WITHCURSOR` is unsafe and runs on the primary; a first synonym
+  `SKIPINITIALSCAN` and an index or query of `FT.SPELLCHECK` that reads as its option are refused with
+  `ViolationCodes.RESERVED_WORD`; cursors end at `Limits.MAX_CURSOR_PAGES`; the name in `SearchInfo` is escaped.
+- **`kredis-scripting`.** The engine in the text of a `FunctionInfo` is escaped.
