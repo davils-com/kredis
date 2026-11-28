@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.time.Duration
 
 internal class FakeCluster(
     private val shards: List<FakeShard>,
@@ -43,6 +44,8 @@ internal class FakeCluster(
     private val bounced = ConcurrentHashMap.newKeySet<Int>()
 
     private val down = ConcurrentHashMap.newKeySet<ServerAddress>()
+
+    private val stalled = ConcurrentHashMap<ServerAddress, Duration>()
 
     private val forged = ConcurrentHashMap<Int, String>()
 
@@ -83,6 +86,16 @@ internal class FakeCluster(
     }
 
     fun isDown(address: ServerAddress): Boolean = address in down
+
+    fun stall(address: ServerAddress, duration: Duration) {
+        stalled[address] = duration
+    }
+
+    fun unstall(address: ServerAddress) {
+        stalled -= address
+    }
+
+    fun stallOf(address: ServerAddress): Duration? = stalled[address]
 
     fun answer(address: ServerAddress, command: Command<*>, isAsking: Boolean, isReplica: Boolean): Reply {
         if (command.name == CLUSTER) return shards()

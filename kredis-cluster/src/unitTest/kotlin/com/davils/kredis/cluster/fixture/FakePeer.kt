@@ -35,6 +35,7 @@ import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.reply.DecodeResult
 import com.davils.kredis.core.reply.Reply
+import kotlinx.coroutines.delay
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
@@ -74,8 +75,11 @@ internal class FakePeer(
 
     val isClosed: Boolean get() = closed.load()
 
-    override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> =
-        answered(command, isAsking = false, isReplica = false)
+    override suspend fun <R> execute(command: Command<R>): Outcome<R, ClientFailure> {
+        val stall = cluster.stallOf(address) ?: return answered(command, isAsking = false, isReplica = false)
+        delay(stall)
+        return Outcome.Failure(DOWN)
+    }
 
     override suspend fun <R> asking(command: Command<R>): Outcome<R, ClientFailure> {
         askings.incrementAndFetch()

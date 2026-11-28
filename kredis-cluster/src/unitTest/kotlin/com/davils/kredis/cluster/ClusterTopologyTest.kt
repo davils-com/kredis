@@ -27,6 +27,7 @@ import com.davils.kredis.cluster.fixture.B
 import com.davils.kredis.cluster.fixture.C
 import com.davils.kredis.cluster.fixture.FakeCluster
 import com.davils.kredis.cluster.fixture.FakePeer
+import com.davils.kredis.cluster.fixture.FakeShard
 import com.davils.kredis.cluster.fixture.HALVES
 import com.davils.kredis.cluster.fixture.HIGH_KEY
 import com.davils.kredis.cluster.fixture.HOST
@@ -50,17 +51,28 @@ import com.davils.kredis.cluster.topology.Topology
 import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.reply.Reply
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
+import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private const val NODES: Int = 3
 private const val ORDERS: String = "orders"
+private const val CALLS: Int = 50
+private const val POISONED: Int = 10
+private const val POISON_PORT: Int = 7_100
+
+private val STALL = 1.hours
+private val BLACKHOLE = 3.seconds
 
 private fun nodeOf(address: ServerAddress, isPrimary: Boolean, announced: ServerAddress = address): Node = Node(
     id = idOf(address),
@@ -70,6 +82,7 @@ private fun nodeOf(address: ServerAddress, isPrimary: Boolean, announced: Server
     isHealthy = true,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ClusterTopologyTest : FunSpec({
     context("the topology").config(coroutineTestScope = true) {
         test("is discovered from the first seed that answers") {
@@ -201,6 +214,83 @@ class ClusterTopologyTest : FunSpec({
             )
             registry.valueOf(Meters.REFRESHES, "refreshed") shouldBe 1.0
             registry.valueOf(Meters.REFRESHES, "failed") shouldBe 1.0
+        }
+    }
+
+    context("refreshes of the topology").config(coroutineTestScope = true) {
+        test("gather what uncovered slots ask for into one refresh per interval") {
+            val fake = FakeCluster(listOf(FakeShard(LOWER, A)))
+            val cluster = clusterOf(connectorOf(fake))
+            val first = fake.shardRequests
+
+            repeat(CALLS) { cluster.execute(get(HIGH_KEY)) shouldBe UNSERVED }
+            fake.shardRequests shouldBe first
+            delay(ClusterBuilder.DEFAULT_MIN_REFRESH_INTERVAL)
+            fake.shardRequests shouldBe first + 1
+            repeat(CALLS) { cluster.execute(get(HIGH_KEY)) shouldBe UNSERVED }
+            delay(ClusterBuilder.DEFAULT_MIN_REFRESH_INTERVAL)
+
+            fake.shardRequests shouldBe first + 2
+        }
+
+        test("gather what failed connections ask for into one refresh per interval") {
+            val fake = FakeCluster(HALVES)
+            val cluster = clusterOf(connectorOf(fake))
+            val first = fake.shardRequests
+            fake.stop(B)
+
+            repeat(CALLS) { cluster.execute(get(HIGH_KEY)) shouldBe Outcome.Failure(FakePeer.DOWN) }
+            delay(ClusterBuilder.DEFAULT_MIN_REFRESH_INTERVAL)
+
+            fake.shardRequests shouldBe first + 1
+        }
+
+        test("may follow one another without a pause when the least interval is zero") {
+            val fake = FakeCluster(listOf(FakeShard(LOWER, A)))
+            val cluster = clusterOf(connectorOf(fake)) {
+                seed(HOST, A.port)
+                minRefreshInterval = Duration.ZERO
+            }
+            val first = fake.shardRequests
+
+            repeat(CALLS) { cluster.execute(get(HIGH_KEY)) }
+
+            fake.shardRequests shouldBe first + CALLS
+        }
+
+        test("end at their deadline and release the next refresh") {
+            val fake = FakeCluster(HALVES)
+            val cluster = clusterOf(connectorOf(fake))
+            cluster.refresh()
+            listOf(A, B).forEach { node -> fake.stall(node, STALL) }
+            val started = testScheduler.currentTime
+
+            val refreshed = cluster.refresh()
+
+            val limit = ClusterBuilder.DEFAULT_REFRESH_TIMEOUT
+            refreshed shouldBe Outcome.Failure(ClientFailure.Timeout(limit = limit, phase = Phase.Reply))
+            testScheduler.currentTime - started shouldBe ClusterBuilder.DEFAULT_REFRESH_TIMEOUT.inWholeMilliseconds
+            listOf(A, B).forEach(fake::unstall)
+            cluster.refresh().isSuccess shouldBe true
+            cluster.topology.value.shards.size shouldBe 2
+        }
+
+        test("ask the seeds right after the first primary of a topology of unreachable nodes") {
+            val poisoned = List(POISONED) { index ->
+                val width = Slots.COUNT / POISONED
+                val last = (width * (index + 1)).takeIf { index < POISONED - 1 } ?: Slots.COUNT
+                FakeShard(width * index until last, addressOf(POISON_PORT + index))
+            }
+            val fake = FakeCluster(poisoned)
+            val cluster = clusterOf(connectorOf(fake)) { seed(HOST, C.port) }
+            cluster.refresh()
+            poisoned.forEach { shard -> fake.stall(shard.primary, BLACKHOLE) }
+            val started = testScheduler.currentTime
+
+            val refreshed = cluster.refresh()
+
+            refreshed.isSuccess shouldBe true
+            testScheduler.currentTime - started shouldBe BLACKHOLE.inWholeMilliseconds
         }
     }
 })

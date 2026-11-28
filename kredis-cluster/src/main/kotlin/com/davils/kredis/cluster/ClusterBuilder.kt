@@ -73,6 +73,32 @@ public class ClusterBuilder internal constructor() : ValidatingBuilder<ClusterCo
         }
 
     /**
+     * The least time between two refreshes that a redirect, a slot without an owner or a node that could not be
+     * reached ask for, from zero to [refreshInterval]; [DEFAULT_MIN_REFRESH_INTERVAL] by default. Requests within it
+     * are gathered into one refresh at its end, so a burst of failures never reads `CLUSTER SHARDS` back to back.
+     *
+     * @since 1.0.0
+     */
+    public var minRefreshInterval: Duration = DEFAULT_MIN_REFRESH_INTERVAL
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * How long one refresh may take in all, over every node it asks, positive and finite;
+     * [DEFAULT_REFRESH_TIMEOUT] by default. A refresh past it fails with a `ClientFailure.Timeout` and keeps the
+     * previous topology, so a topology of unreachable nodes cannot hold the refresh for longer.
+     *
+     * @since 1.0.0
+     */
+    public var refreshTimeout: Duration = DEFAULT_REFRESH_TIMEOUT
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
      * How many `MOVED` and `ASK` redirects one command follows, from 1 to [MAX_REDIRECTS]; [DEFAULT_MAX_REDIRECTS] by
      * default. A command that is redirected once more fails with the last redirect.
      *
@@ -217,5 +243,19 @@ public class ClusterBuilder internal constructor() : ValidatingBuilder<ClusterCo
          * @since 1.0.0
          */
         public val DEFAULT_REFRESH_INTERVAL: Duration = 30.seconds
+
+        /**
+         * The least time between two requested refreshes unless another one is set.
+         *
+         * @since 1.0.0
+         */
+        public val DEFAULT_MIN_REFRESH_INTERVAL: Duration = 1.seconds
+
+        /**
+         * How long one refresh may take unless another limit is set.
+         *
+         * @since 1.0.0
+         */
+        public val DEFAULT_REFRESH_TIMEOUT: Duration = 10.seconds
     }
 }

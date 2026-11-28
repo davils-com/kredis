@@ -230,6 +230,7 @@ class ClusterRoutingTest : FunSpec({
             val connector = connectorOf(fake)
             val cluster = clusterOf(connector)
             fake.move(HIGH_SLOT, C)
+            delay(ClusterBuilder.DEFAULT_MIN_REFRESH_INTERVAL)
 
             cluster.execute(get(HIGH_KEY)) shouldBe served(C)
             cluster.topology.value.nodes
@@ -243,6 +244,7 @@ class ClusterRoutingTest : FunSpec({
             cluster.refresh()
             fake.move(LOW_SLOT, C)
             fake.migrate(HIGH_SLOT, C)
+            delay(ClusterBuilder.DEFAULT_MIN_REFRESH_INTERVAL)
 
             cluster.execute(get(HIGH_KEY)) shouldBe served(C)
             connector.last(C).asked shouldBe 1
@@ -272,6 +274,7 @@ class ClusterRoutingTest : FunSpec({
                 addressMap = AddressMap { address -> address }
             }
             fake.move(HIGH_SLOT, C)
+            delay(ClusterBuilder.DEFAULT_MIN_REFRESH_INTERVAL)
             cluster.execute(get(HIGH_KEY)) shouldBe served(C)
             fake.move(HIGH_SLOT, B)
 

@@ -45,6 +45,7 @@ import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.UnsupportedReason
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
 private val CROSS_SLOT: ClientFailure = ClientFailure.Unsupported(UnsupportedReason.CrossSlot)
@@ -120,6 +121,7 @@ class ClusterScopesTest : FunSpec({
         test("refreshes the topology after a redirect inside it") {
             val fake = FakeCluster(HALVES)
             val cluster = clusterOf(connectorOf(fake))
+            delay(ClusterBuilder.DEFAULT_MIN_REFRESH_INTERVAL)
             val before = fake.shardRequests
             fake.move(HIGH_SLOT, A)
 

@@ -81,7 +81,9 @@ import kotlin.time.TimeSource
  * `ClientFailure.Unavailable` of [UnavailableReason.SlotUnserved] without being sent.
  *
  * The topology is read from `CLUSTER SHARDS` right away, on [ClusterConfiguration.refreshInterval], after every
- * `MOVED` and after a node could not be reached. A node that leaves the topology is drained for up to five seconds
+ * `MOVED` and after a node could not be reached; the refreshes such failures ask for are at least
+ * [ClusterConfiguration.minRefreshInterval] apart, and every refresh ends after
+ * [ClusterConfiguration.refreshTimeout]. A node that leaves the topology is drained for up to five seconds
  * before its client is closed, so calls in flight on it finish. Read-only commands with keys run on replicas as
  * [ClusterConfiguration.readFrom] decides. A cluster is safe to use from many coroutines at once; it runs every
  * coroutine in a child of the scope it was built with, and closing it or cancelling that scope ends them.
@@ -149,8 +151,9 @@ public class Cluster internal constructor(
     }
 
     /**
-     * Reads the topology from `CLUSTER SHARDS` now, asking the known nodes and then the seeds until one answers. A
-     * topology answer that is malformed or exceeds the limits is refused as a whole and the previous topology stays.
+     * Reads the topology from `CLUSTER SHARDS` now, asking the first known primary, then the seeds and then the other
+     * known nodes until one answers, within [ClusterConfiguration.refreshTimeout] in all. A topology answer that is
+     * malformed or exceeds the limits is refused as a whole and the previous topology stays.
      *
      * @return the topology, or the failure of the last node that was asked.
      * @since 1.0.0

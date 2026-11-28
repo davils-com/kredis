@@ -47,7 +47,8 @@ public object ViolationCodes {
     public val INVALID_SEED: ViolationCode = ViolationCode("kredis.cluster.invalid-seed")
 
     /**
-     * The interval of the topology refresh is not positive and finite.
+     * The interval or the time limit of the topology refresh is not positive and finite, or the least time between
+     * two refreshes is negative or longer than the interval.
      *
      * @since 1.0.0
      */

@@ -29,7 +29,9 @@ import com.davils.kredis.cluster.topology.Shard
 import com.davils.kredis.cluster.topology.Topology
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.core.failure.Phase
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,11 +39,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.time.Duration
 
 internal class Discovery(
     private val configuration: ClusterConfiguration,
@@ -65,6 +69,10 @@ internal class Discovery(
 
     private val failed = AtomicBoolean(false)
 
+    private val cooling = AtomicBoolean(false)
+
+    private val pending = AtomicBoolean(false)
+
     val topology: StateFlow<Topology> = mutableTopology.asStateFlow()
 
     val current: SlotTable get() = table.value
@@ -85,9 +93,11 @@ internal class Discovery(
     }
 
     fun requestRefresh() {
-        if (!refreshing.compareAndSet(expectedValue = false, newValue = true)) return
+        pending.store(true)
+        if (cooling.load() || !refreshing.compareAndSet(expectedValue = false, newValue = true)) return
         scope.launch {
             try {
+                pending.store(false)
                 refresh()
             } finally {
                 refreshing.store(false)
@@ -116,14 +126,31 @@ internal class Discovery(
     private suspend fun refreshOnce() {
         val seen = generation.load()
         guard.withLock {
-            if (generation.load() == seen) refreshed()
+            val isFresh = generation.load() != seen || cooling.load()
+            if (!isFresh) refreshed()
         }
     }
 
     private suspend fun refreshed(): Outcome<Topology, ClientFailure> {
-        val discovered = discovered()
-        generation.incrementAndFetch()
+        val timeout = configuration.refreshTimeout
+        val discovered = withTimeoutOrNull(timeout) { discovered() } ?: Outcome.Failure(timedOut(timeout))
+        val current = generation.incrementAndFetch()
+        cooled(current)
         return discovered.onSuccess(::applied).onFailure(::unapplied)
+    }
+
+    private fun cooled(current: Long) {
+        cooling.store(true)
+        scope.launch {
+            delay(configuration.minRefreshInterval)
+            uncooled(current)
+        }
+    }
+
+    private fun uncooled(current: Long) {
+        if (generation.load() != current) return
+        cooling.store(false)
+        if (pending.load()) requestRefresh()
     }
 
     private suspend fun discovered(): Outcome<Topology, ClientFailure> {
@@ -137,9 +164,12 @@ internal class Discovery(
     }
 
     private fun candidates(): List<ServerAddress> {
+        val primaries = current.primaries
         val nodes = topology.value.nodes.map(Node::address)
-        return (current.primaries + nodes + configuration.seeds).distinct()
+        return (primaries.take(1) + configuration.seeds + primaries + nodes).distinct()
     }
+
+    private fun timedOut(timeout: Duration): ClientFailure = ClientFailure.Timeout(limit = timeout, phase = Phase.Reply)
 
     private fun mapped(topology: Topology): Topology = Topology(
         topology.shards.map { shard ->

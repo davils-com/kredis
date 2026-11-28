@@ -37,7 +37,9 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import com.davils.kredis.core.ViolationCodes as CoreViolationCodes
 
 private const val DEFAULT_PORT: Int = 6379
@@ -70,13 +72,16 @@ class ClusterBuilderTest : FunSpec({
             configuration.name shouldBe ClusterBuilder.DEFAULT_NAME
             configuration.seeds shouldBe listOf(addressOf(DEFAULT_PORT))
             configuration.refreshInterval shouldBe ClusterBuilder.DEFAULT_REFRESH_INTERVAL
+            configuration.minRefreshInterval shouldBe ClusterBuilder.DEFAULT_MIN_REFRESH_INTERVAL
+            configuration.refreshTimeout shouldBe ClusterBuilder.DEFAULT_REFRESH_TIMEOUT
             configuration.maxRedirects shouldBe ClusterBuilder.DEFAULT_MAX_REDIRECTS
             configuration.readFrom shouldBe ReadFrom.Primary
             configuration.addressMap shouldBe AddressMap.Identity
             configuration.meters shouldBe null
             configuration.events shouldBe null
             configuration.toString() shouldBe "ClusterConfiguration(name=cluster, seeds=1, refreshInterval=30s, " +
-                "maxRedirects=5, readFrom=Primary, meters=false, events=false)"
+                "minRefreshInterval=1s, refreshTimeout=10s, maxRedirects=5, readFrom=Primary, meters=false, " +
+                "events=false)"
         }
 
         test("takes every option at its limits") {
@@ -84,6 +89,8 @@ class ClusterBuilderTest : FunSpec({
             builder.name = "a".repeat(ClusterBuilder.MAX_NAME_LENGTH)
             repeat(ClusterBuilder.MAX_SEEDS) { index -> builder.seed(HOST, Port(index + 1)) }
             builder.refreshInterval = 1.minutes
+            builder.minRefreshInterval = 1.minutes
+            builder.refreshTimeout = 1.milliseconds
             builder.maxRedirects = ClusterBuilder.MAX_REDIRECTS
             builder.readFrom = ReadFrom.Replica
             builder.meters = meterRegistry()
@@ -95,7 +102,12 @@ class ClusterBuilderTest : FunSpec({
             configuration.seeds.size shouldBe ClusterBuilder.MAX_SEEDS
             configuration.maxRedirects shouldBe ClusterBuilder.MAX_REDIRECTS
             configuration.toString() shouldBe "ClusterConfiguration(name=${builder.name}, seeds=64, " +
-                "refreshInterval=1m, maxRedirects=16, readFrom=Replica, meters=true, events=true)"
+                "refreshInterval=1m, minRefreshInterval=1m, refreshTimeout=1ms, maxRedirects=16, readFrom=Replica, " +
+                "meters=true, events=true)"
+            val unbounced = ClusterBuilder()
+            unbounced.seed(HOST)
+            unbounced.minRefreshInterval = Duration.ZERO
+            unbounced.build().minRefreshInterval shouldBe Duration.ZERO
         }
 
         test("refuses every invalid option at once") {
@@ -104,11 +116,14 @@ class ClusterBuilderTest : FunSpec({
                 seed(BAD_HOST)
                 seed(HOST, Port.MIN)
                 refreshInterval = Duration.ZERO
+                refreshTimeout = Duration.ZERO
                 maxRedirects = 0
             } shouldBe listOf(
                 ViolationCodes.INVALID_NAME,
                 ViolationCodes.INVALID_SEED,
                 ViolationCodes.INVALID_SEED,
+                ViolationCodes.INVALID_DURATION,
+                ViolationCodes.INVALID_DURATION,
                 ViolationCodes.INVALID_DURATION,
                 ViolationCodes.INVALID_REDIRECTS,
             )
@@ -129,6 +144,16 @@ class ClusterBuilderTest : FunSpec({
                 ViolationCodes.INVALID_DURATION,
                 ViolationCodes.INVALID_REDIRECTS,
             )
+            codesOf {
+                seed(HOST)
+                refreshInterval = 1.seconds
+                minRefreshInterval = 1.seconds + 1.milliseconds
+                refreshTimeout = Duration.INFINITE
+            } shouldBe listOf(ViolationCodes.INVALID_DURATION, ViolationCodes.INVALID_DURATION)
+            codesOf {
+                seed(HOST)
+                minRefreshInterval = -1.milliseconds
+            } shouldBe listOf(ViolationCodes.INVALID_DURATION)
         }
 
         test("cannot be changed once it was built") {

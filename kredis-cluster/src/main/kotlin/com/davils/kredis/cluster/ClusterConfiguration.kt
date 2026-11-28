@@ -68,6 +68,20 @@ public class ClusterConfiguration internal constructor(builder: ClusterBuilder) 
     public val refreshInterval: Duration = builder.refreshInterval
 
     /**
+     * The least time between two requested refreshes.
+     *
+     * @since 1.0.0
+     */
+    public val minRefreshInterval: Duration = builder.minRefreshInterval
+
+    /**
+     * How long one refresh may take in all.
+     *
+     * @since 1.0.0
+     */
+    public val refreshTimeout: Duration = builder.refreshTimeout
+
+    /**
      * How many redirects one command follows.
      *
      * @since 1.0.0
@@ -122,12 +136,19 @@ public class ClusterConfiguration internal constructor(builder: ClusterBuilder) 
         if (!refreshInterval.isPositive() || refreshInterval.isInfinite()) {
             fail(::refreshInterval, "must be positive and finite", ViolationCodes.INVALID_DURATION)
         }
+        if (minRefreshInterval.isNegative() || minRefreshInterval > refreshInterval) {
+            fail(::minRefreshInterval, "must be between zero and the refresh interval", ViolationCodes.INVALID_DURATION)
+        }
+        if (!refreshTimeout.isPositive() || refreshTimeout.isInfinite()) {
+            fail(::refreshTimeout, "must be positive and finite", ViolationCodes.INVALID_DURATION)
+        }
         if (maxRedirects in 1..ClusterBuilder.MAX_REDIRECTS) return
         fail(::maxRedirects, "must be between 1 and ${ClusterBuilder.MAX_REDIRECTS}", ViolationCodes.INVALID_REDIRECTS)
     }
 
     override fun toString(): String = "ClusterConfiguration(name=$name, seeds=${seeds.size}, " +
-        "refreshInterval=$refreshInterval, maxRedirects=$maxRedirects, readFrom=$readFrom, " +
+        "refreshInterval=$refreshInterval, minRefreshInterval=$minRefreshInterval, refreshTimeout=$refreshTimeout, " +
+        "maxRedirects=$maxRedirects, readFrom=$readFrom, " +
         "meters=${meters != null}, events=${events != null})"
 
     private companion object {
