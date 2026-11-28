@@ -79,11 +79,11 @@ private suspend fun published(client: Client, channel: Key, receivers: Long = 1)
 }
 
 private const val LIMITED_USER: String = "kredis-limited"
-private const val LIMITED_PASSWORD: String = "kredis-limited-secret"
+private const val LIMITED_PASSPHRASE: String = "kredis-limited-secret"
 private const val OPEN_PREFIX: String = "open"
 
 private val limitedUser: Command<Unit> = command(name = "ACL", decoder = Decoders.ok, subcommand = "SETUSER") {
-    listOf(LIMITED_USER, "on", ">$LIMITED_PASSWORD", "~*", "&$OPEN_PREFIX-*", "+@all").forEach(::token)
+    listOf(LIMITED_USER, "on", ">$LIMITED_PASSPHRASE", "~*", "&$OPEN_PREFIX-*", "+@all").forEach(::token)
 }
 
 class PubSubIntegrationTest : FunSpec({
@@ -95,7 +95,7 @@ class PubSubIntegrationTest : FunSpec({
                 val admin = TestClients.secured(owner, server)
                 admin.valueOf(limitedUser) shouldBe Unit
                 val client = TestClients.secured(owner, server) {
-                    credentials(LIMITED_USER, SecretText.of(LIMITED_PASSWORD))
+                    credentials(LIMITED_USER, SecretText.of(LIMITED_PASSPHRASE))
                 }
                 val recorder = EventRecorder<PubSubEvent>()
                 val bus = testEventBus(owner) { topic(PubSubEvent.TOPIC) }

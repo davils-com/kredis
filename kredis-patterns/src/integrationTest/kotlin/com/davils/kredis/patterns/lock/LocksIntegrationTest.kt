@@ -58,10 +58,10 @@ private const val ROUNDS: Int = 10
 private const val LOCK_PREFIX: String = "kredis:lock:"
 
 private const val LIMITED_USER: String = "locker"
-private const val LIMITED_PASSWORD: String = "locker-pass"
+private const val LIMITED_PASSPHRASE: String = "locker-pass"
 
 private val limitedUser: Command<Unit> = command(name = "ACL", decoder = Decoders.ok, subcommand = "SETUSER") {
-    listOf(LIMITED_USER, "on", ">$LIMITED_PASSWORD", "~*", "&none-*", "+@all").forEach(::token)
+    listOf(LIMITED_USER, "on", ">$LIMITED_PASSPHRASE", "~*", "&none-*", "+@all").forEach(::token)
 }
 
 private fun nameOf(): String = "orders-${UUID.randomUUID()}"
@@ -176,7 +176,7 @@ class LocksIntegrationTest : FunSpec({
                 val admin = TestClients.secured(this, server)
                 admin.execute(limitedUser).shouldBeInstanceOf<Outcome.Success<Unit>>()
                 val limited = TestClients.secured(this, server) {
-                    credentials(LIMITED_USER, SecretText.of(LIMITED_PASSWORD))
+                    credentials(LIMITED_USER, SecretText.of(LIMITED_PASSPHRASE))
                 }
                 val listening = CoroutineScope(coroutineContext + Job())
                 val signals = pubSub(limited, listening)
