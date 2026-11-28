@@ -22,7 +22,8 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
 
 /**
- * A shard of a cluster: the slots it serves, its primary and its replicas.
+ * A shard of a cluster: the slots it serves, its primary and its replicas. A topology from `CLUSTER SHARDS` never
+ * names a slot twice, in one shard or across shards; an answer that does is refused as a whole.
  *
  * @param slots the ranges of the slots the shard serves.
  * @property primary the primary.
@@ -49,6 +50,6 @@ public class Shard(slots: List<IntRange>, public val primary: Node, replicas: Li
 
     override fun hashCode(): Int = listOf(slots, primary, replicas).hashCode()
 
-    override fun toString(): String = "Shard(${slots.sumOf { range -> range.count() }} slots, primary=$primary, " +
-        "${replicas.size} replicas)"
+    override fun toString(): String = "Shard(${slots.sumOf { range -> range.last - range.first + 1 }} slots, " +
+        "primary=$primary, ${replicas.size} replicas)"
 }

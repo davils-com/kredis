@@ -16,6 +16,7 @@
 
 package com.davils.kredis.cluster.internal
 
+import com.davils.kredis.cluster.Slots
 import com.davils.kredis.cluster.fixture.addressOf
 import com.davils.kredis.cluster.topology.Node
 import com.davils.kredis.cluster.topology.Shard
@@ -42,9 +43,12 @@ private const val LAST_SLOT: Long = 16_383
 private const val LOWEST_BOUND: Int = -2
 private const val HIGHEST_BOUND: Int = 16_400
 private const val MOST_BOUNDS: Int = 8
+private const val COPIES: Int = 524_288
+private const val SHARDS: Int = 7
 private const val ID: String = "n1"
 private const val HOST: String = "10.0.0.1"
 private const val FALLBACK: String = "10.0.0.9"
+private const val OTHER_HOST: String = "10.0.0.2"
 private const val PRIMARY: String = "master"
 private const val REPLICA: String = "replica"
 private const val SLOTS: String = "slots"
@@ -174,12 +178,56 @@ class ShardsDecoderTest : FunSpec({
             decoded(answer(shard(FULL, nodes.drop(1)))).shouldBeInstanceOf<DecodeResult.Decoded<Topology>>()
         }
 
+        test("refuses a slot named twice, in one shard or across shards") {
+            val second = node(endpoint = OTHER_HOST)
+            listOf(
+                answer(shard(slots(listOf(FIRST_SLOT, LAST_SLOT, FIRST_SLOT, LAST_SLOT)))),
+                answer(shard(slots(listOf(FIRST_SLOT, SPLIT_START, SPLIT_END, LAST_SLOT)))),
+                answer(shard(FULL), shard(slots(listOf(SPLIT_START, SPLIT_START)), listOf(second))),
+                answer(shard(slots(listOf(FIRST_SLOT, SPLIT_END))), shard(slots(listOf(SPLIT_END, LAST_SLOT)))),
+            ).forEach { reply -> decoded(reply).shouldBeInstanceOf<DecodeResult.Rejected>() }
+            val halves = answer(
+                shard(slots(listOf(FIRST_SLOT, SPLIT_END))),
+                shard(slots(listOf(SPLIT_END + 1, LAST_SLOT)), listOf(second)),
+            )
+            decoded(halves).shouldBeInstanceOf<DecodeResult.Decoded<Topology>>()
+        }
+
+        test("reads every slot as a range of its own and refuses one range more") {
+            val single = (FIRST_SLOT..LAST_SLOT).flatMap { slot -> listOf(slot, slot) }
+
+            val every = decoded(answer(shard(slots(single)))).shouldBeInstanceOf<DecodeResult.Decoded<Topology>>()
+            val shard = every.value.shards.single()
+            shard.slots.size shouldBe Slots.COUNT
+            shard.toString() shouldBe
+                "Shard(16384 slots, primary=Node(n1, 10.0.0.1:7000, primary, healthy), 0 replicas)"
+            val oneMore = answer(shard(slots(single + listOf(LAST_SLOT, LAST_SLOT))))
+            decoded(oneMore).shouldBeInstanceOf<DecodeResult.Rejected>()
+        }
+
+        test("refuses half a million copies of every slot at once") {
+            val copies = List(COPIES) { listOf(FIRST_SLOT, LAST_SLOT) }.flatten()
+            val bombs = List(SHARDS) { index -> shard(slots(copies), listOf(node(endpoint = "10.0.1.$index"))) }
+
+            decoded(Reply.Elements(bombs)).shouldBeInstanceOf<DecodeResult.Rejected>()
+        }
+
         test("never throws on adversarial slot bounds") {
             val bound = Arb.int(LOWEST_BOUND..HIGHEST_BOUND).map(Int::toLong)
             checkAll(Arb.list(bound, 0..MOST_BOUNDS)) { bounds ->
                 val result = decoded(answer(shard(slots(bounds))))
 
                 (result is DecodeResult.Decoded || result is DecodeResult.Rejected) shouldBe true
+            }
+        }
+
+        test("never decodes a slot owned twice") {
+            val bound = Arb.int(LOWEST_BOUND..HIGHEST_BOUND).map(Int::toLong)
+            checkAll(Arb.list(bound, 0..MOST_BOUNDS), Arb.list(bound, 0..MOST_BOUNDS)) { first, second ->
+                val reply = answer(shard(slots(first)), shard(slots(second), listOf(node(endpoint = OTHER_HOST))))
+                val topology = (decoded(reply) as? DecodeResult.Decoded)?.value ?: Topology.EMPTY
+                val owned = topology.shards.flatMap { shard -> shard.slots.flatten() }
+                owned.size shouldBe owned.toSet().size
             }
         }
     }

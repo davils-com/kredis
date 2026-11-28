@@ -34,6 +34,7 @@ import com.davils.kredis.core.reply.Decoder
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.core.reply.Fields
 import com.davils.kredis.core.reply.Reply
+import java.util.BitSet
 
 internal object ShardsDecoder {
     const val MAX_NODES: Int = 1_024
@@ -61,7 +62,8 @@ internal object ShardsDecoder {
 
     private fun decoded(reply: Reply, isTls: Boolean): DecodeResult<Topology> {
         val listed = Decoders.itemsOf(reply).orEmpty()
-        val shards = listed.map { shard -> shardsOf(shard, isTls) }
+        val claimed = BitSet(Slots.COUNT)
+        val shards = listed.map { shard -> shardsOf(shard, isTls, claimed) }
         val parsed = shards.filterNotNull()
         val topology = Topology(parsed.flatten())
         val isListed = reply is Reply.Elements || reply is Reply.Members
@@ -70,9 +72,9 @@ internal object ShardsDecoder {
         return Decoders.decoded(topology)
     }
 
-    private fun shardsOf(reply: Reply, isTls: Boolean): List<Shard>? {
+    private fun shardsOf(reply: Reply, isTls: Boolean, claimed: BitSet): List<Shard>? {
         val fields = Fields.of(reply).orEmpty()
-        val slots = fields[SLOTS]?.let(::slotsOf)
+        val slots = fields[SLOTS]?.let { found -> slotsOf(found, claimed) }
         val nodes = fields[NODES]?.let(Decoders::itemsOf)?.let { listed -> nodesOf(listed, isTls) }
         if (slots == null || nodes == null) return null
         return shardOf(slots, nodes)
@@ -90,12 +92,19 @@ internal object ShardsDecoder {
         return nodes.takeIf { read -> read.size == listed.size }
     }
 
-    private fun slotsOf(reply: Reply): List<IntRange>? {
+    private fun slotsOf(reply: Reply, claimed: BitSet): List<IntRange>? {
         val listed = Decoders.itemsOf(reply) ?: return null
         val bounds = listed.mapNotNull(Fields::integerOf).filter { bound -> bound in 0 until Slots.COUNT }
         val ranges = bounds.chunked(2) { pair -> pair.first().toInt()..pair.last().toInt() }
         val isComplete = bounds.size == listed.size && bounds.size % 2 == 0
-        return ranges.takeIf { isComplete && ranges.none(IntRange::isEmpty) }
+        val isClaimed = isComplete && ranges.none(IntRange::isEmpty) && ranges.all { range -> claim(claimed, range) }
+        return ranges.takeIf { isClaimed }
+    }
+
+    private fun claim(claimed: BitSet, range: IntRange): Boolean {
+        val isTaken = claimed.nextSetBit(range.first) in range
+        claimed.set(range.first, range.last + 1)
+        return !isTaken
     }
 
     private fun nodeOf(reply: Reply, isTls: Boolean): Node? {
