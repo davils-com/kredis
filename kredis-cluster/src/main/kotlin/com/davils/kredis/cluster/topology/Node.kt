@@ -14,12 +14,17 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.cluster.topology
 
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.text.SafeText
 import com.davils.kredis.core.endpoint.ServerAddress
 
 /**
- * A node of a cluster as `CLUSTER SHARDS` announced it.
+ * A node of a cluster as `CLUSTER SHARDS` announced it. Its `toString` escapes the id, which the server names,
+ * through `SafeText`.
  *
  * @property id the id of the node, as the cluster names it.
  * @property address where the client reaches the node: the announced address after the address map.
@@ -47,7 +52,7 @@ public class Node(
     override fun toString(): String {
         val role = PRIMARY.takeIf { isPrimary } ?: REPLICA
         val health = HEALTHY.takeIf { isHealthy } ?: UNHEALTHY
-        return "Node($id, $address, $role, $health)"
+        return "Node(${SafeText.text(id)}, $address, $role, $health)"
     }
 
     private companion object {

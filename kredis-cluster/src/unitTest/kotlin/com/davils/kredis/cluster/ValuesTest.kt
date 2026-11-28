@@ -28,6 +28,7 @@ import com.davils.kredis.core.failure.UnsupportedReason
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldNotContain
 
 private val OTHER_FAILURE: ClientFailure = ClientFailure.Unsupported(UnsupportedReason.TooLarge)
 private val FIRST_SLOTS: List<IntRange> = listOf(0..9)
@@ -55,6 +56,10 @@ class ValuesTest : FunSpec({
         test("shows its id, address, role and health") {
             PRIMARY.toString() shouldBe "Node(a, $A, primary, healthy)"
             REPLICA.toString() shouldBe "Node(b, $B, replica, unhealthy)"
+            val forged = Node(id = "a\nforged\u001b[2J", address = A, announced = A, isPrimary = true, isHealthy = true)
+            forged.toString() shouldNotContain "\n"
+            forged.toString() shouldNotContain "\u001b"
+            forged.toString() shouldBe "Node(a\\nforged\\u{001B}[2J, $A, primary, healthy)"
         }
     }
 
