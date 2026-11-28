@@ -182,8 +182,10 @@ internal class Handshake(private val configuration: ClientConfiguration, private
     }
 
     private fun textOf(reply: Reply): String? {
-        val bulk = (reply as? Reply.Bulk)?.run { value.decodeToString() }
-        return bulk ?: (reply as? Reply.Status)?.text
+        val bytes = (reply as? Reply.Bulk)?.value
+        val bulk = bytes?.takeIf { found -> found.size <= ServerInfo.MAX_FIELD_LENGTH }?.decodeToString()
+        val text = bulk ?: (reply as? Reply.Status)?.text
+        return text?.takeIf { found -> found.length <= ServerInfo.MAX_FIELD_LENGTH }
     }
 
     private fun isUnknownHello(reply: Reply.Error): Boolean {

@@ -16,6 +16,8 @@
 
 package com.davils.kredis.core.reply
 
+import com.davils.kredis.core.Protocol
+import com.davils.kredis.core.ServerInfo
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Value
 import com.davils.kredis.core.fixture.MARKER
@@ -212,6 +214,18 @@ class DecodersTest : FunSpec({
             Reply.Integer(1).toString() shouldBe "Integer"
             Reply.Bool(true).toString() shouldBe "Bool"
             Reply.Decimal(1.0).toString() shouldBe "Decimal"
+        }
+
+        test("escape the text a server chose before they show it") {
+            val hostile = "8\n\u001b[31m"
+            val shown = listOf(
+                Reply.Verbatim(format = hostile, text = "t").toString(),
+                ServerInfo(version = hostile, mode = hostile, role = hostile, protocol = Protocol.Resp3).toString(),
+            )
+            shown.forEach { text ->
+                text shouldNotContain "\n"
+                text shouldNotContain "\u001b"
+            }
         }
 
         test("are equal by content") {

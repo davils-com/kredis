@@ -31,6 +31,7 @@ import com.davils.kredis.core.failure.ErrorCode
 import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.fixture.ScriptedServer
 import com.davils.kredis.core.fixture.ScriptedTransport
+import com.davils.kredis.core.fixture.bulk
 import com.davils.kredis.core.fixture.clientOf
 import com.davils.kredis.core.fixture.entries
 import com.davils.kredis.core.fixture.error
@@ -212,6 +213,24 @@ class HandshakeTest : FunSpec({
             clientOf(ScriptedTransport(statuses)).connect() shouldBe Outcome.Success(
                 ServerInfo(
                     version = VERSION,
+                    mode = ServerInfo.UNKNOWN,
+                    role = ServerInfo.UNKNOWN,
+                    protocol = Protocol.Resp3,
+                ),
+            )
+        }
+
+        test("keeps fields of the greeting up to their limit and reports longer ones as unknown") {
+            val longest = "8".repeat(ServerInfo.MAX_FIELD_LENGTH)
+            val greeting = entries(
+                bulk("version") to bulk(longest),
+                bulk("mode") to bulk("s".repeat(ServerInfo.MAX_FIELD_LENGTH + 1)),
+                bulk("role") to Reply.Status("r".repeat(ServerInfo.MAX_FIELD_LENGTH + 1)),
+            )
+            val server = ScriptedServer { command -> listOf(greeting).takeIf { command.first() == HELLO } }
+            clientOf(ScriptedTransport(server)).connect() shouldBe Outcome.Success(
+                ServerInfo(
+                    version = longest,
                     mode = ServerInfo.UNKNOWN,
                     role = ServerInfo.UNKNOWN,
                     protocol = Protocol.Resp3,

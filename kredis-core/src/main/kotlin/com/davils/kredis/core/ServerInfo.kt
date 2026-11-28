@@ -14,10 +14,17 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.core
 
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.text.SafeText
+
 /**
- * What the server told the first connection of a client about itself.
+ * What the server told the first connection of a client about itself. The handshake keeps a field of at most
+ * [MAX_FIELD_LENGTH] characters and reports a longer one as [UNKNOWN]; `toString` escapes every field through
+ * `SafeText`, since the server chose them.
  *
  * @property version the version of Redis, or `unknown` when a RESP2 server did not say.
  * @property mode `standalone`, `cluster` or `sentinel`, or `unknown`.
@@ -39,7 +46,8 @@ public class ServerInfo(
 
     override fun hashCode(): Int = listOf(version, mode, role, protocol).hashCode()
 
-    override fun toString(): String = "ServerInfo(version=$version, mode=$mode, role=$role, protocol=$protocol)"
+    override fun toString(): String = "ServerInfo(version=${SafeText.text(version)}, mode=${SafeText.text(mode)}, " +
+        "role=${SafeText.text(role)}, protocol=$protocol)"
 
     /**
      * What a server that does not describe itself is described with.
@@ -53,5 +61,12 @@ public class ServerInfo(
          * @since 1.0.0
          */
         public const val UNKNOWN: String = "unknown"
+
+        /**
+         * The longest version, mode or role the handshake keeps from the greeting of a server.
+         *
+         * @since 1.0.0
+         */
+        public const val MAX_FIELD_LENGTH: Int = 64
     }
 }

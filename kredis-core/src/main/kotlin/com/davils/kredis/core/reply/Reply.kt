@@ -20,6 +20,7 @@ package com.davils.kredis.core.reply
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
+import com.davils.kore.core.text.SafeText
 import com.davils.kredis.core.failure.ErrorCode
 import kotlinx.io.bytestring.ByteString
 
@@ -105,7 +106,7 @@ public sealed interface Reply {
 
         override fun hashCode(): Int = format.hashCode() * HASH_FACTOR + text.hashCode()
 
-        override fun toString(): String = "Verbatim(format=$format, ${text.length} characters)"
+        override fun toString(): String = "Verbatim(format=${SafeText.text(format)}, ${text.length} characters)"
     }
 
     /**
