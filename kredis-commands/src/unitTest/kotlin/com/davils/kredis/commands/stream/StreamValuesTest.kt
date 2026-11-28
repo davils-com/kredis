@@ -20,16 +20,24 @@ import com.davils.kredis.commands.fixture.KEY_A
 import com.davils.kredis.commands.fixture.SECRET_KEY
 import com.davils.kredis.commands.fixture.SECRET_VALUE
 import com.davils.kredis.commands.fixture.VALUE_X
+import com.davils.kredis.commands.fixture.bulk
 import com.davils.kredis.commands.fixture.shouldDifferFrom
 import com.davils.kredis.commands.fixture.shouldEqualOnly
+import com.davils.kredis.core.reply.DecodeResult
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.string
+import io.kotest.property.checkAll
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val ID: String = "1-0"
 private const val OTHER_ID: String = "2-0"
 private const val NAME: String = "workers"
 private const val OTHER_NAME: String = "readers"
+private const val TOO_LONG: Int = 21
 
 private val FIRST: StreamId = StreamId(ID)
 private val SECOND: StreamId = StreamId(OTHER_ID)
@@ -50,6 +58,34 @@ class StreamValuesTest : FunSpec({
                 StreamMessages(SECRET_KEY, emptyList()),
             )
             FIRST.toString() shouldBe ID
+        }
+    }
+
+    context("ids") {
+        test("escape text that forges a line or controls a terminal") {
+            val forged = StreamId("1-0\nforged\u001b[2J")
+            forged.text shouldBe "1-0\nforged\u001b[2J"
+            forged.toString() shouldNotContain "\n"
+            forged.toString() shouldNotContain "\u001b"
+            StreamId.LATEST.toString() shouldBe "$"
+        }
+
+        test("are read from the server only as milliseconds and a sequence") {
+            listOf("0-0", "1700000000000-0", "18446744073709551615-18446744073709551615").forEach { text ->
+                StreamDecoders.id.decode(bulk(text)) shouldBe DecodeResult.Decoded(StreamId(text))
+            }
+            val refused = listOf("", "1", "-", "1-", "-1", "1-2-3", "*", "$", ">", "+", "1-0\n", "1-0 ", "a-b", "١-٠")
+            (refused + ("1".repeat(TOO_LONG) + "-0")).forEach { text ->
+                StreamDecoders.id.decode(bulk(text)).shouldBeInstanceOf<DecodeResult.Rejected>()
+            }
+        }
+
+        test("never let hostile server text through") {
+            checkAll(Arb.string()) { text ->
+                val decoded = StreamDecoders.id.decode(bulk(text))
+                val isId = text.matches(Regex("[0-9]{1,20}-[0-9]{1,20}"))
+                (decoded is DecodeResult.Decoded) shouldBe isId
+            }
         }
     }
 

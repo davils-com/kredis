@@ -14,18 +14,25 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.commands.stream
+
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.text.SafeText
 
 /**
  * The id of an entry of a stream, such as `1700000000000-0`, or one of the special ids a command reads. It travels
- * as one argument; the server refuses text that is no id.
+ * as one argument; the server refuses text that is no id. An id the server answers is read only in the form
+ * `milliseconds-sequence` of decimal digits; any other answer is a decode failure. Its `toString` escapes the text
+ * through `SafeText`, so an id a caller built from input can neither forge a line nor control a terminal.
  *
  * @property text the id as Redis writes it.
  * @since 1.0.0
  */
 @JvmInline
 public value class StreamId(public val text: String) {
-    override fun toString(): String = text
+    override fun toString(): String = SafeText.text(text)
 
     /**
      * The special ids.

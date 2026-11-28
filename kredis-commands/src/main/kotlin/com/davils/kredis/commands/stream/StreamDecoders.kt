@@ -35,10 +35,13 @@ internal object StreamDecoders {
     private const val CONSUMERS: String = "consumers"
     private const val PENDING: String = "pending"
     private const val LAST_DELIVERED: String = "last-delivered-id"
+    private const val NOT_AN_ID: String = "the id of a stream entry"
+    private const val SEPARATOR: Char = '-'
+    private const val MAX_DIGITS: Int = 20
 
     private val groupFields: List<String> = listOf(NAME, CONSUMERS, PENDING, LAST_DELIVERED)
 
-    val id: Decoder<StreamId> = Decoders.mapped(Decoders.text, ::StreamId)
+    val id: Decoder<StreamId> = Decoder { reply -> Decoders.text.decode(reply).then(::idOf) }
 
     val nullableId: Decoder<StreamId?> = Decoders.nullable(id)
 
@@ -73,6 +76,16 @@ internal object StreamDecoders {
 
     private val consumers: Decoder<Map<String, Long>> =
         Decoders.mapped(Decoders.nullable(Decoders.list(consumer))) { found -> found.orEmpty().toMap() }
+
+    private fun idOf(text: String): DecodeResult<StreamId> {
+        val parts = text.split(SEPARATOR)
+        val isEntryId = parts.size == PAIR && parts.all(::isNumber)
+        if (!isEntryId) return DecodeResult.Rejected(NOT_AN_ID)
+        return DecodeResult.Decoded(StreamId(text))
+    }
+
+    private fun isNumber(part: String): Boolean =
+        part.length in 1..MAX_DIGITS && part.all { character -> character in '0'..'9' }
 
     private fun entryOf(reply: Reply): DecodeResult<StreamEntry> {
         val parts = ValueDecoders.partsOf(reply, PAIR) ?: return Decoders.rejected("an id and its fields", reply)
