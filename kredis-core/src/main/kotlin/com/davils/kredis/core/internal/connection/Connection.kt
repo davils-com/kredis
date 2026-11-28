@@ -146,12 +146,15 @@ internal class Connection(
     }
 
     private suspend fun readLoop() {
+        var ended: ClientFailure = ClientFailure.Closed
         try {
             val read = attempted { readAll() }
             read.onFailure { breakWith(unreadable()) }
         } catch (fatal: VirtualMachineError) {
-            breakWith(unreadable())
+            ended = unreadable()
             throw fatal
+        } finally {
+            breakWith(ended)
         }
     }
 

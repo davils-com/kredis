@@ -51,6 +51,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -403,6 +404,27 @@ class ConnectionTest : FunSpec({
             channel.send(error(NO_PERMISSION))
             yield()
             connection.failure.shouldBeInstanceOf<ClientFailure.Protocol>()
+        }
+
+        test("fails its waiting callers as closed when the scope of its reader ends") {
+            val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = Connection(
+                id = 4L,
+                node = "node:4",
+                channel = channel,
+                settings = settingsOf(),
+                timeSource = testScheduler.timeSource,
+                listener = Recorder(),
+                diagnostics = Diagnostics(isEnabled = false),
+            )
+            connection.start(scope)
+            val waiting = async { connection.single(Frame.of("BLPOP", "q", "0")) }
+            yield()
+            scope.cancel()
+            waiting.await() shouldBe Outcome.Failure(ClientFailure.Closed)
+            connection.isOpen shouldBe false
+            channel.isClosed shouldBe true
         }
 
         test("keeps what the handshake negotiated") {

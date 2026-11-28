@@ -27,6 +27,7 @@ import com.davils.kredis.core.pool.PoolConfiguration
 import com.davils.kredis.core.reply.Reply
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedDeque
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
@@ -44,6 +45,8 @@ internal class ConnectionPool(
     private val permits = Semaphore(configuration.maxSize)
 
     private val idle = ConcurrentLinkedDeque<PooledConnection>()
+
+    private val lent: MutableSet<PooledConnection> = ConcurrentHashMap.newKeySet()
 
     private val total = AtomicInt(0)
 
@@ -64,6 +67,7 @@ internal class ConnectionPool(
     }
 
     fun release(pooled: PooledConnection, isReusable: Boolean) {
+        lent -= pooled
         val isKept = isReusable && !closed.load() && pooled.connection.isOpen
         if (isKept) {
             pooled.released.store(timeSource.markNow())
@@ -83,6 +87,7 @@ internal class ConnectionPool(
 
     fun close() {
         if (!closed.compareAndSet(expectedValue = false, newValue = true)) return
+        lent.forEach { pooled -> pooled.connection.close() }
         while (true) {
             val pooled = idle.pollFirst() ?: return
             discard(pooled)
@@ -93,9 +98,14 @@ internal class ConnectionPool(
         permits.acquire()
         return Permit(permits).use { permit ->
             val result = reused() ?: opened()
-            if (result is Outcome.Success) permit.keep()
+            if (result is Outcome.Success) lentOut(permit, result.value)
             result
         }
+    }
+
+    private fun lentOut(permit: Permit, pooled: PooledConnection) {
+        permit.keep()
+        lent += pooled
     }
 
     private fun isEvicted(pooled: PooledConnection): Boolean {

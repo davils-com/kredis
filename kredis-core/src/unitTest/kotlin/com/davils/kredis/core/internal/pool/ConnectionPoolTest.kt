@@ -90,6 +90,17 @@ class ConnectionPoolTest : FunSpec({
             pool.borrow() shouldBe Outcome.Failure(ClientFailure.Closed)
         }
 
+        test("closes the connections it lent when it closes") {
+            val transport = ScriptedTransport(ScriptedServer())
+            val pool = poolOf(transport)
+            val pooled = pool.lent()
+            pool.close()
+            pooled.connection.failure shouldBe ClientFailure.Closed
+            transport.channels.single().isClosed shouldBe true
+            pool.release(pooled, isReusable = true)
+            pool.size shouldBe 0
+        }
+
         test("closes a connection that comes back after the pool closed") {
             val transport = ScriptedTransport(ScriptedServer())
             val pool = poolOf(transport)

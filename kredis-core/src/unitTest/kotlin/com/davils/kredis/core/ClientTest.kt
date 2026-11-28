@@ -570,6 +570,21 @@ class ClientTest : FunSpec({
         }
     }
 
+    context("closing while connections are lent").config(coroutineTestScope = true) {
+        test("fails a blocking command that waits without a timeout") {
+            val server = ScriptedServer { command -> emptyList<Reply>().takeIf { command.first() == BLPOP } }
+            val transport = ScriptedTransport(server)
+            val client = clientOf(transport)
+            val pop = BlockingCommand(command(BLPOP, Decoders.list(Decoders.text)) { key(Key.of("q")) }, null)
+            val call = async { client.block(pop) }
+            testScheduler.runCurrent()
+            server.names shouldContain BLPOP
+            client.close()
+            call.await() shouldBe Outcome.Failure(ClientFailure.Closed)
+            transport.channels.single().isClosed shouldBe true
+        }
+    }
+
     context("push messages nobody listens to").config(coroutineTestScope = true) {
         test("break a pooled connection at once instead of piling up") {
             val large = Reply.Bulk(ByteString(ByteArray(LARGE_PUSH)))
