@@ -25,6 +25,7 @@ module com.davils.kredis.search {
     exports com.davils.kredis.search;
     exports com.davils.kredis.search.aggregate;
     exports com.davils.kredis.search.index;
+    exports com.davils.kredis.search.index.vector;
     exports com.davils.kredis.search.query;
     exports com.davils.kredis.search.result;
 }
