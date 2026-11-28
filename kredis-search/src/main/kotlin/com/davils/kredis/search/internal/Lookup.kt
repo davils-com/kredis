@@ -29,7 +29,17 @@ internal class Lookup(val index: String, val query: Query, val distance: Int? = 
         checkQuery(::query, query)
         dialect?.let { found -> checkDialect(::dialect, found) }
         val found = distance ?: return
+        checkSpellable()
         if (found in 1..Limits.MAX_SPELL_DISTANCE) return
         fail(::distance, "must be between 1 and ${Limits.MAX_SPELL_DISTANCE}", ViolationCodes.INVALID_NUMBER)
+    }
+
+    private fun ValidationScope.checkSpellable() {
+        if (Keywords.isSpellOption(index)) fail(::index, SPELL_MESSAGE, ViolationCodes.RESERVED_WORD)
+        if (Keywords.isSpellOption(QueryText.render(query))) fail(::query, SPELL_MESSAGE, ViolationCodes.RESERVED_WORD)
+    }
+
+    private companion object {
+        const val SPELL_MESSAGE: String = "must not be an option of FT.SPELLCHECK, which the server reads anywhere"
     }
 }

@@ -32,6 +32,10 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.boolean
+import io.kotest.property.arbitrary.element
+import io.kotest.property.checkAll
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -49,6 +53,8 @@ private const val TOO_HIGH_DIALECT: Int = 5
 private const val TOO_FAR: Int = 5
 
 private val ALL: Query = Query.All
+
+private val SPELL_OPTIONS: List<String> = listOf("distance", "terms", "fullscoreinfo", "Distance")
 
 class SearchTest : FunSpec({
     context("searching") {
@@ -184,6 +190,18 @@ class SearchTest : FunSpec({
             val tooFar = Search.spellcheck(INDEX, term("x"), distance = TOO_FAR)
             tooFar.codes() shouldBe listOf(ViolationCodes.INVALID_NUMBER)
             Search.spellcheck(INDEX, term("x"), distance = Limits.MAX_SPELL_DISTANCE).isSuccess shouldBe true
+        }
+
+        test("refuse an index or a query that the spell check would read as its option") {
+            checkAll(Arb.element(SPELL_OPTIONS), Arb.boolean()) { option, isUpper ->
+                val written = option.uppercase().takeIf { isUpper } ?: option
+                Search.spellcheck(INDEX, term(written)).codes() shouldBe listOf(ViolationCodes.RESERVED_WORD)
+                Search.spellcheck(written, term("x")).codes() shouldBe listOf(ViolationCodes.RESERVED_WORD)
+                Search.explain(INDEX, term(written)).isSuccess shouldBe true
+            }
+            wordsOf(Search.spellcheck(INDEX, term("distances"))) shouldBe
+                listOf("FT.SPELLCHECK", INDEX, "distances", "DISTANCE", "1")
+            Search.spellcheck(INDEX, Query.Raw("Terms")).codes() shouldBe listOf(ViolationCodes.RESERVED_WORD)
         }
 
         test("check names at the limit and one past it") {

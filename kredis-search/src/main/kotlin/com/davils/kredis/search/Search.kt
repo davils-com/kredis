@@ -245,8 +245,12 @@ public object Search {
     /**
      * Suggests corrections of the misspelled terms of a query through `FT.SPELLCHECK`.
      *
+     * The server looks for its options `DISTANCE`, `TERMS` and `FULLSCOREINFO` among all arguments, the index and the
+     * query included, so an index or a query that reads as one of them in any case is refused with
+     * [ViolationCodes.RESERVED_WORD] instead of being misread.
+     *
      * @param index the name of the index.
-     * @param query the query; it is escaped and checked.
+     * @param query the query; it is escaped and checked, and refused when it reads as an option of the command.
      * @param distance the most edits of a correction, from 1 to [Limits.MAX_SPELL_DISTANCE].
      * @return the command, whose value maps every misspelled term to its corrections, or why the input is invalid.
      * @since 1.0.0

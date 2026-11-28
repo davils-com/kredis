@@ -22,6 +22,10 @@ import com.davils.kredis.search.fixture.codes
 import com.davils.kredis.search.fixture.wordsOf
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.boolean
+import io.kotest.property.arbitrary.list
+import io.kotest.property.checkAll
 
 private const val HALF: Double = 0.5
 private const val SUGGEST: String = "FT.SUGGET"
@@ -29,6 +33,8 @@ private const val SUGGESTION_ADD: String = "FT.SUGADD"
 private const val DICTIONARY: String = "d"
 private const val GROUP: String = "g"
 private const val INJECTED: String = "x MAX 0 WITHSCORES"
+private const val OPTION: String = "skipinitialscan"
+private const val SYNUPDATE: String = "FT.SYNUPDATE"
 
 private val KEY: Key = Key.of("s")
 
@@ -89,7 +95,7 @@ class HelpersTest : FunSpec({
     context("synonyms") {
         test("send their terms one argument each") {
             wordsOf(Synonyms.update(index = INDEX, group = GROUP, terms = listOf("a", INJECTED))) shouldBe
-                listOf("FT.SYNUPDATE", INDEX, GROUP, "a", INJECTED)
+                listOf(SYNUPDATE, INDEX, GROUP, "a", INJECTED)
             wordsOf(Synonyms.dump(INDEX)) shouldBe listOf("FT.SYNDUMP", INDEX)
         }
 
@@ -97,6 +103,21 @@ class HelpersTest : FunSpec({
             Synonyms.update(index = " ", group = "", terms = emptyList()).codes() shouldBe
                 listOf(ViolationCodes.INVALID_NAME, ViolationCodes.INVALID_NAME, ViolationCodes.TOO_MANY)
             Synonyms.dump("").codes() shouldBe listOf(ViolationCodes.INVALID_NAME)
+        }
+
+        test("refuse a first term the server reads as its option in any case") {
+            checkAll(Arb.list(Arb.boolean(), OPTION.length..OPTION.length)) { uppers ->
+                val letters = OPTION.mapIndexed { index, letter ->
+                    letter.uppercaseChar().takeIf { uppers[index] } ?: letter
+                }
+                val shown = letters.joinToString(separator = "")
+                Synonyms.update(index = INDEX, group = GROUP, terms = listOf(shown, "a")).codes() shouldBe
+                    listOf(ViolationCodes.RESERVED_WORD)
+            }
+            val later = Synonyms.update(index = INDEX, group = GROUP, terms = listOf("a", OPTION))
+            wordsOf(later) shouldBe listOf(SYNUPDATE, INDEX, GROUP, "a", OPTION)
+            wordsOf(Synonyms.update(index = INDEX, group = OPTION, terms = listOf("skipinitialscans"))) shouldBe
+                listOf(SYNUPDATE, INDEX, OPTION, "skipinitialscans")
         }
     }
 })

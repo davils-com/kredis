@@ -28,6 +28,7 @@ import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.search.internal.HelperDecoders
 import com.davils.kredis.search.internal.Naming
+import com.davils.kredis.search.internal.SynonymGroup
 
 /**
  * The commands of the synonym groups of an index of the search of Redis. Every term travels as one argument. A
@@ -43,14 +44,15 @@ public object Synonyms {
      *
      * @param index the name of the index.
      * @param group the id of the group.
-     * @param terms the terms, 1 to [Limits.MAX_TERMS], each 1 to [Limits.MAX_TERM_LENGTH] characters.
+     * @param terms the terms, 1 to [Limits.MAX_TERMS], each 1 to [Limits.MAX_TERM_LENGTH] characters; the first must
+     *   not be `SKIPINITIALSCAN` in any case, which the server would read as its option instead.
      * @return the command, or why the input is invalid.
      * @since 1.0.0
      */
     public fun update(index: String, group: String, terms: List<String>): Outcome<Command<Unit>, ClientFailure> =
-        checked(SUBJECT, Naming(index, other = group, terms = terms)) { naming ->
+        checked(SUBJECT, SynonymGroup(index = index, group = group, terms = terms)) { synonyms ->
             command("FT.SYNUPDATE", Decoders.ok, Safety.Idempotent) {
-                token(naming.name)
+                token(synonyms.index)
                 token(group)
                 terms.forEach(::token)
             }

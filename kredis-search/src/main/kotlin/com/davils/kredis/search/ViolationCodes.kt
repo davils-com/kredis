@@ -113,4 +113,12 @@ public object ViolationCodes {
      * @since 1.0.0
      */
     public val TOO_LONG: ViolationCode = ViolationCode("kredis.search.too-long")
+
+    /**
+     * A term, a query or a name is a keyword the server would read as an option in its place, such as
+     * `SKIPINITIALSCAN` as the first term of `FT.SYNUPDATE` or `DISTANCE` as the query of `FT.SPELLCHECK`.
+     *
+     * @since 1.0.0
+     */
+    public val RESERVED_WORD: ViolationCode = ViolationCode("kredis.search.reserved-word")
 }
