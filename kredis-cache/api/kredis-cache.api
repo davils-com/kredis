@@ -70,6 +70,12 @@ public final class com/davils/kredis/cache/CacheFailure$Unavailable : com/davils
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/davils/kredis/cache/CacheFailure$Unencodable : com/davils/kredis/cache/CacheFailure {
+	public static final field INSTANCE Lcom/davils/kredis/cache/CacheFailure$Unencodable;
+	public fun getMessage ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/kredis/cache/CacheKey {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/lang/String;
