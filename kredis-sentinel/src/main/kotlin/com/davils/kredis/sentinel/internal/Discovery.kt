@@ -25,6 +25,7 @@ import com.davils.kore.core.outcome.flatMap
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kore.core.outcome.onFailure
 import com.davils.kore.core.outcome.onSuccess
+import com.davils.kredis.core.Limits
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.UnavailableReason
@@ -125,7 +126,8 @@ internal class Discovery(
     ): Outcome<DataPeer, ClientFailure> {
         if (address == null) return Outcome.Failure(UNRESOLVED)
         learned(sentinel)
-        return verified(primary = mapped(address), replicas = replicasOf(sentinel))
+        val primary = mapped(address)
+        return verified(primary = primary, replicas = replicasOf(sentinel, primary))
     }
 
     private suspend fun verified(
@@ -133,18 +135,23 @@ internal class Discovery(
         replicas: List<ServerAddress>,
     ): Outcome<DataPeer, ClientFailure> {
         val existing = current.load()?.takeIf { peer -> peer.primary == primary && peer.replicas == replicas }
-        val peer = existing ?: connector.data(primary, replicas)
+        val peer = existing ?: built(primary, replicas) ?: return Outcome.Failure(UNRESOLVED)
         val role = peer.execute(SentinelCommands.role)
         val isPrimary = role.getOrNull() == SentinelCommands.PRIMARY
         if (!isPrimary && peer !== existing) peer.close()
         return Outcome.Success(peer).takeIf { isPrimary } ?: Outcome.Failure(role.failureOrNull() ?: UNRESOLVED)
     }
 
-    private suspend fun replicasOf(sentinel: SentinelPeer): List<ServerAddress> {
+    private fun built(primary: ServerAddress, replicas: List<ServerAddress>): DataPeer? =
+        contained { connector.data(primary, replicas) }.getOrNull()
+
+    private suspend fun replicasOf(sentinel: SentinelPeer, primary: ServerAddress): List<ServerAddress> {
         if (configuration.readFrom == ReadFrom.Primary) return emptyList()
         val listed = sentinel.execute(SentinelCommands.replicasOf(configuration.master))
         val replicas = listed.getOrNull().orEmpty()
-        return replicas.map(::mapped)
+        val distinct = replicas.map(::mapped).distinct()
+        val others = distinct.filterNot { replica -> replica == primary }
+        return others.take(Limits.MAX_REPLICAS)
     }
 
     private suspend fun learned(sentinel: SentinelPeer) {
