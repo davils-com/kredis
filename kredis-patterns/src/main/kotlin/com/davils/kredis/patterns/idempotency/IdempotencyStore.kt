@@ -67,7 +67,7 @@ public class IdempotencyStore internal constructor(
      * Claims the request [key], unless another caller holds or completed it.
      *
      * @param key the key of the request, such as the idempotency key a client sent, 1 to
-     *   [com.davils.kredis.patterns.Limits.MAX_KEY_LENGTH] characters.
+     *   [com.davils.kredis.patterns.Limits.MAX_KEY_LENGTH] characters of well-formed text.
      * @return the claim, or why Redis could not be asked; a [ClientFailure.Invalid] for an invalid key, before
      *   anything is sent.
      * @since 1.0.0

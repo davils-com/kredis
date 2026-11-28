@@ -115,6 +115,19 @@ class IdempotencyStoreTest : FunSpec({
             scripted.calls shouldBe 1
         }
 
+        test("refuses a key with an unpaired surrogate without asking Redis") {
+            val scripted = scriptedStore(bulks("0", ""))
+            val store = idempotencyStore(scripted.commands)
+
+            val refused = store.claim("order-\uD800").shouldBeInstanceOf<Outcome.Failure<ClientFailure>>().failure
+            store.claim("order-\uDC00").shouldBeInstanceOf<Outcome.Failure<ClientFailure>>()
+            store.claim("{tenant}:order-\uD83D\uDE00").shouldBeInstanceOf<Outcome.Success<Claim>>()
+
+            (refused as ClientFailure.Invalid).report.violations.map { violation -> violation.code.value } shouldBe
+                listOf(ViolationCodes.INVALID_KEY.value)
+            scripted.calls shouldBe 1
+        }
+
         test("counts every outcome") {
             val recording = Recording(backgroundScope)
             listOf(bulks("0", ""), bulks("1", ""), bulks("2", RESULT), LOADING).forEach { reply ->

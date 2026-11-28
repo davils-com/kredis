@@ -24,9 +24,10 @@ import com.davils.kore.core.validation.violation.ViolationCode
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.patterns.internal.Rules.keyed
 
-internal class KeyInput(val key: String, private val code: ViolationCode) : Validatable {
+internal class KeyInput(val key: String, private val code: ViolationCode, private val isTag: Boolean = false) :
+    Validatable {
     override fun ValidationScope.validate() {
-        keyed(::key, key, code)
+        keyed(property = ::key, key = key, code = code, isTag = isTag)
     }
 
     fun refusal(subject: String): ClientFailure? = refusalOf(validate(subject))

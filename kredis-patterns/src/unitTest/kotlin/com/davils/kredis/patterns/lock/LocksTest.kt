@@ -109,6 +109,17 @@ class LocksTest : FunSpec({
             store.scripted.recorded.size shouldBe 1
         }
 
+        test("refuses names with braces or unpaired surrogates without asking Redis") {
+            val store = LockStore(testScheduler.timeSource).installed()
+            val locks = store.locks()
+
+            listOf("}orders", "or{ders}", "orders\uD800", "\uDC00orders").forEach { name ->
+                val refused = locks.acquire(name).shouldBeInstanceOf<Outcome.Failure<LockFailure>>().failure
+                violationCodesOf(refused) shouldBe listOf(ViolationCodes.INVALID_LOCK_NAME.value)
+            }
+            store.scripted.recorded.size shouldBe 0
+        }
+
         test("waits until the lease of the holder ends") {
             val start = testScheduler.currentTime
             val store = LockStore(testScheduler.timeSource).installed()

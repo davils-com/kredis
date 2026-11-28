@@ -115,6 +115,16 @@ class QueueBuilderTest : FunSpec({
             )
         }
 
+        test("refuses braces in the name of a queue and unpaired surrogates in every name and the prefix") {
+            codesOf { name = "}jobs" } shouldBe listOf(ViolationCodes.INVALID_NAME.value)
+            codesOf { name = "jo{bs}" } shouldBe listOf(ViolationCodes.INVALID_NAME.value)
+            codesOf { name = "jobs\uD800" } shouldBe listOf(ViolationCodes.INVALID_NAME.value)
+            codesOf { consumer = "worker\uDC00" } shouldBe listOf(ViolationCodes.INVALID_NAME.value)
+            codesOf { group = "\uD800" } shouldBe listOf(ViolationCodes.INVALID_NAME.value)
+            codesOf { prefix = "app\uD800:" } shouldBe listOf(ViolationCodes.INVALID_PREFIX.value)
+            codesOf { consumer = "{worker}" } shouldBe emptyList()
+        }
+
         test("refuses a visibility timeout that is not longer than the block timeout") {
             codesOf {
                 blockTimeout = 10.seconds

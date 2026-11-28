@@ -153,6 +153,8 @@ class RateLimiterTest : FunSpec({
             codesOf(limiter.acquire("")) shouldBe listOf(ViolationCodes.INVALID_KEY.value)
             codesOf(limiter.acquire("a".repeat(Limits.MAX_KEY_LENGTH + 1))) shouldBe
                 listOf(ViolationCodes.INVALID_KEY.value)
+            codesOf(limiter.acquire("$USER\uD800")) shouldBe listOf(ViolationCodes.INVALID_KEY.value)
+            codesOf(limiter.acquire("\uDC00$USER")) shouldBe listOf(ViolationCodes.INVALID_KEY.value)
             codesOf(limiter.acquire(USER, permits = 0)) shouldBe listOf(ViolationCodes.INVALID_PERMITS.value)
             codesOf(limiter.acquire(USER, permits = 11)) shouldBe listOf(ViolationCodes.INVALID_PERMITS.value)
             scripted.calls shouldBe 0

@@ -64,7 +64,7 @@ public class RateLimiter internal constructor(
      * Takes [permits] permits of [key] if they are free now.
      *
      * @param key the key the limit counts, such as a user or an address, 1 to
-     *   [com.davils.kredis.patterns.Limits.MAX_KEY_LENGTH] characters.
+     *   [com.davils.kredis.patterns.Limits.MAX_KEY_LENGTH] characters of well-formed text.
      * @param permits how many permits the request takes, from 1 to the permits of the limit; one by default.
      * @return whether the request is allowed, or why Redis could not decide; a [ClientFailure.Invalid] for an invalid
      *   key or count of permits, before anything is sent.

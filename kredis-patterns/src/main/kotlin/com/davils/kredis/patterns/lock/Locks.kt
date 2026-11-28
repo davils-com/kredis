@@ -80,7 +80,8 @@ public class Locks internal constructor(
      * the lease of the holder ends, when it hears the lock released through Pub/Sub, and at least every retry
      * interval. The lease is not renewed; [Lease.renew] it or use [withLock].
      *
-     * @param name the name of the lock, 1 to [com.davils.kredis.patterns.Limits.MAX_KEY_LENGTH] characters.
+     * @param name the name of the lock, 1 to [com.davils.kredis.patterns.Limits.MAX_KEY_LENGTH] characters of
+     *   well-formed text without braces.
      * @param wait how long to wait at most; zero, the default, asks once.
      * @return the lease, [LockFailure.Busy] when another owner held it all along, or [LockFailure.Failed] when Redis
      *   could not be asked or the name is invalid.
@@ -100,7 +101,8 @@ public class Locks internal constructor(
      * cancelled and the call answers [LockFailure.Lost]. What [block] throws is thrown on after the release.
      *
      * @param R the type of the value of the block.
-     * @param name the name of the lock, 1 to [com.davils.kredis.patterns.Limits.MAX_KEY_LENGTH] characters.
+     * @param name the name of the lock, 1 to [com.davils.kredis.patterns.Limits.MAX_KEY_LENGTH] characters of
+     *   well-formed text without braces.
      * @param wait how long to wait at most for the lock; zero, the default, asks once.
      * @param block the work the lock guards; it gets the lease, whose fence it hands to the resources it changes.
      * @return the value of [block], or why it did not run or did not finish under the lock.
@@ -123,7 +125,7 @@ public class Locks internal constructor(
      * Cancelling [scope] resigns: a leader releases the lock and the leadership ends as [Leadership.Lost]; closing
      * the client ends the election too.
      *
-     * @param name the name of the lock of the election, the same in every process that competes.
+     * @param name the name of the lock of the election, the same in every process that competes; as for [acquire].
      * @param scope the scope the election runs in.
      * @param options tunes the backoff of the election.
      * @return where the process stands in the election, starting as [Leadership.Following]; a
@@ -163,7 +165,7 @@ public class Locks internal constructor(
     }
 
     private fun refusalOf(name: String): ClientFailure? =
-        KeyInput(name, ViolationCodes.INVALID_LOCK_NAME).refusal(SUBJECT)
+        KeyInput(key = name, code = ViolationCodes.INVALID_LOCK_NAME, isTag = true).refusal(SUBJECT)
 
     private suspend fun <R> guarded(lease: Lease, block: suspend (Lease) -> R): Outcome<R, LockFailure> =
         coroutineScope {

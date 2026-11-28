@@ -73,3 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   collector only within the first half of the visibility timeout after it was read; one the collector did not take
   in time stays pending for redelivery instead of reaching a second consumer while another holds it, and is counted
   as `expired`. `QueueBuilder.timeSource` sets the clock that measures it.
+- **`kredis-patterns`: names keep their keys apart and in one slot.** Lock, election and queue names with a brace are
+  refused, so the keys of a lock or a queue always share their hash tag in a cluster; names, keys of rate limits and
+  idempotent requests and prefixes that are not well-formed UTF-16, such as text with an unpaired surrogate, are
+  refused instead of collapsing into one key.

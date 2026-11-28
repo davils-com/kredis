@@ -131,7 +131,7 @@ public class QueueConfiguration internal constructor(builder: QueueBuilder) : Va
 
     override fun ValidationScope.validate() {
         prefixed(::prefix, prefix)
-        named(::name, name)
+        named(property = ::name, name = name, isTag = true)
         named(::consumer, consumer)
         named(::group, group)
         counted(

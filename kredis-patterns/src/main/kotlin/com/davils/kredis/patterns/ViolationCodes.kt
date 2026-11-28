@@ -25,22 +25,26 @@ import com.davils.kore.core.validation.violation.ViolationCode
  */
 public object ViolationCodes {
     /**
-     * A prefix of keys is empty, longer than [Limits.MAX_PREFIX_LENGTH] or holds a brace, which would break the hash
-     * tags of the keys.
+     * A prefix of keys is empty, longer than [Limits.MAX_PREFIX_LENGTH], holds a brace, which would break the hash
+     * tags of the keys, or is not well-formed UTF-16, such as text with an unpaired surrogate.
      *
      * @since 1.0.0
      */
     public val INVALID_PREFIX: ViolationCode = ViolationCode("kredis.patterns.invalid-prefix")
 
     /**
-     * The name of a lock or an election is empty or longer than [Limits.MAX_KEY_LENGTH].
+     * The name of a lock or an election is empty, longer than [Limits.MAX_KEY_LENGTH], holds a brace, which would put
+     * the keys of the lock into different slots of a cluster, or is not well-formed UTF-16, such as text with an
+     * unpaired surrogate, which would share its key with another name.
      *
      * @since 1.0.0
      */
     public val INVALID_LOCK_NAME: ViolationCode = ViolationCode("kredis.patterns.invalid-lock-name")
 
     /**
-     * The key of an idempotent request or of a rate limit is empty or longer than [Limits.MAX_KEY_LENGTH].
+     * The key of an idempotent request or of a rate limit is empty, longer than [Limits.MAX_KEY_LENGTH] or not
+     * well-formed UTF-16, such as text with an unpaired surrogate, which would share its key in Redis with another
+     * key.
      *
      * @since 1.0.0
      */
@@ -99,8 +103,9 @@ public object ViolationCodes {
     public val INVALID_RETENTION: ViolationCode = ViolationCode("kredis.patterns.invalid-retention")
 
     /**
-     * The name of a queue, a consumer group or a consumer is empty, longer than [Limits.MAX_NAME_LENGTH] or holds
-     * whitespace.
+     * The name of a queue, a consumer group or a consumer is empty, longer than [Limits.MAX_NAME_LENGTH], holds
+     * whitespace or is not well-formed UTF-16, or the name of a queue holds a brace, which would put its stream and
+     * its dead letters into different slots of a cluster.
      *
      * @since 1.0.0
      */

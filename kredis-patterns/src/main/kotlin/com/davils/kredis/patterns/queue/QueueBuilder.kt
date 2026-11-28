@@ -42,7 +42,8 @@ public class QueueBuilder internal constructor() : ValidatingBuilder<QueueConfig
 
     /**
      * The name of the queue, the same for every producer and consumer; required. 1 to
-     * [com.davils.kredis.patterns.Limits.MAX_NAME_LENGTH] characters without whitespace.
+     * [com.davils.kredis.patterns.Limits.MAX_NAME_LENGTH] characters of well-formed text without whitespace and
+     * without braces, so that the stream and its dead letters share one slot of a cluster.
      *
      * @since 1.0.0
      */
@@ -54,7 +55,7 @@ public class QueueBuilder internal constructor() : ValidatingBuilder<QueueConfig
 
     /**
      * The name of this consumer within its group, unique per process; required. 1 to
-     * [com.davils.kredis.patterns.Limits.MAX_NAME_LENGTH] characters without whitespace.
+     * [com.davils.kredis.patterns.Limits.MAX_NAME_LENGTH] characters of well-formed text without whitespace.
      *
      * @since 1.0.0
      */
