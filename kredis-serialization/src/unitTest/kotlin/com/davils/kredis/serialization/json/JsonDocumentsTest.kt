@@ -33,9 +33,14 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.long
+import io.kotest.property.arbitrary.string
+import io.kotest.property.checkAll
 import kotlinx.serialization.builtins.serializer
 
 private const val TEN: Long = 10
+private const val SECOND: Long = 2
 private const val SET_WORDS: Int = 4
 private const val SPENT: Double = 1.5
 private val CRLF: String = charArrayOf('\r', '\n').concatToString()
@@ -85,6 +90,50 @@ class JsonDocumentsTest : FunSpec({
             val words = wordsOf(json.set(KEY, hostile))
             words.size shouldBe SET_WORDS
             words.last() shouldBe """"x\r\nFLUSHALL\r\n""""
+        }
+    }
+
+    context("the retry safety of deleting and trimming") {
+        test("lets a deletion by names alone be retried and no other") {
+            listOf(
+                "$",
+                "$.a.b",
+                "$..a",
+                "$.a.*",
+                "$['a']['b']",
+                """$["a"]""",
+                """$['a\']']""",
+            ).forEach { path -> json.delete(KEY, JsonPath.parse(path)).safety shouldBe Safety.Idempotent }
+            listOf(
+                "$.items[0]",
+                "$.items[-1]",
+                "$.items[0:2]",
+                "$.items[*]",
+                "$.items[?(@.x>1)]",
+                "$['a','b']",
+                "$[ 'a']",
+                "$['a'0]",
+                "$['a",
+                "$[",
+            ).forEach { path -> json.delete(KEY, JsonPath.parse(path)).safety shouldBe Safety.Unsafe }
+        }
+
+        test("classify every path built from names and positions") {
+            checkAll(Arb.string(), Arb.long()) { name, position ->
+                val member = JsonPath.ROOT.childOrNull(name) ?: JsonPath.ROOT
+                json.delete(KEY, member).safety shouldBe Safety.Idempotent
+                json.delete(KEY, member.index(position)).safety shouldBe Safety.Unsafe
+            }
+        }
+
+        test("lets a trim be retried only when trimming again removes nothing more") {
+            listOf(0L to -1L, 0L to 0L, 0L to TEN, -TEN to -1L).forEach { (start, stop) ->
+                json.trimArray(key = KEY, path = PATH, start = start, stop = stop).safety shouldBe Safety.Idempotent
+            }
+            val unsafe = listOf(1L to -1L, 0L to -SECOND, SECOND to TEN, -TEN to -SECOND, -1L to TEN, 1L to 0L)
+            unsafe.forEach { (start, stop) ->
+                json.trimArray(key = KEY, path = PATH, start = start, stop = stop).safety shouldBe Safety.Unsafe
+            }
         }
     }
 

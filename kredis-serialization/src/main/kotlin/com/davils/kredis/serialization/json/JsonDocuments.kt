@@ -263,13 +263,17 @@ public class JsonDocuments(
     /**
      * `JSON.DEL`: deletes every match of [path].
      *
+     * The command is idempotent, and so retried after a lost reply, only when [path] selects members by name alone,
+     * such as `$.order.items` or the `['name']` of [JsonPath.child]: deleting them again deletes nothing more. A path
+     * with an index, a slice, a filter or a union is unsafe, because a repeated `$.items[0]` deletes the next element.
+     *
      * @param key the key.
      * @param path the path; the root by default, which deletes the key.
      * @return the command, which answers how many values it deleted.
      * @since 1.0.0
      */
     public fun delete(key: Key, path: JsonPath = JsonPath.ROOT): Command<Long> =
-        command("JSON.DEL", Decoders.integer, Safety.Idempotent) { at(key, path) }
+        command("JSON.DEL", Decoders.integer, JsonArguments.deletionSafetyOf(path)) { at(key, path) }
 
     /**
      * `JSON.CLEAR`: empties every array and object and zeroes every number at [path].
@@ -360,6 +364,10 @@ public class JsonDocuments(
     /**
      * `JSON.ARRTRIM`: keeps only the elements from [start] to [stop] of every array at [path].
      *
+     * The command is idempotent, and so retried after a lost reply, only when trimming again cannot remove more: from
+     * the first element, with [start] `0` and [stop] `-1` or not negative, or to the last, with a negative [start] and
+     * [stop] `-1`. Every other range is unsafe, because a repeated `1 -1` drops one more element each time.
+     *
      * @param key the key.
      * @param path the path.
      * @param start the first index kept.
@@ -368,7 +376,7 @@ public class JsonDocuments(
      * @since 1.0.0
      */
     public fun trimArray(key: Key, path: JsonPath, start: Long, stop: Long): Command<List<Long?>> =
-        command("JSON.ARRTRIM", JsonDecoders.integers, Safety.Idempotent) {
+        command("JSON.ARRTRIM", JsonDecoders.integers, JsonArguments.trimSafetyOf(start = start, stop = stop)) {
             at(key, path)
             number(start)
             number(stop)

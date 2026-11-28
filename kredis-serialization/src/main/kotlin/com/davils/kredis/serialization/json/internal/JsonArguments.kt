@@ -38,4 +38,13 @@ internal object JsonArguments {
         if (condition == JsonCondition.Always) return Safety.Idempotent
         return Safety.Unsafe
     }
+
+    fun deletionSafetyOf(path: JsonPath): Safety =
+        Safety.Idempotent.takeIf { Selectors.isNamesOnly(path.expression) } ?: Safety.Unsafe
+
+    fun trimSafetyOf(start: Long, stop: Long): Safety {
+        val isFromFirst = start == 0L && (stop == -1L || stop >= 0L)
+        val isToLast = start < 0L && stop == -1L
+        return Safety.Idempotent.takeIf { isFromFirst || isToLast } ?: Safety.Unsafe
+    }
 }
