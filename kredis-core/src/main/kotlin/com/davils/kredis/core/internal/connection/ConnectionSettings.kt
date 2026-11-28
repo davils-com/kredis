@@ -18,12 +18,14 @@ package com.davils.kredis.core.internal.connection
 
 import com.davils.kredis.core.ClientConfiguration
 import com.davils.kredis.core.reply.ReplyLimits
+import kotlin.time.Duration
 
 internal data class ConnectionSettings(
     val limits: ReplyLimits,
     val pushCapacity: Int,
     val pushBytes: Long,
     val isListened: Boolean,
+    val writeTimeout: Duration,
 ) {
     companion object {
         fun of(configuration: ClientConfiguration, isListened: Boolean): ConnectionSettings = ConnectionSettings(
@@ -31,6 +33,7 @@ internal data class ConnectionSettings(
             pushCapacity = configuration.connection.pushCapacity,
             pushBytes = configuration.connection.pushBufferBytes.toLong(),
             isListened = isListened,
+            writeTimeout = configuration.connection.commandTimeout,
         )
     }
 }

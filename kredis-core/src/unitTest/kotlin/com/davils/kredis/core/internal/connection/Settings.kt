@@ -19,15 +19,18 @@ package com.davils.kredis.core.internal.connection
 import com.davils.kredis.core.connection.ConnectionBuilder
 import com.davils.kredis.core.reply.ReplyLimits
 import com.davils.kredis.core.reply.ReplyLimitsBuilder
+import kotlin.time.Duration
 
 internal fun settingsOf(
     pushCapacity: Int = 4,
     pushBytes: Long = ConnectionBuilder.DEFAULT_PUSH_BUFFER_BYTES.toLong(),
     isListened: Boolean = true,
     limits: ReplyLimits = ReplyLimitsBuilder().build(),
+    writeTimeout: Duration = ConnectionBuilder.DEFAULT_COMMAND_TIMEOUT,
 ): ConnectionSettings = ConnectionSettings(
     limits = limits,
     pushCapacity = pushCapacity,
     pushBytes = pushBytes,
     isListened = isListened,
+    writeTimeout = writeTimeout,
 )

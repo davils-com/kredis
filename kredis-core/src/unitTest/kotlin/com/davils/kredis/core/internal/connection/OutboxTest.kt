@@ -47,6 +47,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlin.time.Duration.Companion.seconds
 
 private const val CALLERS: Int = 64
 private const val MAX_BATCH_FRAMES: Int = 1_024
@@ -125,6 +126,30 @@ private fun echoed(server: ScriptedServer): List<String> = server.commands.map {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OutboxTest : FunSpec({
+    context("a write that never finishes").config(coroutineTestScope = true) {
+        test("breaks the connection once its deadline passed") {
+            val recorder = Recorder()
+            val channel = ScriptedChannel(echoing(), gate = Channel())
+            val connection = Connection(
+                id = 2L,
+                node = "node:2",
+                channel = channel,
+                settings = settingsOf(writeTimeout = 1.seconds),
+                timeSource = testScheduler.timeSource,
+                listener = recorder,
+                diagnostics = Diagnostics(isEnabled = true),
+            )
+            connection.start(backgroundScope)
+            val waiting = async { connection.single(echo(FIRST)) }
+            testScheduler.advanceTimeBy(2.seconds)
+            waiting.await() shouldBe Outcome.Failure(
+                ClientFailure.Connection(Phase.Write, "the transport did not finish a write in time"),
+            )
+            connection.isOpen shouldBe false
+            channel.isClosed shouldBe true
+        }
+    }
+
     context("coalescing the frames of concurrent callers").config(coroutineTestScope = true) {
         test("writes the frames that queued behind a write in one write and answers every caller its own reply") {
             val gate = Channel<Unit>(Channel.UNLIMITED)

@@ -68,6 +68,7 @@ internal class Connection(
         pending = pending,
         failure = { broken.load() },
         broken = ::brokenBy,
+        deadline = settings.writeTimeout,
     )
 
     private val lastActivity = AtomicReference(timeSource.markNow())

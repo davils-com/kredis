@@ -27,10 +27,12 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.Duration
 
 @OptIn(ExperimentalAtomicApi::class)
 internal class Outbox(
@@ -38,6 +40,7 @@ internal class Outbox(
     private val pending: ConcurrentLinkedQueue<PendingReply>,
     private val failure: () -> ClientFailure?,
     private val broken: (TransportWrite.Failed) -> ClientFailure,
+    private val deadline: Duration,
 ) {
     private val writing = Mutex()
 
@@ -99,7 +102,7 @@ internal class Outbox(
             taken.forEach { submission -> refuse(submission, current) }
             return Outcome.Failure(current)
         }
-        val attempt = attempted { channel.write(buffer) }
+        val attempt = attempted { withTimeoutOrNull(deadline) { channel.write(buffer) } ?: TransportWrite.Failed(LATE) }
         return when (val written = attempt.getOrElse { TransportWrite.Failed(THROWN) }) {
             TransportWrite.Written -> Outcome.Success(Unit)
             is TransportWrite.Failed -> Outcome.Failure(broken(written))
@@ -115,6 +118,7 @@ internal class Outbox(
 
     private companion object {
         private const val THROWN: String = "the transport failed while it wrote"
+        private const val LATE: String = "the transport did not finish a write in time"
         private const val MAX_BATCH_BYTES: Long = 16L * 1_024
         private const val MAX_BATCH_FRAMES: Int = 1_024
     }
