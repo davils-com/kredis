@@ -16,6 +16,8 @@
 
 package com.davils.kredis.core.reply
 
+import com.davils.kredis.core.command.Key
+import com.davils.kredis.core.command.Value
 import com.davils.kredis.core.fixture.MARKER
 import com.davils.kredis.core.fixture.bulk
 import com.davils.kredis.core.fixture.elements
@@ -23,17 +25,36 @@ import com.davils.kredis.core.fixture.entries
 import com.davils.kredis.core.fixture.integer
 import com.davils.kredis.core.fixture.replies
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.checkAll
+import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 private const val HIDDEN: String = "never-shown"
 private const val THREE: Long = 3L
 private const val FOUR: Long = 4L
 private const val HALVES: Double = 1.5
+private const val COLLIDING_BLOCKS: Int = 16
+private val COLLIDING_BUDGET: Duration = 5.seconds
+private val BLOCKS: List<ByteArray> = listOf("Aa".encodeToByteArray(), "BB".encodeToByteArray())
+
+private fun sizeOf(result: DecodeResult<Map<*, *>>): Int {
+    val decoded = result.shouldBeInstanceOf<DecodeResult.Decoded<Map<*, *>>>()
+    return decoded.value.size
+}
+
+private fun collidingNames(blocks: Int): List<ByteString> {
+    var names = listOf(ByteArray(0))
+    repeat(blocks) { names = names.flatMap { name -> BLOCKS.map { block -> name + block } } }
+    return names.map(::ByteString)
+}
 
 class DecodersTest : FunSpec({
     context("scalars") {
@@ -156,6 +177,22 @@ class DecodersTest : FunSpec({
             Decoders.itemsOf(integer(1)) shouldBe null
             Decoders.entriesOf(integer(1)) shouldBe null
             Decoders.entriesOf(elements(integer(1), integer(2), integer(THREE))) shouldBe null
+        }
+    }
+
+    context("maps whose fields collide") {
+        test("decode in time that grows with the number of fields and not with its square") {
+            val names = collidingNames(COLLIDING_BLOCKS)
+            names.map(ByteString::hashCode).distinct().size shouldBe 1
+            val fields = names.map { name -> ReplyEntry(key = Reply.Bulk(name), value = Reply.Bulk(name)) }
+            val reply = Reply.Entries(fields)
+            val value = Decoders.mapped(Decoders.bytes, ::Value)
+            val key = Decoders.mapped(Decoders.bytes, ::Key)
+            val elapsed = measureTime {
+                sizeOf(Decoders.map(value, value).decode(reply)) shouldBe names.size
+                sizeOf(Decoders.map(key, value).decode(reply)) shouldBe names.size
+            }
+            elapsed shouldBeLessThan COLLIDING_BUDGET
         }
     }
 

@@ -28,7 +28,7 @@ import kotlinx.io.bytestring.encodeToByteString
  * @since 1.0.0
  */
 @JvmInline
-public value class Value(public val bytes: ByteString) {
+public value class Value(public val bytes: ByteString) : Comparable<Value> {
     /**
      * Decodes the value through [codec].
      *
@@ -38,6 +38,16 @@ public value class Value(public val bytes: ByteString) {
      * @since 1.0.0
      */
     public fun <T> decode(codec: Codec<T>): DecodeResult<T> = codec.decode(bytes)
+
+    /**
+     * Compares the bytes of this value with those of [other], byte by byte as unsigned numbers, so that hash maps of
+     * values stay fast even when their hashes collide.
+     *
+     * @param other the other value.
+     * @return a negative number, zero or a positive number as this value sorts before, with or after [other].
+     * @since 1.0.0
+     */
+    override fun compareTo(other: Value): Int = bytes.compareTo(other.bytes)
 
     override fun toString(): String = "Value(${bytes.size} bytes)"
 

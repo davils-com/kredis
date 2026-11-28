@@ -27,13 +27,23 @@ import kotlinx.io.bytestring.encodeToByteString
  * @since 1.0.0
  */
 @JvmInline
-public value class Key(public val bytes: ByteString) {
+public value class Key(public val bytes: ByteString) : Comparable<Key> {
     /**
      * The bytes decoded from UTF-8; malformed bytes become the replacement character.
      *
      * @since 1.0.0
      */
     public val text: String get() = bytes.decodeToString()
+
+    /**
+     * Compares the bytes of this key with those of [other], byte by byte as unsigned numbers, so that hash maps of
+     * keys stay fast even when their hashes collide.
+     *
+     * @param other the other key.
+     * @return a negative number, zero or a positive number as this key sorts before, with or after [other].
+     * @since 1.0.0
+     */
+    override fun compareTo(other: Key): Int = bytes.compareTo(other.bytes)
 
     override fun toString(): String = "Key(${bytes.size} bytes)"
 

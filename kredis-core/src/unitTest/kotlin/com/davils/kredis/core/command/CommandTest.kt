@@ -21,12 +21,16 @@ import com.davils.kredis.core.reply.DecodeResult
 import com.davils.kredis.core.reply.Decoders
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.decodeToString
 import kotlinx.io.bytestring.encodeToByteString
 
 private const val HIDDEN: String = "never-shown"
+private const val HIGH_BYTE: Byte = -1
 
 class CommandTest : FunSpec({
     context("a command") {
@@ -88,6 +92,17 @@ class CommandTest : FunSpec({
             val pop = command("BLPOP", Decoders.unit)
             BlockingCommand(pop, timeout = null) shouldBe BlockingCommand(pop, timeout = null)
             BlockingCommand(pop, timeout = null).hashCode() shouldBe BlockingCommand(pop, timeout = null).hashCode()
+        }
+
+        test("sort by their bytes as unsigned numbers and agree with equality") {
+            val high = ByteString(byteArrayOf(HIGH_BYTE))
+            val low = ByteString(byteArrayOf(1))
+            Key(high).compareTo(Key(low)) shouldBeGreaterThan 0
+            Value(low).compareTo(Value(high)) shouldBeLessThan 0
+            Key.of("a").compareTo(Key.of("a")) shouldBe 0
+            Value.of("a").compareTo(Value.of("a")) shouldBe 0
+            listOf(Key.of("b"), Key.of("ab"), Key.of("a")).sorted() shouldBe
+                listOf(Key.of("a"), Key.of("ab"), Key.of("b"))
         }
     }
 })
