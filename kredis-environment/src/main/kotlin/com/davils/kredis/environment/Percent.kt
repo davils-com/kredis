@@ -20,22 +20,35 @@ internal object Percent {
     private const val MARK: Char = '%'
     private const val RADIX: Int = 16
     private const val WIDTH: Int = 2
+    private const val LAST_ASCII: Char = '\u007F'
 
-    fun decoded(text: String): String? {
-        val bytes = ArrayList<Byte>(text.length)
+    fun decoded(text: String): String? = bytesOf(text)?.let(::textOf)
+
+    private fun textOf(bytes: ByteArray): String {
+        val text = bytes.decodeToString()
+        bytes.fill(0)
+        return text
+    }
+
+    private fun bytesOf(text: String): ByteArray? {
+        val bytes = ByteArray(text.length)
+        var size = 0
         var index = 0
-        var isValid = true
+        var isValid = text.all { character -> character <= LAST_ASCII }
         while (isValid && index < text.length) {
-            val next = text.indexOf(MARK, startIndex = index).takeIf { found -> found >= 0 } ?: text.length
-            val plain = text.substring(startIndex = index, endIndex = next).encodeToByteArray()
-            bytes += plain.asList()
-            val code = byteAt(text, next)
-            isValid = next == text.length || code != null
-            code?.let { value -> bytes += value }
-            index = next + 1 + WIDTH
+            val character = text[index]
+            val isMark = character == MARK
+            val code = byteAt(text, index).takeIf { isMark }
+            isValid = !isMark || code != null
+            bytes[size] = code ?: character.code.toByte()
+            size += 1
+            index += (1 + WIDTH).takeIf { isMark } ?: 1
         }
-        val decoded = bytes.toByteArray().decodeToString()
-        return decoded.takeIf { isValid }
+        val decoded = bytes.copyOf(size)
+        bytes.fill(0)
+        if (isValid) return decoded
+        decoded.fill(0)
+        return null
     }
 
     private fun byteAt(text: String, mark: Int): Byte? {

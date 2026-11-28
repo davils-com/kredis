@@ -31,6 +31,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.StandardTestDispatcher
+import java.util.Locale
 
 private const val HIDDEN: String = "s3cr%40t"
 private const val DATABASE: Int = 2
@@ -51,6 +53,12 @@ private const val DATABASE_NAME: String = "REDIS_DATABASE"
 private const val PROTOCOL_NAME: String = "REDIS_PROTOCOL"
 private const val MAX_URL: Int = 2_048
 private const val SAMPLE: String = "redis://u:p@h:1/2"
+
+private fun encoded(text: String): String = text.encodeToByteArray().joinToString(separator = "") { byte ->
+    val character = byte.toInt().toChar()
+    val isPlain = character in 'a'..'z' || character in 'A'..'Z' || character in '0'..'9'
+    character.toString().takeIf { isPlain } ?: "%%%02X".format(Locale.ROOT, byte)
+}
 
 private suspend fun configured(
     variables: Map<String, String>,
@@ -195,6 +203,55 @@ class EnvironmentsTest : FunSpec({
 
         test("never throw on hostile text") {
             checkAll(Arb.string()) { text -> Urls.parseOrNull("redis://$text") }
+        }
+
+        test("refuse text that other readers would send to another host") {
+            listOf(
+                "redis://u:secret@cache.internal?@evil.example",
+                "redis://u:secret@cache.internal#@evil.example",
+                "rediss://u:secret@cache.internal/@evil.example",
+                "redis://a@b@c",
+                "redis://u:p@h@evil.example",
+                "redis://u:p/@h",
+                "redis://u:p ss@h",
+                "redis://u:pässword@h",
+                "redis://u[0]:p@h",
+                "redis://u:p]@h",
+                "redis://[localhost]",
+                "redis://[::1]]:6379",
+                "redis://[[::1]]",
+                "redis://h]",
+                "redis://h:6379]",
+                "redis://h/0?",
+                "redis://h/0#",
+            ).forEach { text -> Urls.parseOrNull(text) shouldBe null }
+        }
+
+        test("read reserved characters of the user information only when they are percent-encoded") {
+            val url = Urls.parseOrNull("redis://u%40x:p%3Fq%23r%2F%5B%5D%40:s@cache.internal").shouldNotBeNull()
+            url.host shouldBe "cache.internal"
+            url.username shouldBe "u@x"
+            url.password shouldBe "p?q#r/[]@:s"
+            Urls.parseOrNull("redis://u!$&'()*+,;=-._~:p@h")?.username shouldBe "u!$&'()*+,;=-._~"
+        }
+
+        test("refuse every text with a raw query, fragment or second at sign") {
+            checkAll(Arb.string(), Arb.string(), Arb.element('?', '#')) { before, after, mark ->
+                Urls.parseOrNull("redis://$before$mark$after") shouldBe null
+            }
+            checkAll(genA = Arb.string(), genB = Arb.string(), genC = Arb.string()) { user, middle, host ->
+                Urls.parseOrNull("redis://$user@$middle@$host") shouldBe null
+            }
+        }
+
+        test("send encoded credentials of any content to the host they precede") {
+            checkAll(genA = Arb.string(minSize = 1), genB = Arb.string()) { user, password ->
+                val text = "redis://${encoded(user)}:${encoded(password)}@cache.internal:6380/1"
+                val url = Urls.parseOrNull(text).shouldNotBeNull()
+                url.host shouldBe "cache.internal"
+                url.username shouldBe user
+                url.password shouldBe password
+            }
         }
     }
 

@@ -23,6 +23,13 @@ import com.davils.kredis.core.endpoint.Host
  * Reading of `redis` and `rediss` URLs: `scheme://[user[:password]@]host[:port][/database]`. Nothing else is read:
  * a query, a fragment or a path beyond the database makes the URL invalid, so no option can sneak in.
  *
+ * The reading is strict, so that every other reader of the same text, such as `java.net.URI` or a WHATWG parser,
+ * agrees on the host the credentials go to. A raw `?` or `#` anywhere, more than one raw `@`, and a `[` or `]`
+ * anywhere but around an IPv6 host make the URL invalid. The user information allows only the unreserved and
+ * sub-delimiter characters of RFC 3986, `:` and percent escapes; every other character, such as `@`, `/`, `?`, `#`,
+ * `[`, `]`, a space or a character outside ASCII, must be percent-encoded. Its first `:` separates the user from
+ * the password.
+ *
  * @since 1.0.0
  */
 public object Urls {
@@ -34,6 +41,9 @@ public object Urls {
     private const val OPEN: Char = '['
     private const val CLOSE: Char = ']'
     private const val MAX_PORT: Int = 65_535
+    private const val FORBIDDEN: String = "?#"
+    private const val USER_SYMBOLS: String = "-._~!$&'()*+,;=:%"
+    private const val BRACKETS: Int = 2
 
     /**
      * Reads [text] as a URL.
@@ -50,27 +60,36 @@ public object Urls {
     }
 
     private fun remainderOf(rest: String, isSecured: Boolean): Url? {
+        val isShapeValid = rest.none { character -> character in FORBIDDEN } && rest.count { it == AT } <= 1
         val authority = rest.substringBefore(SLASH)
         val path = rest.substring(authority.length).removePrefix(SLASH.toString())
         val database = path.takeIf(String::isNotEmpty)?.toIntOrNull()
         val isDatabaseValid = path.isEmpty() || database in 0..Limits.MAX_DATABASE
-        val user = authority.substringBeforeLast(AT, "").takeIf { authority.contains(AT) }
-        val address = authority.substringAfterLast(AT)
-        val parts = addressOf(address)
-        val rawPassword = user?.takeIf { info -> info.contains(COLON) }?.substringAfter(COLON)
-        val username = user?.run { Percent.decoded(substringBefore(COLON)) }
-        val password = rawPassword?.let(Percent::decoded)
-        val isUserValid = (user == null || username != null) && (rawPassword == null || password != null)
-        if (!isDatabaseValid || parts == null || !isUserValid) return null
+        val credentials = credentialsOf(authority.substringBefore(AT).takeIf { authority.contains(AT) })
+        val parts = addressOf(authority.substringAfter(AT))
+        val isValid = isShapeValid && isDatabaseValid
+        if (credentials == null || parts == null || !isValid) return null
         return Url(
             isSecured = isSecured,
             host = parts.first,
             port = parts.second,
             database = database,
-            username = username?.takeIf(String::isNotEmpty),
-            password = password,
+            username = credentials.first,
+            password = credentials.second,
         )
     }
+
+    private fun credentialsOf(user: String?): Pair<String?, String?>? {
+        if (user == null) return null to null
+        val rawPassword = user.takeIf { info -> info.contains(COLON) }?.substringAfter(COLON)
+        val username = Percent.decoded(user.substringBefore(COLON))
+        val password = rawPassword?.let(Percent::decoded)
+        val isValid = user.all(::isUserCharacter) && username != null && (rawPassword == null || password != null)
+        return (username?.takeIf(String::isNotEmpty) to password).takeIf { isValid }
+    }
+
+    private fun isUserCharacter(character: Char): Boolean =
+        character in 'a'..'z' || character in 'A'..'Z' || character in '0'..'9' || character in USER_SYMBOLS
 
     private fun addressOf(address: String): Pair<String, Int?>? {
         val isBracketed = address.startsWith(OPEN)
@@ -81,6 +100,9 @@ public object Urls {
         val portText = afterHost.removePrefix(COLON.toString()).takeIf { afterHost.startsWith(COLON) }
         val port = portText?.toIntOrNull()?.takeIf { value -> value in 1..MAX_PORT }
         val isPortValid = afterHost.isEmpty() || port != null
-        return (host to port).takeIf { isPortValid && Host.parseOrNull(host) != null }
+        val brackets = address.count { character -> character == OPEN || character == CLOSE }
+        val isIpv6 = isBracketed && brackets == BRACKETS && host.contains(COLON)
+        val areBracketsValid = brackets == 0 || isIpv6
+        return (host to port).takeIf { isPortValid && areBracketsValid && Host.parseOrNull(host) != null }
     }
 }
