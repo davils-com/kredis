@@ -16,6 +16,7 @@
 
 package com.davils.kredis.core.internal.connection
 
+import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.internal.transport.TransportChannel
@@ -98,7 +99,8 @@ internal class Outbox(
             taken.forEach { submission -> refuse(submission, current) }
             return Outcome.Failure(current)
         }
-        return when (val written = channel.write(buffer)) {
+        val attempt = attempted { channel.write(buffer) }
+        return when (val written = attempt.getOrElse { TransportWrite.Failed(THROWN) }) {
             TransportWrite.Written -> Outcome.Success(Unit)
             is TransportWrite.Failed -> Outcome.Failure(broken(written))
         }
@@ -112,6 +114,7 @@ internal class Outbox(
     }
 
     private companion object {
+        private const val THROWN: String = "the transport failed while it wrote"
         private const val MAX_BATCH_BYTES: Long = 16L * 1_024
         private const val MAX_BATCH_FRAMES: Int = 1_024
     }

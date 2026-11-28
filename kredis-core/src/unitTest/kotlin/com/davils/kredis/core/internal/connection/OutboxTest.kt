@@ -21,6 +21,7 @@ import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.fixture.ScriptedChannel
 import com.davils.kredis.core.fixture.ScriptedServer
+import com.davils.kredis.core.fixture.ThrowingChannel
 import com.davils.kredis.core.fixture.bulk
 import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.internal.telemetry.Diagnostics
@@ -70,6 +71,8 @@ private const val RIGHT: String = "q"
 private const val WITHDRAWN: Int = 2
 private const val REFUSED_CALLERS: Int = 2
 private const val REFUSED: String = "the scripted server refused the write"
+
+private const val THROWN: String = "the transport failed while it wrote"
 
 private val LIMITS = ReplyLimitsBuilder().build()
 
@@ -249,6 +252,15 @@ class OutboxTest : FunSpec({
             posted.await() shouldBe Outcome.Failure(failure)
             connection.failure shouldBe failure
             connection.single(echo("later")) shouldBe Outcome.Failure(failure)
+            connection.outstanding shouldBe 0
+        }
+
+        test("breaks the connection instead of locking it when the transport throws while it writes") {
+            val connection = connectionOf(ThrowingChannel(ScriptedChannel(echoing())))
+            val failure = ClientFailure.Connection(Phase.Write, THROWN)
+            connection.single(echo(FIRST)) shouldBe Outcome.Failure(failure)
+            connection.failure shouldBe failure
+            connection.single(echo(SECOND)) shouldBe Outcome.Failure(failure)
             connection.outstanding shouldBe 0
         }
 
