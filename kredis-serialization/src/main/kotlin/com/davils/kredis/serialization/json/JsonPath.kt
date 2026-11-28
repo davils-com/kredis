@@ -23,6 +23,10 @@ import com.davils.kredis.serialization.Limits
  * never become another command; it is checked to start at the root, to fit [Limits.MAX_PATH_LENGTH] and to hold no
  * control characters.
  *
+ * [parse] reads trusted text only: a path put together from input can select other members than meant, such as every
+ * member through `*` or every level through `..`. A path to a member or an element that comes from input is built with
+ * [child] and [index] instead, which quote the name and write the position as a number.
+ *
  * @property expression the path.
  * @since 1.0.0
  */
@@ -31,12 +35,63 @@ public value class JsonPath private constructor(public val expression: String) {
     override fun toString(): String = expression
 
     /**
+     * The member [name] of every value this path selects, written as `['name']` with every quote and backslash of
+     * [name] escaped, so that a name from input selects that one member, whatever it holds: `*`, `..`, `']`, quotes
+     * or backslashes.
+     *
+     * @param name the name of the member, which may come from input.
+     * @return the path, or `null` if [name] holds a control character or the path would be longer than
+     *   [Limits.MAX_PATH_LENGTH].
+     * @since 1.0.0
+     */
+    public fun childOrNull(name: String): JsonPath? {
+        val slashed = name.replace(oldValue = BACKSLASH, newValue = "$BACKSLASH$BACKSLASH")
+        val escaped = slashed.replace(oldValue = QUOTE, newValue = "$BACKSLASH$QUOTE")
+        return parseOrNull("$expression[$QUOTE$escaped$QUOTE]")
+    }
+
+    /**
+     * The member [name] of every value this path selects, as [childOrNull] builds it.
+     *
+     * @param name the name of the member, which may come from input.
+     * @return the path.
+     * @throws IllegalArgumentException if [name] holds a control character or the path would be too long; the message
+     *   never repeats [name].
+     * @since 1.0.0
+     */
+    public fun child(name: String): JsonPath =
+        requireNotNull(childOrNull(name)) { "A member name holds no control characters and fits the longest path" }
+
+    /**
+     * The element at [position] of every array this path selects, written as `[position]`; a negative position counts
+     * from the end.
+     *
+     * @param position the position of the element, which may come from input.
+     * @return the path, or `null` if the path would be longer than [Limits.MAX_PATH_LENGTH].
+     * @since 1.0.0
+     */
+    public fun indexOrNull(position: Long): JsonPath? = parseOrNull("$expression[$position]")
+
+    /**
+     * The element at [position] of every array this path selects, as [indexOrNull] builds it.
+     *
+     * @param position the position of the element, which may come from input.
+     * @return the path.
+     * @throws IllegalArgumentException if the path would be longer than [Limits.MAX_PATH_LENGTH].
+     * @since 1.0.0
+     */
+    public fun index(position: Long): JsonPath =
+        requireNotNull(indexOrNull(position)) { "An element path fits the longest path" }
+
+    /**
      * The root path and the reading of paths.
      *
      * @since 1.0.0
      */
     public companion object {
         private const val ROOT_SIGN: String = "$"
+        private const val BACKSLASH: String = "\\"
+        private const val QUOTE: String = "'"
 
         /**
          * The root of a document.
@@ -46,7 +101,7 @@ public value class JsonPath private constructor(public val expression: String) {
         public val ROOT: JsonPath = JsonPath(ROOT_SIGN)
 
         /**
-         * Reads [text] as a path.
+         * Reads [text] as a path. The text is trusted: build a path from input with [child] and [index].
          *
          * @param text the path.
          * @return the path, or `null` if it does not start with `$`, is longer than [Limits.MAX_PATH_LENGTH] or holds
