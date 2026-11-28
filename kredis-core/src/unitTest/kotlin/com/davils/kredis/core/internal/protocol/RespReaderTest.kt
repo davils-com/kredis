@@ -17,6 +17,7 @@
 package com.davils.kredis.core.internal.protocol
 
 import com.davils.kredis.core.fixture.DrainedInput
+import com.davils.kredis.core.fixture.TrickledInput
 import com.davils.kredis.core.fixture.replies
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.core.reply.Reply
@@ -24,6 +25,7 @@ import com.davils.kredis.core.reply.ReplyEntry
 import com.davils.kredis.core.reply.ReplyLimits
 import com.davils.kredis.core.reply.ReplyLimitsBuilder
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -42,6 +44,9 @@ import io.kotest.property.checkAll
 import kotlinx.io.Buffer
 import kotlinx.io.bytestring.encodeToByteString
 import kotlinx.io.readByteArray
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 private const val SMALL: Int = 64
 private const val NEGATIVE: Long = -42L
@@ -92,6 +97,9 @@ private val wideTexts: Arb<String> = Arb.choice(
 )
 
 private val wideStatuses: Arb<Reply> = wideTexts.map(Reply::Status)
+
+private const val TRICKLED_LINE: Int = 256 * 1_024
+private val TRICKLE_BUDGET: Duration = 3.seconds
 
 private fun wideReply(tail: Int): String {
     val wide = "+" + "\u4e00".repeat(WIDE_CHARACTERS) + CRLF
@@ -248,6 +256,16 @@ class RespReaderTest : FunSpec({
             readOf("\n").shouldBeInstanceOf<RespRead.Malformed>()
             readOf("$1${CRLF}aXY").shouldBeInstanceOf<RespRead.Malformed>()
             readOf("$1${CRLF}a\rY").shouldBeInstanceOf<RespRead.Malformed>()
+        }
+    }
+
+    context("input that trickles in") {
+        test("finds the end of a long line a byte at a time in time that grows with its length") {
+            val limits = limitsOf { maxLineLength = TRICKLED_LINE + 2 }
+            val line = "+" + "a".repeat(TRICKLED_LINE - 1) + CRLF
+            val reader = RespReader(TrickledInput(line.encodeToByteArray()), limits)
+            val elapsed = measureTime { reader.read().shouldBeInstanceOf<RespRead.Frame>() }
+            elapsed shouldBeLessThan TRICKLE_BUDGET
         }
     }
 

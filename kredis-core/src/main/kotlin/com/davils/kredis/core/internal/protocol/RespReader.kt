@@ -112,9 +112,11 @@ internal class RespReader(private val input: RespInput, private val limits: Repl
     }
 
     private suspend fun line(): LineRead {
+        var scanned = 0L
         while (true) {
-            val end = buffer.indexOf(RespMarkers.LF)
+            val end = buffer.indexOf(byte = RespMarkers.LF, startIndex = scanned)
             if (end >= 0) return lineUntil(end)
+            scanned = buffer.size
             val stalled = stalled()
             if (stalled != null) return stalled
         }
