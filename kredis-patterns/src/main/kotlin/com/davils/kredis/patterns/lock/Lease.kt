@@ -24,6 +24,7 @@ import com.davils.kredis.patterns.internal.LockKeys
 import com.davils.kredis.patterns.internal.LockScripts
 import com.davils.kredis.patterns.internal.Lua
 import com.davils.kredis.scripting.evaluate
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 
 /**
@@ -38,6 +39,7 @@ import kotlin.time.Duration
  * @param keys the keys of the lock.
  * @param commands what runs the scripts.
  * @property leaseTime how long the lease lasts unless it is renewed.
+ * @property acquired when the request that took the lock was sent; the watchdog counts the lease from here.
  * @since 1.0.0
  */
 public class Lease internal constructor(
@@ -47,6 +49,7 @@ public class Lease internal constructor(
     private val keys: LockKeys,
     private val commands: Commands,
     public val leaseTime: Duration,
+    internal val acquired: ComparableTimeMark,
 ) {
     /**
      * Extends the lease to [leaseTime] from now, if this lease still holds the lock. The script is never tried again

@@ -78,8 +78,13 @@ class LocksBuilderTest : FunSpec({
             )
         }
 
-        test("refuses a renewal that is not shorter than the lease time") {
+        test("refuses a renewal that is not shorter than the validity of the lease") {
+            val validity = locks(FakeCommands()).configuration.validity
+
+            validity shouldBe 29_698.milliseconds
             codesOf { renewal = LocksBuilder.DEFAULT_LEASE_TIME } shouldBe listOf(ViolationCodes.INVALID_RENEWAL.value)
+            codesOf { renewal = validity } shouldBe listOf(ViolationCodes.INVALID_RENEWAL.value)
+            codesOf { renewal = validity - 1.milliseconds } shouldBe emptyList()
         }
 
         test("refuses braces in the prefix and a prefix past its limit") {

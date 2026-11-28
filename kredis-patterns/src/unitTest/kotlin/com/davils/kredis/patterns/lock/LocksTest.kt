@@ -32,6 +32,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CancellationException
@@ -39,6 +40,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -257,6 +259,26 @@ class LocksTest : FunSpec({
 
             outcome shouldBe Outcome.Failure(LockFailure.Lost)
             testScheduler.since(start) shouldBe 2_000.milliseconds
+        }
+
+        test("cancels the block within the lease time of the acquire while every renewal hangs") {
+            val start = testScheduler.currentTime
+            val recording = Recording(backgroundScope)
+            val store = LockStore(testScheduler.timeSource).installed()
+            store.scripted.pause(LockScripts.acquire, 500.milliseconds)
+            store.scripted.pause(LockScripts.renew, Duration.INFINITE)
+            val locks = store.locks {
+                leaseTime = 3.seconds
+                renewal = 1.seconds
+                events = recording.bus
+            }
+
+            val outcome = locks.withLock(ORDERS) { awaitCancellation() }
+
+            outcome shouldBe Outcome.Failure(LockFailure.Lost)
+            testScheduler.since(start) shouldBe locks.configuration.validity
+            testScheduler.since(start) shouldBeLessThan 3.seconds
+            recording.events(count = 1) shouldBe listOf(PatternEvent.LeaseLost(LockStore.PREFIX))
         }
 
         test("gives the lease up at once when the client was closed") {

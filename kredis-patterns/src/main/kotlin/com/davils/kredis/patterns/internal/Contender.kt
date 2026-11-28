@@ -71,18 +71,19 @@ internal class Contender(
     }
 
     private suspend fun attempt(): Attempt {
+        val sent = configuration.timeSource.markNow()
         val granted = commands.evaluate(
             script = LockScripts.acquire,
             keys = listOf(keys.lock, keys.fence),
             arguments = listOf(Value.of(token), Lua.millis(configuration.leaseTime)),
         )
         return when (granted) {
-            is Outcome.Success -> attemptOf(granted.value)
+            is Outcome.Success -> attemptOf(granted.value, sent)
             is Outcome.Failure -> Attempt.Broken(granted.failure)
         }
     }
 
-    private fun attemptOf(grant: LockGrant): Attempt = when (grant) {
+    private fun attemptOf(grant: LockGrant, sent: ComparableTimeMark): Attempt = when (grant) {
         is LockGrant.Granted -> Attempt.Won(
             Lease(
                 name = name,
@@ -91,6 +92,7 @@ internal class Contender(
                 keys = keys,
                 commands = commands,
                 leaseTime = configuration.leaseTime,
+                acquired = sent,
             ),
         )
 

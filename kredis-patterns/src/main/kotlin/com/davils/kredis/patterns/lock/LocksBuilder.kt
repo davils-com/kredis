@@ -59,8 +59,14 @@ public class LocksBuilder internal constructor() : ValidatingBuilder<LocksConfig
         }
 
     /**
-     * How often the watchdog renews a lease while its block runs, shorter than [leaseTime]; `null`, the default, for
-     * a third of [leaseTime].
+     * How often the watchdog renews a lease while its block runs, shorter than the validity of the lease, [leaseTime]
+     * less 1 % and 2 milliseconds; `null`, the default, for a third of [leaseTime].
+     *
+     * The watchdog counts a lease from the moment the request that took or renewed it was sent and gives it up once
+     * its validity passed without a confirmed renewal: it cancels the block of [Locks.withLock] and ends a leadership
+     * even while a renewal is still unanswered, so two owners never act on one lock at the same time by the clocks
+     * of the process. Keep the renewal plus the command timeout of the client below the validity; otherwise a slow
+     * answer of Redis costs the lease although it was renewed in time.
      *
      * @since 1.0.0
      */

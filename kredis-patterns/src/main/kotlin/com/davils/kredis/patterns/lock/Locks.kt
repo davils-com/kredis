@@ -52,8 +52,10 @@ import kotlin.time.Duration
  * every lease and never resets.
  *
  * [withLock] renews the lease through a watchdog while its block runs and cancels the block as soon as the lease is
- * lost: when Redis says another owner holds it, or when the renewals failed for so long that the lease would run
- * out before the next one. [leader] runs a leader election on the same locks. Locks are safe to use from many
+ * lost: when Redis says another owner holds it, when the renewals failed for so long that the lease would run
+ * out before the next one, or when no renewal was confirmed within the [LocksConfiguration.validity] of the
+ * lease, counted from when the request that took or last renewed it was sent, even while a renewal is still
+ * unanswered. [leader] runs a leader election on the same locks. Locks are safe to use from many
  * coroutines at once; they start no coroutine of their own outside the scope of the caller.
  *
  * @property configuration the configuration.

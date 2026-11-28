@@ -54,7 +54,8 @@ public object ViolationCodes {
     public val INVALID_LEASE_TIME: ViolationCode = ViolationCode("kredis.patterns.invalid-lease-time")
 
     /**
-     * The renewal of a lease is shorter than one millisecond or not shorter than the lease.
+     * The renewal of a lease is shorter than one millisecond or not shorter than the validity of the lease, its lease
+     * time less the margin for the drift of the clocks.
      *
      * @since 1.0.0
      */

@@ -22,6 +22,7 @@ import com.davils.kredis.patterns.PatternEvent
 import com.davils.kredis.patterns.lock.Lease
 import com.davils.kredis.patterns.lock.LocksConfiguration
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.ComparableTimeMark
 
 internal class Watchdog(
@@ -30,17 +31,23 @@ internal class Watchdog(
     private val telemetry: Telemetry,
 ) {
     suspend fun watch() {
-        var confirmed = configuration.timeSource.markNow()
-        var isHeld = true
-        while (isHeld) {
-            delay(configuration.renewal)
-            val started = configuration.timeSource.markNow()
-            val renewed = lease.renew()
-            isHeld = isHeld(renewed, confirmed)
-            if (renewed is Outcome.Success) confirmed = started
+        var confirmed = lease.acquired
+        var renewal = renewedWithin(confirmed)
+        while (renewal != null && isHeld(renewal.renewed, confirmed)) {
+            if (renewal.renewed is Outcome.Success) confirmed = renewal.started
+            renewal = renewedWithin(confirmed)
         }
         telemetry.counted(Outcomes.LOST)
         telemetry.emit { PatternEvent.LeaseLost(telemetry.source) }
+    }
+
+    private suspend fun renewedWithin(confirmed: ComparableTimeMark): Renewal? {
+        val deadline = confirmed + configuration.validity
+        return withTimeoutOrNull(-deadline.elapsedNow()) {
+            delay(configuration.renewal)
+            val started = configuration.timeSource.markNow()
+            Renewal(started = started, renewed = lease.renew())
+        }
     }
 
     private fun isHeld(renewed: Outcome<Boolean, ClientFailure>, confirmed: ComparableTimeMark): Boolean =
@@ -52,6 +59,8 @@ internal class Watchdog(
     private fun isLasting(failure: ClientFailure, confirmed: ComparableTimeMark): Boolean {
         telemetry.emit { PatternEvent.RenewalFailed(telemetry.source, failure) }
         if (failure == ClientFailure.Closed) return false
-        return confirmed.elapsedNow() + configuration.renewal < configuration.leaseTime
+        return confirmed.elapsedNow() + configuration.renewal < configuration.validity
     }
+
+    private data class Renewal(val started: ComparableTimeMark, val renewed: Outcome<Boolean, ClientFailure>)
 }

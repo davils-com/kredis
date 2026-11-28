@@ -26,6 +26,7 @@ import com.davils.kredis.patterns.internal.Rules.lasting
 import com.davils.kredis.patterns.internal.Rules.prefixed
 import com.davils.kredis.pubsub.PubSub
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 /**
@@ -54,6 +55,15 @@ public class LocksConfiguration internal constructor(builder: LocksBuilder) : Va
      * @since 1.0.0
      */
     public val renewal: Duration = builder.renewal ?: builder.leaseTime / RENEWALS_PER_LEASE
+
+    /**
+     * How long the watchdog trusts a lease after the request that took or last renewed it was sent: the lease time
+     * less a margin of 1 % and 2 milliseconds for the drift between the clocks of the process and of Redis. Once it
+     * passes without a confirmed renewal, the lease counts as lost, even while a renewal is still unanswered.
+     *
+     * @since 1.0.0
+     */
+    public val validity: Duration = leaseTime - leaseTime / DRIFT_DIVISOR - DRIFT_FLOOR
 
     /**
      * How long a waiting caller pauses at most before it asks again.
@@ -94,10 +104,10 @@ public class LocksConfiguration internal constructor(builder: LocksBuilder) : Va
         prefixed(::prefix, prefix)
         lasting(::leaseTime, leaseTime, ViolationCodes.INVALID_LEASE_TIME)
         lasting(::retryInterval, retryInterval, ViolationCodes.INVALID_RETRY_INTERVAL)
-        if (renewal >= Rules.MINIMUM && renewal < leaseTime) return
+        if (renewal >= Rules.MINIMUM && renewal < validity) return
         fail(
             ::renewal,
-            "must be at least ${Rules.MINIMUM} and shorter than the lease time",
+            "must be at least ${Rules.MINIMUM} and shorter than the validity of the lease, $validity",
             ViolationCodes.INVALID_RENEWAL,
         )
     }
@@ -107,5 +117,9 @@ public class LocksConfiguration internal constructor(builder: LocksBuilder) : Va
 
     private companion object {
         private const val RENEWALS_PER_LEASE: Int = 3
+
+        private const val DRIFT_DIVISOR: Int = 100
+
+        private val DRIFT_FLOOR: Duration = 2.milliseconds
     }
 }

@@ -58,3 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dead letters.
 - **`kredis-shutdown`, `kredis-kheck` and `kredis-environment`.** Clients, clusters, sentinels, Pub/Subs and consumers in the orderly shutdown of
   Knot, the events of Kredis as logs of kheck, and a client described from the `REDIS_*` variables.
+
+### Security
+
+- **`kredis-patterns`: the watchdog of a lock never lets two owners act at once.** It counts a lease from when the
+  acquire or the last confirmed renewal was sent and gives it up at `LocksConfiguration.validity`, the lease time less
+  1 % and 2 ms, cancelling `withLock` and ending a leadership even while a renewal hangs; a renewal must be shorter
+  than that validity.

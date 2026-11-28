@@ -23,6 +23,7 @@ import com.davils.kredis.patterns.PatternEvent
 import com.davils.kredis.patterns.ViolationCodes
 import com.davils.kredis.patterns.fixture.LOADING
 import com.davils.kredis.patterns.fixture.Recording
+import com.davils.kredis.patterns.fixture.since
 import com.davils.kredis.patterns.internal.LockScripts
 import com.davils.kredis.patterns.lock.fixture.LockStore
 import io.kotest.core.spec.style.FunSpec
@@ -36,6 +37,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -138,6 +141,25 @@ class LeaderTest : FunSpec({
                 PatternEvent.LeadershipChanged(LockStore.PREFIX, isLeading = false),
                 PatternEvent.LeadershipChanged(LockStore.PREFIX, isLeading = true),
             )
+        }
+
+        test("stops leading within the lease time of the acquire while every renewal hangs") {
+            val start = testScheduler.currentTime
+            val store = LockStore(testScheduler.timeSource).installed()
+            store.scripted.pause(LockScripts.acquire, 500.milliseconds)
+            store.scripted.pause(LockScripts.renew, Duration.INFINITE)
+            val locks = store.locks {
+                leaseTime = 3.seconds
+                renewal = 1.seconds
+            }
+            val state = locks.leader(ELECTION, backgroundScope).state()
+            testScheduler.advanceTimeBy(600.milliseconds)
+            state.value shouldBe Leadership.Leading(1)
+
+            val lost = state.first { leadership -> leadership !is Leadership.Leading }
+
+            lost shouldBe Leadership.Lost
+            testScheduler.since(start) shouldBe locks.configuration.validity
         }
 
         test("is lost while Redis cannot be asked and leads once it can") {
