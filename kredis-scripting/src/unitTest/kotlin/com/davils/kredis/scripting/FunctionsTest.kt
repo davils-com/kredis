@@ -143,6 +143,14 @@ class FunctionsTest : FunSpec({
             INFO.toString() shouldBe "FunctionInfo(engine=LUA, 1 functions)"
         }
 
+        test("escape an engine whose name forges a line or controls a terminal") {
+            val forged = FunctionInfo(library = NAME, engine = "LUA\nforged\u001b[2J", functions = listOf(GREET))
+            val shown = forged.toString()
+            shown shouldNotContain "\n"
+            shown shouldNotContain "\u001b"
+            shown shouldBe "FunctionInfo(engine=LUA\\nforged\\u{001B}[2J, 1 functions)"
+        }
+
         test("equal values of the same content") {
             FunctionLibrary(name = NAME, source = SOURCE) shouldBe LIBRARY
             FunctionLibrary(name = NAME, source = SOURCE).hashCode() shouldBe LIBRARY.hashCode()

@@ -20,10 +20,11 @@ package com.davils.kredis.scripting
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
+import com.davils.kore.core.text.SafeText
 
 /**
- * A library of functions as `FUNCTION LIST` describes it. Its `toString` shows only the engine and the number of
- * functions.
+ * A library of functions as `FUNCTION LIST` describes it. Its `toString` shows only the engine, escaped through
+ * `SafeText` because the server names it, and the number of functions.
  *
  * @property library the name of the library.
  * @property engine the engine, such as `LUA`.
@@ -43,5 +44,5 @@ public class FunctionInfo(public val library: String, public val engine: String,
 
     override fun hashCode(): Int = listOf(library, engine, functions).hashCode()
 
-    override fun toString(): String = "FunctionInfo(engine=$engine, ${functions.size} functions)"
+    override fun toString(): String = "FunctionInfo(engine=${SafeText.text(engine)}, ${functions.size} functions)"
 }
