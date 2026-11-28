@@ -28,6 +28,7 @@ import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.command.Safety
 import com.davils.kredis.core.command.command
 import com.davils.kredis.core.connection.DedicatedConnection
+import com.davils.kredis.core.connection.HeartbeatBuilder
 import com.davils.kredis.core.execution.Queued
 import com.davils.kredis.core.execution.TransactionResult
 import com.davils.kredis.core.failure.ClientFailure
@@ -581,6 +582,23 @@ class ClientTest : FunSpec({
             call.cancel()
             call.join()
             transport.channels.single().isClosed shouldBe true
+        }
+    }
+
+    context("the heartbeat of the pool").config(coroutineTestScope = true) {
+        test("never lends a connection while it pings it") {
+            val server = ScriptedServer { command -> emptyList<Reply>().takeIf { command.first() == "PING" } }
+            val transport = ScriptedTransport(server)
+            val client = clientOf(transport) {
+                resilience { attempts = 1 }
+                pool { healthCheck = HealthCheck.Never }
+            }
+            client.exclusive { execute(get("a")) } shouldBe Outcome.Success(Outcome.Success("OK"))
+            testScheduler.advanceTimeBy(HeartbeatBuilder.DEFAULT_INTERVAL + 1.seconds)
+            testScheduler.runCurrent()
+            server.names shouldContain "PING"
+            client.exclusive { execute(get("b")) } shouldBe Outcome.Success(Outcome.Success("OK"))
+            transport.channels.size shouldBe 2
         }
     }
 

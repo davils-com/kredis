@@ -408,7 +408,8 @@ public class Client internal constructor(
         val connections = living()
         val reauthenticated = coroutineScope {
             val attempts = connections.map { connection -> async { factory.reauthenticate(connection) } }
-            attempts.awaitAll()
+            val pooled = async { pool.maintained(factory::reauthenticate) }
+            attempts.awaitAll() + pooled.await()
         }
         telemetry.reauthenticated(reauthenticated.count { isReauthenticated -> isReauthenticated })
     }
@@ -416,7 +417,7 @@ public class Client internal constructor(
     private fun living(): List<Connection> {
         dedicatedConnections.removeIf { connection -> !connection.isOpen }
         val replicas = router.replicas.flatMap { replica -> replica.fan.connections }
-        return primary.connections + replicas + pool.connections + dedicatedConnections
+        return primary.connections + replicas + dedicatedConnections
     }
 
     private fun invalidationsOf(found: Tracker?): Flow<Invalidation> {

@@ -25,6 +25,9 @@ import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.pool.HealthCheck
 import com.davils.kredis.core.pool.PoolConfiguration
 import com.davils.kredis.core.reply.Reply
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
@@ -58,8 +61,6 @@ internal class ConnectionPool(
 
     val size: Int get() = total.load()
 
-    val connections: List<Connection> get() = idle.map(PooledConnection::connection)
-
     suspend fun borrow(): Outcome<PooledConnection, ClientFailure> {
         if (closed.load()) return Outcome.Failure(ClientFailure.Closed)
         val limit = configuration.borrowTimeout
@@ -85,6 +86,12 @@ internal class ConnectionPool(
         }
     }
 
+    suspend fun <T> maintained(action: suspend (Connection) -> T): List<T> = coroutineScope {
+        val claimed = idle.toList().mapNotNull(::claimed)
+        val results = claimed.map { pooled -> async { returnedAfter(pooled, action) } }
+        results.awaitAll()
+    }
+
     fun close() {
         if (!closed.compareAndSet(expectedValue = false, newValue = true)) return
         lent.forEach { pooled -> pooled.connection.close() }
@@ -106,6 +113,26 @@ internal class ConnectionPool(
     private fun lentOut(permit: Permit, pooled: PooledConnection) {
         permit.keep()
         lent += pooled
+    }
+
+    private fun claimed(pooled: PooledConnection): PooledConnection? {
+        if (!permits.tryAcquire()) return null
+        val isClaimed = pooled.connection.outstanding == 0 && idle.remove(pooled)
+        if (!isClaimed) permits.release()
+        return pooled.takeIf { isClaimed }
+    }
+
+    private suspend fun <T> returnedAfter(pooled: PooledConnection, action: suspend (Connection) -> T): T = try {
+        action(pooled.connection)
+    } finally {
+        restored(pooled)
+    }
+
+    private fun restored(pooled: PooledConnection) {
+        val isKept = !closed.load() && pooled.connection.isOpen
+        if (isKept) idle.addLast(pooled)
+        if (!isKept) discard(pooled)
+        permits.release()
     }
 
     private fun isEvicted(pooled: PooledConnection): Boolean {

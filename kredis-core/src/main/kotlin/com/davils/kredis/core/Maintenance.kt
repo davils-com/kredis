@@ -48,5 +48,6 @@ internal class Maintenance(
     private suspend fun beat() = coroutineScope {
         val heartbeat = configuration.connection.heartbeat
         connections().forEach { connection -> launch { connection.beat(heartbeat) } }
+        launch { pool.maintained { connection -> connection.beat(heartbeat) } }
     }
 }

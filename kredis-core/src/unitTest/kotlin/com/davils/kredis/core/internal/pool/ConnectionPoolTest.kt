@@ -26,19 +26,25 @@ import com.davils.kredis.core.fixture.ScriptedServer
 import com.davils.kredis.core.fixture.ScriptedTransport
 import com.davils.kredis.core.fixture.configurationOf
 import com.davils.kredis.core.fixture.value
+import com.davils.kredis.core.internal.connection.Connection
 import com.davils.kredis.core.internal.connection.ConnectionFactory
 import com.davils.kredis.core.internal.connection.ConnectionObserver
 import com.davils.kredis.core.internal.connection.ConnectionWiring
 import com.davils.kredis.core.internal.connection.Recorder
+import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.internal.resilience.Guards
 import com.davils.kredis.core.pool.HealthCheck
+import com.davils.kredis.core.reply.Reply
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.TestScope
 import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -88,6 +94,42 @@ class ConnectionPoolTest : FunSpec({
             pool.close()
             pool.close()
             pool.borrow() shouldBe Outcome.Failure(ClientFailure.Closed)
+        }
+
+        test("keeps a connection it maintains away from borrowers") {
+            val transport = ScriptedTransport(ScriptedServer())
+            val pool = poolOf(transport)
+            val first = pool.lent()
+            pool.release(first, isReusable = true)
+            val gate = CompletableDeferred<Unit>()
+            val held: suspend (Connection) -> Long = { connection ->
+                gate.await()
+                connection.id
+            }
+            val maintained = async { pool.maintained(held) }
+            testScheduler.runCurrent()
+            val borrowed = pool.lent()
+            borrowed.connection.id shouldNotBe first.connection.id
+            gate.complete(Unit)
+            maintained.await() shouldBe listOf(first.connection.id)
+            pool.release(borrowed, isReusable = true)
+            pool.idleCount shouldBe 2
+        }
+
+        test("leaves out a connection that still waits for a reply and one it has no permit for") {
+            val server = ScriptedServer { command -> emptyList<Reply>().takeIf { command.first() == "GET" } }
+            val transport = ScriptedTransport(server)
+            val pool = poolOf(transport) { pool { maxSize = 1 } }
+            val pooled = pool.lent()
+            val waiting = async { pooled.connection.single(Frame.of("GET", "a")) }
+            testScheduler.runCurrent()
+            pool.release(pooled, isReusable = true)
+            pool.maintained { connection -> connection.id } shouldBe emptyList()
+            transport.channels.single().send(Reply.Nil)
+            waiting.await() shouldBe Outcome.Success(Reply.Nil)
+            val again = pool.lent()
+            pool.maintained { connection -> connection.id } shouldBe emptyList()
+            pool.release(again, isReusable = false)
         }
 
         test("closes the connections it lent when it closes") {
