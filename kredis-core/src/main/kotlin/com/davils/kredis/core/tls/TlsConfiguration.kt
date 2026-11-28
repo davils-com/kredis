@@ -83,6 +83,9 @@ public class TlsConfiguration internal constructor(builder: TlsBuilder) : Valida
         if (TlsVersion.Tls12 in settings.versions) {
             fail(::context, "must offer TLS 1.3 only", ViolationCodes.TLS_OUTDATED)
         }
+        if (settings.serverName != null) {
+            fail(::context, "must leave the name of the server to serverName", ViolationCodes.TLS_MISMATCH)
+        }
         if (!settings.trust.isSystemIncluded) return
         fail(
             ::context,

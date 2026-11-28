@@ -140,6 +140,18 @@ class ConfigurationTest : FunSpec({
             refusalsOf { tls { context = outdated } } shouldContain (TLS_CONTEXT to ViolationCodes.TLS_OUTDATED)
         }
 
+        test("refuses a TLS context that names the server itself") {
+            val pki = TestPki.shared()
+            val named = pki.context { serverName = "elsewhere.example" }
+            refusalsOf { tls { context = named } } shouldContain (TLS_CONTEXT to ViolationCodes.TLS_MISMATCH)
+            refusalsOf {
+                tls {
+                    context = pki.context()
+                    serverName = "elsewhere.example"
+                }
+            }.shouldBeEmpty()
+        }
+
         test("refuses credentials without TLS unless they are allowed") {
             val password = SecretText.of(HIDDEN)
             refusalsOf {

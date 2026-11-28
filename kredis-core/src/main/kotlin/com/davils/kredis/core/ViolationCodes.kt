@@ -67,7 +67,8 @@ public object ViolationCodes {
     public val TLS_REQUIRED: ViolationCode = ViolationCode("kredis.tls-required")
 
     /**
-     * The TLS settings contradict each other, such as a context of the server role or a context while TLS is off.
+     * The TLS settings contradict each other, such as a context of the server role, a context that names the server
+     * itself or a context while TLS is off.
      *
      * @since 1.0.0
      */
