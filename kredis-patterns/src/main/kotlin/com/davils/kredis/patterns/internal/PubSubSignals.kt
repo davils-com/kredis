@@ -18,13 +18,16 @@ package com.davils.kredis.patterns.internal
 
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.pubsub.PubSub
+import com.davils.kredis.pubsub.SubscriptionRefusedException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 
 internal class PubSubSignals(private val pubSub: PubSub) : ReleaseSignals {
     override fun released(channel: Key): Flow<Unit> {
-        val messages = pubSub.subscribe(listOf(channel))
+        val subscribed = pubSub.subscribe(listOf(channel))
+        val messages = subscribed.catch { failure -> if (failure !is SubscriptionRefusedException) throw failure }
         return merge(messages.map { }, SilentSignals.released(channel))
     }
 }

@@ -20,11 +20,15 @@ package com.davils.kredis.patterns.lock
 
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.commands.key.Keys
+import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
+import com.davils.kredis.core.command.command
+import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.fixture.client.TestClients
 import com.davils.kredis.fixture.server.Docker
 import com.davils.kredis.fixture.server.Servers
 import com.davils.kredis.pubsub.pubSub
+import com.davils.krypt.core.SecretText
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeStrictlyIncreasing
 import io.kotest.matchers.comparables.shouldBeLessThan
@@ -52,6 +56,13 @@ import kotlin.time.TimeSource
 private const val HOLDERS: Int = 2
 private const val ROUNDS: Int = 10
 private const val LOCK_PREFIX: String = "kredis:lock:"
+
+private const val LIMITED_USER: String = "locker"
+private const val LIMITED_PASSWORD: String = "locker-pass"
+
+private val limitedUser: Command<Unit> = command(name = "ACL", decoder = Decoders.ok, subcommand = "SETUSER") {
+    listOf(LIMITED_USER, "on", ">$LIMITED_PASSWORD", "~*", "&none-*", "+@all").forEach(::token)
+}
 
 private fun nameOf(): String = "orders-${UUID.randomUUID()}"
 
@@ -156,6 +167,35 @@ class LocksIntegrationTest : FunSpec({
                 listening.cancel()
                 first.close()
                 second.close()
+            }
+        }
+
+        test("falls back to asking again when the server refuses the channel of the releases") {
+            coroutineScope {
+                val server = Servers.secured()
+                val admin = TestClients.secured(this, server)
+                admin.execute(limitedUser).shouldBeInstanceOf<Outcome.Success<Unit>>()
+                val limited = TestClients.secured(this, server) {
+                    credentials(LIMITED_USER, SecretText.of(LIMITED_PASSWORD))
+                }
+                val listening = CoroutineScope(coroutineContext + Job())
+                val signals = pubSub(limited, listening)
+                val name = nameOf()
+                val holder = locks(admin)
+                val lease = holder.acquire(name).shouldBeInstanceOf<Outcome.Success<Lease>>().value
+                val waiter = locks(limited) {
+                    retryInterval = 200.milliseconds
+                    pubSub = signals
+                }
+                val waiting = async { waiter.acquire(name, wait = 10.seconds) }
+                delay(500.milliseconds)
+                lease.release() shouldBe Outcome.Success(true)
+
+                waiting.await().shouldBeInstanceOf<Outcome.Success<Lease>>()
+                signals.close()
+                listening.cancel()
+                admin.close()
+                limited.close()
             }
         }
 
