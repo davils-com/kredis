@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `transaction` with `WATCH` return an `Outcome` with a classified `ClientFailure`; retries, breaker, bulkhead, rate
   limiter and time limiter of kontinuity that never repeat an unsafe command that may have reached the server;
   replica reads through `ROLE`; client tracking with invalidations; events, meters, spans, health and drain.
+- **Shared writes.** Concurrent calls on one connection hand their encoded commands to a short-lived writer that
+  sends them in bounded batches of at most 16 KiB and 1024 frames, a pipeline or a transaction always whole, and TLS
+  seals the records of one batch into one socket write; replies still match their callers in wire order.
 - **Connection setup, blocking calls and failures.** Commands every new connection sends after its handshake through
   `connection { setup(...) }`, validated against what Kredis owns; `block` on a client, a cluster and a sentinel for
   blocking commands and `execute` for commands that were validated when they were built; `ClientFailure.Unavailable`
