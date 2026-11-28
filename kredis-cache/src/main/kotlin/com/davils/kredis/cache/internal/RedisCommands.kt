@@ -40,7 +40,7 @@ internal object RedisCommands {
     }
 
     fun set(key: Key, value: ByteString, lifetime: Duration): Command<Unit> =
-        command("SET", Decoders.ok, Safety.Idempotent) {
+        command("SET", Decoders.ok, Safety.Unsafe) {
             key(key)
             value(Value(value))
             token("PX")

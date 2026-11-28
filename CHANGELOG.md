@@ -80,3 +80,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`kredis-cache`: ids that are not well-formed UTF-16 are no keys.** `Namespace.keyOrNull` answers `null` and
   `Namespace.key` throws for an id with an unpaired surrogate, which would otherwise share its key in Redis with
   another id.
+- **`kredis-cache`: a write is never sent twice.** The `SET ... PX` of a put is unsafe, so it is tried again only when
+  it provably never reached Redis; a repeated write would extend the lifetime of an entry and could overwrite a
+  newer write of another process.
