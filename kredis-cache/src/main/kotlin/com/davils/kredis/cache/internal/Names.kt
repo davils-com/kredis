@@ -32,7 +32,15 @@ internal object Names {
         return isShaped && name.all { character -> character.isAsciiAlphanumeric() || character in extra }
     }
 
-    fun isId(id: String): Boolean = id.length in 1..Limits.MAX_ID_LENGTH && id.none(Char::isISOControl)
+    fun isId(id: String): Boolean {
+        val isShaped = id.length in 1..Limits.MAX_ID_LENGTH && id.none(Char::isISOControl)
+        return isShaped && isWellFormed(id)
+    }
+
+    private fun isWellFormed(text: String): Boolean {
+        val bytes = text.encodeToByteArray()
+        return bytes.decodeToString() == text
+    }
 
     private fun Char.isLowerAlphanumeric(): Boolean = this in 'a'..'z' || this in '0'..'9'
 

@@ -87,6 +87,16 @@ class ValuesTest : FunSpec({
             listOf("-a", "aB", "a b", "").map(Names::isName) shouldBe listOf(false, false, false, false)
         }
 
+        test("of keys take well-formed text without control characters") {
+            PROFILES.keyOrNull("a\uD800") shouldBe null
+            PROFILES.keyOrNull("\uDC00a") shouldBe null
+            PROFILES.keyOrNull("a\u0000") shouldBe null
+            PROFILES.keyOrNull("") shouldBe null
+            PROFILES.keyOrNull("a".repeat(Limits.MAX_ID_LENGTH + 1)) shouldBe null
+            PROFILES.keyOrNull("a".repeat(Limits.MAX_ID_LENGTH)) shouldNotBe null
+            PROFILES.keyOrNull("caf\u00e9 \uD83D\uDE00") shouldNotBe null
+        }
+
         test("of tenants take letters of both cases, digits and separators") {
             listOf("Acme", "a-B_c.9").map(Names::isTenant) shouldBe listOf(true, true)
             listOf(".a", "a/b", "ä", "").map(Names::isTenant) shouldBe listOf(false, false, false, false)

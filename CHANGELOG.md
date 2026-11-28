@@ -77,3 +77,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refused, so the keys of a lock or a queue always share their hash tag in a cluster; names, keys of rate limits and
   idempotent requests and prefixes that are not well-formed UTF-16, such as text with an unpaired surrogate, are
   refused instead of collapsing into one key.
+- **`kredis-cache`: ids that are not well-formed UTF-16 are no keys.** `Namespace.keyOrNull` answers `null` and
+  `Namespace.key` throws for an id with an unpaired surrogate, which would otherwise share its key in Redis with
+  another id.

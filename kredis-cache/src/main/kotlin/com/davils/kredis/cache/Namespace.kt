@@ -32,7 +32,9 @@ public class Namespace<T : Any> private constructor(public val name: String, pub
     /**
      * The key of [id] in this namespace.
      *
-     * @param id the identifier: 1 to [Limits.MAX_ID_LENGTH] characters without control characters.
+     * @param id the identifier: 1 to [Limits.MAX_ID_LENGTH] characters of well-formed UTF-16 without control
+     *   characters; text with an unpaired surrogate is refused, since it would share its key in Redis with another
+     *   identifier.
      * @return the key, or `null` if [id] is no identifier.
      * @since 1.0.0
      */
