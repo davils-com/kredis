@@ -23,6 +23,7 @@ import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Commands
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.search.aggregate.AggregationBuilder
+import com.davils.kredis.search.internal.CursorReading
 import com.davils.kredis.search.internal.OpenCursor
 import com.davils.kredis.search.query.Query
 import com.davils.kredis.search.result.AggregatePage
@@ -39,7 +40,8 @@ import kotlinx.coroutines.withContext
  * every collection runs the aggregation anew. When the collection ends early, fails or is cancelled while a cursor is
  * open, the cursor is deleted through `FT.CURSOR DEL`, without cancellation, so the server never keeps it until it
  * idles out. A failure is emitted as the last page; invalid input is emitted as a `ClientFailure.Invalid` and nothing
- * is sent.
+ * is sent. A server that keeps the cursor open past [Limits.MAX_CURSOR_PAGES] pages ends the flow with a
+ * `ClientFailure.Protocol`, and the cursor is deleted.
  *
  * @receiver the commands the pages are read through.
  * @param index the name of the index.
@@ -52,30 +54,41 @@ public fun Commands.aggregatePages(
     index: String,
     query: Query,
     configure: AggregationBuilder.() -> Unit,
+): Flow<Outcome<AggregatePage, ClientFailure>> =
+    aggregatePages(index = index, query = query, maxPages = Limits.MAX_CURSOR_PAGES, configure = configure)
+
+internal fun Commands.aggregatePages(
+    index: String,
+    query: Query,
+    maxPages: Int,
+    configure: AggregationBuilder.() -> Unit,
 ): Flow<Outcome<AggregatePage, ClientFailure>> = flow {
     val open = OpenCursor()
     val first = Search.aggregate(index, query, configure)
-    val pages = flow { read(commands = this@aggregatePages, open = open, index = index, first = first) }
+    val reading = CursorReading(commands = this@aggregatePages, open = open, index = index, maxPages = maxPages)
+    val pages = flow { read(reading = reading, first = first) }
     emitAll(pages.onCompletion { released(commands = this@aggregatePages, open = open, index = index) })
 }
 
 private suspend fun FlowCollector<Outcome<AggregatePage, ClientFailure>>.read(
-    commands: Commands,
-    open: OpenCursor,
-    index: String,
+    reading: CursorReading,
     first: Outcome<Command<AggregatePage>, ClientFailure>,
 ) {
-    val result = first.flatMap { command -> commands.execute(command) }
+    val open = reading.open
+    val result = first.flatMap { command -> reading.commands.execute(command) }
     open.cursor = result.getOrNull()?.cursor ?: 0L
     emit(result)
+    var pages = 1
     var isReading = open.cursor != 0L
-    while (isReading) {
-        val page = commands.execute(Search.cursorRead(index, open.cursor))
+    while (isReading && pages < reading.maxPages) {
+        val page = reading.commands.execute(Search.cursorRead(reading.index, open.cursor))
         val next = page.getOrNull()?.cursor
         open.cursor = next ?: open.cursor
         isReading = next != null && next != 0L
+        pages += 1
         emit(page)
     }
+    if (isReading) emit(Outcome.Failure(ClientFailure.Protocol()))
 }
 
 private suspend fun released(commands: Commands, open: OpenCursor, index: String) {

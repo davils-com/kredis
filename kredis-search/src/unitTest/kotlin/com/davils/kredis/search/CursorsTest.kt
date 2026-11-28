@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.toList
 private const val CURSOR: Long = 7
 private const val READ: String = "READ"
 private const val DELETE: String = "DEL"
+private const val PAGES: Int = 3
 
 private val ROW: Reply = list(number(1), list(bulk("a"), bulk("1")))
 
@@ -97,6 +98,32 @@ class CursorsTest : FunSpec({
 
             read.last().isFailure shouldBe true
             fake.commands.map { command -> command.subcommand } shouldBe listOf(null, READ, DELETE)
+        }
+
+        test("end with a protocol failure and delete the cursor past their page limit") {
+            val endless = FakeCommands { command ->
+                page(CURSOR).takeUnless { command.subcommand == DELETE } ?: FakeCommands.OK
+            }
+
+            val read = endless.aggregatePages(INDEX, Query.All, maxPages = PAGES) { cursor(1) }.toList()
+
+            read.size shouldBe PAGES + 1
+            read.last() shouldBe Outcome.Failure(ClientFailure.Protocol())
+            endless.commands.map { command -> command.subcommand } shouldBe
+                listOf(null) + List(PAGES - 1) { READ } + DELETE
+        }
+
+        test("read every page at their page limit") {
+            var read = 0
+            val fake = FakeCommands { command ->
+                read += 1
+                val next = CURSOR.takeIf { read < PAGES } ?: 0L
+                page(next).takeUnless { command.subcommand == DELETE } ?: FakeCommands.OK
+            }
+
+            val pages = fake.aggregatePages(INDEX, Query.All, maxPages = PAGES) { cursor(1) }.toList()
+
+            pages.map { page -> page.getOrNull()?.cursor } shouldBe List(PAGES - 1) { CURSOR } + 0L
         }
 
         test("send nothing for invalid input") {

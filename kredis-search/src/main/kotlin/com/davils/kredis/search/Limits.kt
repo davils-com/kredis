@@ -141,4 +141,11 @@ public object Limits {
      * @since 1.0.0
      */
     public const val MAX_SUGGESTIONS: Long = 1_000
+
+    /**
+     * The most pages `aggregatePages` reads through one cursor before it ends with a `ClientFailure.Protocol`.
+     *
+     * @since 1.0.0
+     */
+    public const val MAX_CURSOR_PAGES: Int = 1_000_000
 }
