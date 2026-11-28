@@ -16,12 +16,14 @@
 
 package com.davils.kredis.search.aggregate
 
+import com.davils.kredis.core.command.Safety
 import com.davils.kredis.core.command.Value
 import com.davils.kredis.search.Limits
 import com.davils.kredis.search.Search
 import com.davils.kredis.search.SortField
 import com.davils.kredis.search.ViolationCodes
 import com.davils.kredis.search.fixture.INDEX
+import com.davils.kredis.search.fixture.built
 import com.davils.kredis.search.fixture.codes
 import com.davils.kredis.search.fixture.wordsOf
 import com.davils.kredis.search.query.Query
@@ -90,6 +92,13 @@ class AggregationTest : FunSpec({
                 listOf(AGGREGATE, INDEX, "*", WITHCURSOR, COUNT, "1", DIALECT, "2")
             wordsOf(Search.aggregate(INDEX, ALL) { groupBy(reducers = listOf(count())) }) shouldBe
                 listOf(AGGREGATE, INDEX, "*", "GROUPBY", "0", REDUCE, COUNT, "0", DIALECT, "2")
+        }
+
+        test("may run on a replica and be retried only without a cursor") {
+            Search.aggregate(INDEX, ALL).built().safety shouldBe Safety.ReadOnly
+            Search.aggregate(INDEX, ALL) { sortBy(SortField("a")) }.built().safety shouldBe Safety.ReadOnly
+            Search.aggregate(INDEX, ALL) { cursor(1) }.built().safety shouldBe Safety.Unsafe
+            Search.aggregate(INDEX, ALL) { cursor(CURSOR, 1.seconds) }.built().safety shouldBe Safety.Unsafe
         }
 
         test("keeps an expression one argument") {

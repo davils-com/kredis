@@ -156,6 +156,10 @@ public object Search {
      * Aggregates the documents of an index through `FT.AGGREGATE`. With a cursor, only the first page is read; read
      * the rest through [readCursor], or read every page through `aggregatePages`, which also deletes the cursor.
      *
+     * Without a cursor the command is read-only and may run on a replica. With a cursor it is unsafe: the cursor lives
+     * on the server that opened it, where `FT.CURSOR READ` and `FT.CURSOR DEL` must find it, so it runs on the primary
+     * and is never retried after it may have opened one.
+     *
      * @param index the name of the index.
      * @param query the query; it is escaped and checked.
      * @param configure describes the pipeline.
@@ -173,7 +177,7 @@ public object Search {
             command(
                 name = "FT.AGGREGATE",
                 decoder = SearchDecoders.aggregate(hasCursor = aggregation.cursor != null),
-                safety = Safety.ReadOnly,
+                safety = Safety.ReadOnly.takeIf { aggregation.cursor == null } ?: Safety.Unsafe,
             ) { aggregating(aggregation) }
         }
     }
