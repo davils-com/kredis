@@ -37,10 +37,26 @@ internal class RespReader(private val input: RespInput, private val limits: Repl
     private suspend fun frame(depth: Int): RespRead {
         if (depth > limits.maxDepth) return RespRead.Malformed("the reply nests deeper than ${limits.maxDepth}")
         return when (val line = line()) {
-            is LineRead.Line -> header(line.text, depth)
+            is LineRead.Line -> described(line.text, depth)
             is LineRead.Failed -> line.read
         }
     }
+
+    private suspend fun described(text: String, depth: Int): RespRead {
+        val read = header(text, depth)
+        if (!isAttribute(text) || read !is RespRead.Frame) return read
+        return when (val line = line()) {
+            is LineRead.Line -> attributed(line.text, depth)
+            is LineRead.Failed -> line.read
+        }
+    }
+
+    private suspend fun attributed(text: String, depth: Int): RespRead {
+        if (isAttribute(text)) return RespRead.Malformed(REPEATED_ATTRIBUTE)
+        return header(text, depth)
+    }
+
+    private fun isAttribute(text: String): Boolean = text.firstOrNull() == RespMarkers.ATTRIBUTE
 
     private suspend fun header(text: String, depth: Int): RespRead {
         val spent = budget.bytes(text.length.toLong() + 2)
@@ -93,12 +109,6 @@ internal class RespReader(private val input: RespInput, private val limits: Repl
         return frameOf(reply(items))
     }
 
-    private suspend fun attributed(body: String, depth: Int): RespRead {
-        val attributes = aggregate(body = body, depth = depth, width = 2) { Reply.Nil }
-        if (attributes !is RespRead.Frame) return attributes
-        return frame(depth)
-    }
-
     private suspend fun line(): LineRead {
         while (true) {
             val end = buffer.indexOf(RespMarkers.LF)
@@ -144,6 +154,7 @@ internal class RespReader(private val input: RespInput, private val limits: Repl
         private const val AGGREGATE: String = "aggregate"
         private const val INITIAL_CAPACITY: Int = 1_024
         private const val UNKNOWN_MARKER: String = "the reply starts with no known type marker"
+        private const val REPEATED_ATTRIBUTE: String = "a reply carries more than one attribute"
 
         private val readers: Map<Char, suspend RespReader.(String, Int) -> RespRead> = mapOf(
             RespMarkers.STATUS to { body, _ -> frameOf(Reply.Status(body)) },
@@ -167,7 +178,7 @@ internal class RespReader(private val input: RespInput, private val limits: Repl
                     reply = RespScalars::entries,
                 )
             },
-            RespMarkers.ATTRIBUTE to { body, depth -> attributed(body, depth) },
+            RespMarkers.ATTRIBUTE to { body, depth -> aggregate(body = body, depth = depth, width = 2) { Reply.Nil } },
         )
     }
 }

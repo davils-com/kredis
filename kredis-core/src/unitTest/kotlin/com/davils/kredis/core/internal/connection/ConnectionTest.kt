@@ -29,6 +29,7 @@ import com.davils.kredis.core.fixture.failsWith
 import com.davils.kredis.core.fixture.push
 import com.davils.kredis.core.internal.protocol.Frame
 import com.davils.kredis.core.internal.telemetry.Diagnostics
+import com.davils.kredis.core.internal.transport.TransportChannel
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.core.reply.ReplyLimitsBuilder
 import io.kotest.core.spec.style.FunSpec
@@ -38,17 +39,28 @@ import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.int
+import io.kotest.property.checkAll
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.yield
 import kotlin.time.Duration.Companion.seconds
 
 private const val MESSAGE: String = "message"
 private const val SUBSCRIBE: String = "SUBSCRIBE"
+private const val MOST_ATTRIBUTES: Int = 100_000
+private const val ATTRIBUTE_RUNS: Int = 12
+private val CRLF: String = charArrayOf('\r', '\n').concatToString()
 
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.connectionOf(
-    channel: ScriptedChannel,
+    channel: TransportChannel,
     recorder: Recorder = Recorder(),
     pushCapacity: Int = 4,
 ): Connection {
@@ -234,6 +246,58 @@ class ConnectionTest : FunSpec({
             server.names shouldBe listOf("PING")
             connection.isOpen shouldBe false
             connection.failure.shouldBeInstanceOf<ClientFailure.Timeout>()
+        }
+
+        test("breaks with a protocol failure on attributes in a row instead of overflowing its stack") {
+            checkAll(ATTRIBUTE_RUNS, Arb.int(2..MOST_ATTRIBUTES)) { count ->
+                val channel = ScriptedChannel(ScriptedServer { emptyList() })
+                val connection = connectionOf(channel)
+                val waiting = async { connection.single(Frame.of("GET", "a")) }
+                yield()
+                channel.sendRaw("|0$CRLF".repeat(count) + "+OK$CRLF")
+                waiting.await().failsWith<ClientFailure.Protocol>()
+                connection.failure.shouldBeInstanceOf<ClientFailure.Protocol>()
+                channel.isClosed shouldBe true
+            }
+        }
+
+        test("reads a reply after a single attribute") {
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = connectionOf(channel)
+            val waiting = async { connection.single(Frame.of("GET", "a")) }
+            yield()
+            channel.sendRaw("|1$CRLF+ttl$CRLF:3$CRLF+OK$CRLF")
+            waiting.await() shouldBe Outcome.Success(Reply.Status("OK"))
+            connection.isOpen shouldBe true
+        }
+
+        test("breaks with a protocol failure when reading throws") {
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = connectionOf(FailingRead({ IllegalStateException("broken") }, channel))
+            connection.single(Frame.of("GET", "a")).failsWith<ClientFailure.Protocol>()
+            connection.failure.shouldBeInstanceOf<ClientFailure.Protocol>()
+            channel.isClosed shouldBe true
+        }
+
+        test("breaks before an error of the virtual machine leaves the reader") {
+            val escaped = CompletableDeferred<Throwable>()
+            val handler = CoroutineExceptionHandler { _, thrown -> escaped.complete(thrown) }
+            val scope = CoroutineScope(SupervisorJob() + handler + UnconfinedTestDispatcher(testScheduler))
+            val channel = ScriptedChannel(ScriptedServer { emptyList() })
+            val connection = Connection(
+                id = 3L,
+                node = "node:3",
+                channel = FailingRead(::StackOverflowError, channel),
+                limits = ReplyLimitsBuilder().build(),
+                timeSource = testScheduler.timeSource,
+                listener = Recorder(),
+                diagnostics = Diagnostics(isEnabled = false),
+                pushCapacity = 1,
+            )
+            connection.start(scope)
+            escaped.await().shouldBeInstanceOf<StackOverflowError>()
+            connection.failure.shouldBeInstanceOf<ClientFailure.Protocol>()
+            channel.isClosed shouldBe true
         }
 
         test("keeps what the handshake negotiated") {

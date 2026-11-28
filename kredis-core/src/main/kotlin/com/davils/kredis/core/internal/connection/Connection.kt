@@ -16,6 +16,7 @@
 
 package com.davils.kredis.core.internal.connection
 
+import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.ServerInfo
@@ -149,6 +150,18 @@ internal class Connection(
     }
 
     private suspend fun readLoop() {
+        try {
+            val read = attempted { readAll() }
+            read.onFailure { breakWith(unreadable()) }
+        } catch (fatal: VirtualMachineError) {
+            breakWith(unreadable())
+            throw fatal
+        }
+    }
+
+    private fun unreadable(): ClientFailure = ClientFailure.Protocol(diagnostics.of(UNREADABLE))
+
+    private suspend fun readAll() {
         while (isOpen) {
             when (val read = reader.read()) {
                 is RespRead.Frame -> deliver(read.reply)
@@ -199,6 +212,7 @@ internal class Connection(
 
     private companion object {
         private const val UNEXPECTED_REPLY: String = "the server sent a reply nobody asked for"
+        private const val UNREADABLE: String = "the reply could not be read"
         private val SUBSCRIPTIONS: Set<String> = setOf(
             "message",
             "pmessage",
