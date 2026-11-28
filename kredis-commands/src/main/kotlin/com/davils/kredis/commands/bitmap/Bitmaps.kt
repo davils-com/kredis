@@ -98,6 +98,10 @@ public object Bitmaps {
     /**
      * `BITOP`: stores [operation] of [keys] under [target].
      *
+     * The command is idempotent, and so retried after a lost reply, unless [target] is among [keys] for
+     * [BitOperation.Not] or [BitOperation.Xor]: such an operation in place undoes itself when it runs twice, so it is
+     * unsafe.
+     *
      * @param operation the operation.
      * @param target the key of the result.
      * @param keys the sources; Redis refuses an empty list.
@@ -105,7 +109,7 @@ public object Bitmaps {
      * @since 1.0.0
      */
     public fun operate(operation: BitOperation, target: Key, keys: List<Key>): Command<Long> =
-        command("BITOP", Decoders.integer, Safety.Idempotent) {
+        command("BITOP", Decoders.integer, operationSafetyOf(operation = operation, target = target, keys = keys)) {
             token(tokenOf(operation))
             key(target)
             keys(keys)
@@ -159,6 +163,12 @@ public object Bitmaps {
         token(name)
         token(type.token)
         number(offset)
+    }
+
+    private fun operationSafetyOf(operation: BitOperation, target: Key, keys: List<Key>): Safety {
+        val isUndoing = operation == BitOperation.Not || operation == BitOperation.Xor
+        val isInPlace = target in keys
+        return Safety.Unsafe.takeIf { isUndoing && isInPlace } ?: Safety.Idempotent
     }
 
     private fun tokenOf(operation: BitOperation): String = when (operation) {

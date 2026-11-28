@@ -38,14 +38,29 @@ import com.davils.kredis.commands.fixture.shouldBeRefused
 import com.davils.kredis.commands.fixture.shouldDifferFrom
 import com.davils.kredis.commands.fixture.shouldEqualOnly
 import com.davils.kredis.commands.fixture.success
+import com.davils.kredis.core.command.Safety
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.int
+import io.kotest.property.arbitrary.long
+import io.kotest.property.checkAll
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val LEFT: String = "LEFT"
 private const val RIGHT: String = "RIGHT"
 private const val MINUS_ONE: String = "-1"
+private const val HUNDRED: Long = 100
+private const val SPAN: Long = 8
+
+private fun trimmed(values: List<Int>, start: Long, stop: Long): List<Int> {
+    val size = values.size.toLong()
+    val first = (start.takeIf { index -> index >= 0 } ?: size + start).coerceAtLeast(0)
+    val last = (stop.takeIf { index -> index >= 0 } ?: size + stop).coerceAtMost(size - 1)
+    if (first > last) return emptyList()
+    return values.subList(fromIndex = first.toInt(), toIndex = last.toInt() + 1)
+}
 
 class ListsTest : FunSpec({
     context("pushing and popping") {
@@ -119,6 +134,31 @@ class ListsTest : FunSpec({
             recorded(Lists.trim(key = KEY_A, start = 0, stop = 1)).words shouldBe listOf("LTRIM", A, ZERO, ONE)
             recorded(Lists.move(source = KEY_A, target = KEY_B, from = ListEnd.Right, to = ListEnd.Left), bulk(X))
                 .words shouldBe listOf("LMOVE", A, B, RIGHT, LEFT)
+        }
+    }
+
+    context("the retry safety of a trim") {
+        test("lets a trim be retried only when trimming again removes nothing more") {
+            listOf(0L to -1L, 0L to 0L, 0L to HUNDRED, -HUNDRED to -1L).forEach { (start, stop) ->
+                Lists.trim(KEY_A, start = start, stop = stop).safety shouldBe Safety.Idempotent
+            }
+            val unsafe = listOf(HUNDRED to -1L, 1L to -1L, 0L to -2L, 1L to HUNDRED, -HUNDRED to -2L, -1L to 0L)
+            unsafe.forEach { (start, stop) ->
+                Lists.trim(KEY_A, start = start, stop = stop).safety shouldBe Safety.Unsafe
+            }
+        }
+
+        test("classifies every range as trimming again would act") {
+            checkAll(
+                genA = Arb.long(-SPAN..SPAN),
+                genB = Arb.long(-SPAN..SPAN),
+                genC = Arb.int(0..SPAN.toInt()),
+            ) { start, stop, size ->
+                val once = trimmed(values = List(size) { it }, start = start, stop = stop)
+                val twice = trimmed(values = once, start = start, stop = stop)
+                val isIdempotent = Lists.trim(KEY_A, start = start, stop = stop).safety == Safety.Idempotent
+                (!isIdempotent || twice == once) shouldBe true
+            }
         }
     }
 

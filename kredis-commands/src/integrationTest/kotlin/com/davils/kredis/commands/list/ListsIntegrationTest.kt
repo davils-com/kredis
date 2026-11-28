@@ -16,18 +16,27 @@
 
 package com.davils.kredis.commands.list
 
+import com.davils.kredis.commands.fixture.DroppingProxy
 import com.davils.kredis.commands.fixture.blocked
 import com.davils.kredis.commands.fixture.connected
+import com.davils.kredis.commands.fixture.failsWith
 import com.davils.kredis.commands.fixture.protocols
+import com.davils.kredis.commands.fixture.proxied
 import com.davils.kredis.commands.fixture.unique
 import com.davils.kredis.commands.fixture.value
 import com.davils.kredis.commands.fixture.valuesOf
 import com.davils.kredis.core.command.Value
+import com.davils.kredis.core.failure.ClientFailure
+import com.davils.kredis.fixture.client.TestClients
 import com.davils.kredis.fixture.server.Docker
+import com.davils.kredis.fixture.server.Servers
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
@@ -45,6 +54,7 @@ private val B: Value = Value.of("b")
 private val C: Value = Value.of("c")
 private val D: Value = Value.of("d")
 private val SHORT = 200.milliseconds
+private const val ATTEMPTS: Int = 3
 
 class ListsIntegrationTest : FunSpec({
     context("lists including blocking pops with a timeout").config(enabledIf = { Docker.isAvailable }) {
@@ -131,6 +141,32 @@ class ListsIntegrationTest : FunSpec({
                         client.execute(Lists.push(key, listOf(C), ListEnd.Left)).value()
                         waiting.await() shouldBe Popped(key, C)
                     }
+                }
+            }
+        }
+
+        test("never repeats a trim whose reply was lost, even when uncertain failures are retried") {
+            coroutineScope {
+                val owner = CoroutineScope(coroutineContext + Job())
+                val key = unique(KEY)
+                val proxy = DroppingProxy(upstream = Servers.plain, trigger = "LTRIM")
+                proxy.start()
+                val database = Servers.database()
+                val direct = TestClients.plain(owner, Servers.plain, database = database)
+                val dropped = proxied(owner, port = proxy.port, database = database) {
+                    isUncertainRetried = true
+                    attempts = ATTEMPTS
+                }
+                try {
+                    direct.execute(Lists.push(key, listOf(A, B, C, D), ListEnd.Right)).value() shouldBe FOUR
+                    dropped.execute(Lists.trim(key, start = 1, stop = LAST)).failsWith<ClientFailure>()
+                    proxy.sightings shouldBe 1
+                    direct.execute(Lists.range(key, start = 0, stop = LAST)).value() shouldBe listOf(B, C, D)
+                } finally {
+                    dropped.close()
+                    direct.close()
+                    proxy.close()
+                    owner.cancel()
                 }
             }
         }

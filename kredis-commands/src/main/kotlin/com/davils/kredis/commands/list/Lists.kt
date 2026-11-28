@@ -42,6 +42,7 @@ import kotlin.time.Duration
 public object Lists {
     private const val BEFORE: String = "BEFORE"
     private const val AFTER: String = "AFTER"
+    private const val LAST: Long = -1
 
     /**
      * `LPUSH` or `RPUSH`: adds [values] at [end], one after the other.
@@ -164,6 +165,10 @@ public object Lists {
     /**
      * `LTRIM`: keeps only the values from [start] to [stop], both included.
      *
+     * The command is idempotent, and so retried after a lost reply, only when trimming again cannot remove more: from
+     * the head, with [start] `0` and [stop] `-1` or not negative, or to the tail, with a negative [start] and [stop]
+     * `-1`. Every other range is unsafe, because a repeated `LTRIM q 100 -1` drops a hundred more values.
+     *
      * @param key the key.
      * @param start the first index; negative indices count from the tail.
      * @param stop the last index; negative indices count from the tail.
@@ -171,11 +176,17 @@ public object Lists {
      * @since 1.0.0
      */
     public fun trim(key: Key, start: Long, stop: Long): Command<Unit> =
-        command("LTRIM", Decoders.ok, Safety.Idempotent) {
+        command("LTRIM", Decoders.ok, trimSafetyOf(start = start, stop = stop)) {
             key(key)
             number(start)
             number(stop)
         }
+
+    private fun trimSafetyOf(start: Long, stop: Long): Safety {
+        val isFromHead = start == 0L && (stop == LAST || stop >= 0L)
+        val isToTail = start < 0L && stop == LAST
+        return Safety.Idempotent.takeIf { isFromHead || isToTail } ?: Safety.Unsafe
+    }
 
     /**
      * `LMOVE`: moves a value from [from] of [source] to [to] of [target].

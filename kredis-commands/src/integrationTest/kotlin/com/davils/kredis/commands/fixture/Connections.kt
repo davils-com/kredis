@@ -18,13 +18,18 @@
 
 package com.davils.kredis.commands.fixture
 
+import com.davils.konnect.core.port.Port
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.command.Key
+import com.davils.kredis.core.redis
+import com.davils.kredis.core.resilience.ResilienceBuilder
 import com.davils.kredis.fixture.client.TestClients
 import com.davils.kredis.fixture.server.RedisServer
 import com.davils.kredis.fixture.server.Servers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
@@ -32,11 +37,29 @@ import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
 
+private const val LOOPBACK: String = "127.0.0.1"
+
 private val names = AtomicLong(0)
 
 internal val protocols: List<Protocol> = listOf(Protocol.Resp3, Protocol.Resp2)
 
 internal fun unique(prefix: String): Key = Key.of("$prefix-${names.incrementAndFetch()}-${System.nanoTime()}")
+
+internal fun proxied(
+    scope: CoroutineScope,
+    port: Int,
+    database: Int,
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    resilient: ResilienceBuilder.() -> Unit,
+): Client = redis(scope, dispatcher) {
+    endpoint {
+        host = LOOPBACK
+        this.port = Port(port)
+        this.database = database
+    }
+    tls { isDisabled = true }
+    resilience(resilient)
+}
 
 internal suspend fun connected(
     protocol: Protocol,

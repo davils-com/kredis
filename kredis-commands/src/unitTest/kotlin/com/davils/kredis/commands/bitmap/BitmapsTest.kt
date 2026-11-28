@@ -31,6 +31,7 @@ import com.davils.kredis.commands.fixture.recorded
 import com.davils.kredis.commands.fixture.shouldDifferFrom
 import com.davils.kredis.commands.fixture.shouldEqualOnly
 import com.davils.kredis.commands.fixture.success
+import com.davils.kredis.core.command.Safety
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -73,6 +74,17 @@ class BitmapsTest : FunSpec({
                 recorded(Bitmaps.operate(operation, KEY_A, listOf(KEY_B)), integer(1)).words shouldBe
                     listOf(BITOP, token, A, B)
             }
+        }
+    }
+
+    context("the retry safety of an operation") {
+        test("refuses to retry a negation or exclusive or in place") {
+            Bitmaps.operate(BitOperation.Not, KEY_A, listOf(KEY_A)).safety shouldBe Safety.Unsafe
+            Bitmaps.operate(BitOperation.Xor, KEY_A, listOf(KEY_B, KEY_A)).safety shouldBe Safety.Unsafe
+            Bitmaps.operate(BitOperation.Not, KEY_A, listOf(KEY_B)).safety shouldBe Safety.Idempotent
+            Bitmaps.operate(BitOperation.Xor, KEY_A, listOf(KEY_B, KEY_B)).safety shouldBe Safety.Idempotent
+            Bitmaps.operate(BitOperation.And, KEY_A, listOf(KEY_A, KEY_B)).safety shouldBe Safety.Idempotent
+            Bitmaps.operate(BitOperation.Or, KEY_A, listOf(KEY_A, KEY_B)).safety shouldBe Safety.Idempotent
         }
     }
 

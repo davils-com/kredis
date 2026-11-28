@@ -32,6 +32,7 @@ import com.davils.kredis.commands.fixture.elements
 import com.davils.kredis.commands.fixture.integer
 import com.davils.kredis.commands.fixture.recorded
 import com.davils.kredis.commands.fixture.success
+import com.davils.kredis.core.command.Safety
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -69,6 +70,14 @@ class SetsTest : FunSpec({
             recorded(Sets.differenceInto(KEY_A, keys), integer(1)).words shouldBe listOf("SDIFFSTORE", A, A, B)
             recorded(Sets.intersectionSize(keys), integer(1)).words shouldBe
                 listOf("SINTERCARD", TWO, A, B, "LIMIT", ZERO)
+        }
+
+        test("refuses to retry a difference that subtracts its own target") {
+            Sets.differenceInto(KEY_A, listOf(KEY_B, KEY_A)).safety shouldBe Safety.Unsafe
+            Sets.differenceInto(KEY_A, listOf(KEY_A, KEY_B)).safety shouldBe Safety.Idempotent
+            Sets.differenceInto(KEY_A, listOf(KEY_B)).safety shouldBe Safety.Idempotent
+            Sets.intersectInto(KEY_A, listOf(KEY_A, KEY_B)).safety shouldBe Safety.Idempotent
+            Sets.unionInto(KEY_A, listOf(KEY_B, KEY_A)).safety shouldBe Safety.Idempotent
         }
     }
 })

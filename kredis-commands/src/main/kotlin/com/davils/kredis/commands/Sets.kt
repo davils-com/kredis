@@ -201,12 +201,19 @@ public object Sets {
     /**
      * `SDIFFSTORE`: stores the difference of [keys] under [target].
      *
+     * The command is idempotent, and so retried after a lost reply, unless [target] is among the keys after the first:
+     * the difference then subtracts its own result when it runs twice, so it is unsafe.
+     *
      * @param target the key of the result.
      * @param keys the keys; Redis refuses an empty list.
      * @return the command, which decodes the size of the result.
      * @since 1.0.0
      */
-    public fun differenceInto(target: Key, keys: List<Key>): Command<Long> = stored("SDIFFSTORE", target, keys)
+    public fun differenceInto(target: Key, keys: List<Key>): Command<Long> {
+        val isSubtracted = target in keys.drop(1)
+        val safety = Safety.Unsafe.takeIf { isSubtracted } ?: Safety.Idempotent
+        return stored(name = "SDIFFSTORE", target = target, keys = keys, safety = safety)
+    }
 
     /**
      * `SINTERCARD`: the size of the intersection of [keys].
@@ -227,8 +234,8 @@ public object Sets {
     private fun combined(name: String, keys: List<Key>): Command<List<Value>> =
         command(name, ValueDecoders.values, Safety.ReadOnly) { keys(keys) }
 
-    private fun stored(name: String, target: Key, keys: List<Key>): Command<Long> =
-        command(name, Decoders.integer, Safety.Idempotent) {
+    private fun stored(name: String, target: Key, keys: List<Key>, safety: Safety = Safety.Idempotent): Command<Long> =
+        command(name, Decoders.integer, safety) {
             key(target)
             keys(keys)
         }
