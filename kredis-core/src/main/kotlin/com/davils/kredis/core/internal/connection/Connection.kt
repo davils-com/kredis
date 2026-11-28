@@ -32,6 +32,7 @@ import com.davils.kredis.core.internal.transport.TransportChannel
 import com.davils.kredis.core.internal.transport.TransportRead
 import com.davils.kredis.core.internal.transport.TransportWrite
 import com.davils.kredis.core.reply.Reply
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -62,6 +63,8 @@ internal class Connection(
     private val pending = ConcurrentLinkedQueue<PendingReply>()
 
     private val broken = AtomicReference<ClientFailure?>(null)
+
+    private val ended = CompletableDeferred<Unit>()
 
     private val outbox = Outbox(
         channel = channel,
@@ -141,6 +144,10 @@ internal class Connection(
 
     fun close() {
         breakWith(ClientFailure.Closed)
+    }
+
+    fun whenEnded(action: () -> Unit) {
+        ended.invokeOnCompletion { action() }
     }
 
     private fun brokenBy(written: TransportWrite.Failed): ClientFailure {
@@ -244,6 +251,7 @@ internal class Connection(
 
     private fun breakWith(failure: ClientFailure) {
         if (!broken.compareAndSet(null, failure)) return
+        ended.complete(Unit)
         channel.close()
         readerJob.load()?.cancel()
         inbox.close()

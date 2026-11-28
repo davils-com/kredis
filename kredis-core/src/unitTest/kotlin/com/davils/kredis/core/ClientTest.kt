@@ -87,6 +87,7 @@ private const val BLPOP: String = "BLPOP"
 private const val EXEC: String = "EXEC"
 private const val UNWATCH: String = "UNWATCH"
 private const val SUBSCRIBE: String = "SUBSCRIBE"
+private const val DEDICATED: Int = 3
 private const val MANY_PUSHES: Int = 2_000
 private const val LARGE_PUSH: Int = 64 * 1_024
 
@@ -526,6 +527,19 @@ class ClientTest : FunSpec({
             dedicated.close()
             dedicated.isOpen shouldBe false
             dedicated.failure shouldBe ClientFailure.Closed
+        }
+
+        test("are forgotten once they closed or broke") {
+            val transport = ScriptedTransport(ScriptedServer())
+            val client = clientOf(transport)
+            val closed = List(DEDICATED) { client.dedicated().value() }
+            client.dedicatedCount shouldBe DEDICATED
+            closed.forEach { connection -> connection?.close() }
+            client.dedicatedCount shouldBe 0
+            client.dedicated().value()
+            transport.channels.last().hangUp()
+            testScheduler.runCurrent()
+            client.dedicatedCount shouldBe 0
         }
 
         test("stay open when the server refuses a posted subscription") {

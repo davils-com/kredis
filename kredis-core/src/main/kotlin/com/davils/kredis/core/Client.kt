@@ -157,6 +157,8 @@ public class Client internal constructor(
 
     private val dedicatedConnections = ConcurrentLinkedQueue<Connection>()
 
+    internal val dedicatedCount: Int get() = dedicatedConnections.size
+
     /**
      * The lifecycle of the client.
      *
@@ -321,6 +323,7 @@ public class Client internal constructor(
             factory.open(isListened = true).map { connection ->
                 if (isSubscriber) connection.subscribe()
                 dedicatedConnections += connection
+                connection.whenEnded { dedicatedConnections.remove(connection) }
                 DedicatedConnection(connection, diagnostics)
             }
         }
