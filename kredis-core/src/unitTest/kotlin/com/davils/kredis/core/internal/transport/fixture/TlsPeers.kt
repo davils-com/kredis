@@ -39,13 +39,20 @@ internal class TlsPeers private constructor(
     companion object {
         private const val PORT: Int = 6379
 
-        suspend fun of(dispatcher: CoroutineDispatcher, stranger: TestPki? = null): TlsPeers {
+        suspend fun of(
+            dispatcher: CoroutineDispatcher,
+            stranger: TestPki? = null,
+            serverProtocols: List<String>? = null,
+        ): TlsPeers {
             val pki = TestPki.shared()
             val trusted = stranger ?: pki
             val (clientSocket, serverSocket) = MemorySocket.pair()
-            val clientContext = trusted.context(identity = trusted.client("app"))
+            val isTls12Enabled = serverProtocols != null
+            val identity = trusted.client("app")
+            val clientContext = trusted.context(identity = identity) { this.isTls12Enabled = isTls12Enabled }
             val clientEngine = ScriptedEngine(clientContext.createEngine(TestPki.HOST, PORT))
-            val serverEngine = serverContextOf(pki).createEngine(TestPki.HOST, PORT)
+            val serverEngine = serverContextOf(pki, isTls12Enabled).createEngine(TestPki.HOST, PORT)
+            serverProtocols?.let { protocols -> serverEngine.enabledProtocols = protocols.toTypedArray() }
             return TlsPeers(
                 clientSocket = clientSocket,
                 serverSocket = serverSocket,
@@ -56,7 +63,7 @@ internal class TlsPeers private constructor(
             )
         }
 
-        private suspend fun serverContextOf(pki: TestPki): TlsContext {
+        private suspend fun serverContextOf(pki: TestPki, isTls12Enabled: Boolean): TlsContext {
             val crypto = Crypto()
             val material = pki.server()
             val keys = crypto.keys
@@ -65,7 +72,9 @@ internal class TlsPeers private constructor(
             val chain = certificates.decodePem(material.chain).getOrNull()
             val identities = Identities(crypto)
             val identity = identities.of(checkNotNull(key), checkNotNull(chain))
-            return pki.context(identity = checkNotNull(identity.getOrNull()), role = TlsRole.Server)
+            return pki.context(identity = checkNotNull(identity.getOrNull()), role = TlsRole.Server) {
+                this.isTls12Enabled = isTls12Enabled
+            }
         }
     }
 }

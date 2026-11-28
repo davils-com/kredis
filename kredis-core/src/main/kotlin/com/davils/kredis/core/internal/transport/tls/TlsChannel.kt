@@ -55,7 +55,12 @@ internal class TlsChannel(
     suspend fun handshake(): String? {
         val refused = began()
         if (refused != null) return refused
-        return handshaken()
+        return handshaken() ?: outdated()
+    }
+
+    private fun outdated(): String? {
+        val protocol = engine.session.protocol
+        return "the handshake settled on $protocol instead of $TLS_13".takeUnless { protocol == TLS_13 }
     }
 
     override suspend fun read(buffer: Buffer): TransportRead {
@@ -204,6 +209,7 @@ internal class TlsChannel(
 
     private companion object {
         private const val DONE: String = "done"
+        private const val TLS_13: String = "TLSv1.3"
         private const val MAX_GROWTH: Int = 4
         private const val RECORDS_PER_WRITE: Int = 2
         private const val PEER_CLOSED: String = "the server closed the TLS session"

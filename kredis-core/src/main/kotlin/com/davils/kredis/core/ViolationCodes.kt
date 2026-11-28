@@ -97,6 +97,13 @@ public object ViolationCodes {
     public val TLS_UNVERIFIED: ViolationCode = ViolationCode("kredis.tls-unverified")
 
     /**
+     * The TLS context offers a protocol version older than TLS 1.3, such as TLS 1.2.
+     *
+     * @since 1.0.0
+     */
+    public val TLS_OUTDATED: ViolationCode = ViolationCode("kredis.tls-outdated")
+
+    /**
      * Credentials would be sent over a connection without TLS.
      *
      * @since 1.0.0

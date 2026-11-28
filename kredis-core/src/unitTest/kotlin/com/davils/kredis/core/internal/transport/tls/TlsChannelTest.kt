@@ -104,6 +104,13 @@ class TlsChannelTest : FunSpec({
             server.cancel()
         }
 
+        test("refuses a handshake that settles on TLS 1.2") {
+            val peers = TlsPeers.of(tasks(), serverProtocols = listOf("TLSv1.2"))
+            val server = async { peers.server.handshake() }
+            peers.client.handshake() shouldBe "the handshake settled on TLSv1.2 instead of TLSv1.3"
+            server.cancel()
+        }
+
         test("refuses to begin a handshake on a session that is closed") {
             val peers = TlsPeers.of(tasks())
             peers.client.close()

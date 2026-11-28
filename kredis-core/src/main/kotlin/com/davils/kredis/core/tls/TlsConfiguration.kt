@@ -22,6 +22,7 @@ import com.davils.kredis.core.ViolationCodes
 import com.davils.kredis.core.endpoint.Host
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
+import com.davils.krypt.tls.TlsVersion
 
 /**
  * The TLS of a client as [TlsBuilder] describes it.
@@ -78,6 +79,9 @@ public class TlsConfiguration internal constructor(builder: TlsBuilder) : Valida
         }
         if (!settings.isHostnameVerified) {
             fail(::context, "must verify the name of the server", ViolationCodes.TLS_UNVERIFIED)
+        }
+        if (TlsVersion.Tls12 in settings.versions) {
+            fail(::context, "must offer TLS 1.3 only", ViolationCodes.TLS_OUTDATED)
         }
         if (!settings.trust.isSystemIncluded) return
         fail(
