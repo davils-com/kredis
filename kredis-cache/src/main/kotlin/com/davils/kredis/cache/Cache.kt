@@ -22,7 +22,7 @@ import com.davils.kollect.core.health.Health
 import com.davils.kollect.core.health.HealthIndicator
 import com.davils.kore.core.annotation.DavilsExperimental
 import com.davils.kore.core.concurrency.SingleFlight
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.flatMap
@@ -229,14 +229,14 @@ public class Cache internal constructor(
 
     private fun <T : Any> decodedOf(key: CacheKey<T>, bytes: ByteString): Outcome<T, CacheFailure> {
         val codec = key.namespace.codec
-        val result = contained { codec.decode(bytes) }
+        val result = isolated { codec.decode(bytes) }
         val decoded = result.getOrNull() as? DecodeResult.Decoded
         return decoded?.let { found -> Outcome.Success(found.value) } ?: Outcome.Failure(CacheFailure.Corrupt)
     }
 
     private fun <T : Any> encoded(key: CacheKey<T>, value: T): Outcome<ByteString, CacheFailure> {
         val codec = key.namespace.codec
-        val result = contained { codec.encode(value) }
+        val result = isolated { codec.encode(value) }
         return result.fold(onSuccess = { bytes -> Outcome.Success(bytes) }, onFailure = { UNENCODABLE })
     }
 

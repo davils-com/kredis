@@ -16,7 +16,7 @@
 
 package com.davils.kredis.serialization.internal
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kredis.core.codec.Codec
 import com.davils.kredis.core.reply.DecodeResult
 import com.davils.kredis.serialization.DecodeLimits
@@ -46,7 +46,7 @@ internal class TextCodec<T>(
 
     fun decodedText(text: String): DecodeResult<T> {
         if (!JsonDepth.isWithin(text, limits.maxDepth, isCommented)) return DecodeResult.Rejected(TOO_DEEP)
-        val decoded = contained { format.decodeFromString(serializer, text) }
+        val decoded = isolated { format.decodeFromString(serializer, text) }
         return decoded.fold(
             onSuccess = { value -> DecodeResult.Decoded(value) },
             onFailure = { DecodeResult.Rejected(UNREADABLE) },

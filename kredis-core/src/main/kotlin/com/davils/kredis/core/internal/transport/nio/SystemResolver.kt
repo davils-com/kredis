@@ -17,7 +17,7 @@
 package com.davils.kredis.core.internal.transport.nio
 
 import com.davils.konnect.internetprotocol.address.IpAddress
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kredis.core.connection.Resolver
 import com.davils.kredis.core.endpoint.Host
 import kotlinx.coroutines.CoroutineDispatcher
@@ -26,7 +26,7 @@ import java.net.InetAddress
 
 internal class SystemResolver(private val dispatcher: CoroutineDispatcher) : Resolver {
     override suspend fun resolve(host: Host.Named): List<IpAddress> = withContext(dispatcher) {
-        val resolved = contained { InetAddress.getAllByName(host.value) }
+        val resolved = isolated { InetAddress.getAllByName(host.value) }
         val addresses = resolved.getOrNull().orEmpty()
         addresses.mapNotNull { address -> literalOf(address.hostAddress) }
     }

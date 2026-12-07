@@ -18,7 +18,7 @@
 
 package com.davils.kredis.cluster.internal
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.map
 import com.davils.kore.core.outcome.onFailure
@@ -187,7 +187,7 @@ internal class Discovery(
 
     private fun mapped(address: ServerAddress): ServerAddress {
         val map = configuration.addressMap
-        return contained { map.map(address) }.getOrNull() ?: address
+        return isolated { map.map(address) }.getOrNull() ?: address
     }
 
     private fun applied(topology: Topology) {

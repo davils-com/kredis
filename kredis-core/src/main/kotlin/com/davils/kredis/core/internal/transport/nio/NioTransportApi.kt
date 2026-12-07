@@ -17,7 +17,7 @@
 package com.davils.kredis.core.internal.transport.nio
 
 import com.davils.konnect.internetprotocol.address.IpAddress
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kredis.core.endpoint.Host
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.Phase
@@ -61,7 +61,7 @@ internal class NioTransportApi(private val dispatcher: CoroutineDispatcher) : Tr
     private fun inetOf(address: IpAddress): InetAddress = InetAddress.getByAddress(address.toByteArray())
 
     private suspend fun connected(request: TransportRequest, address: InetSocketAddress): TransportOpen {
-        val socket = contained {
+        val socket = isolated {
             SocketIo.open(
                 group = request.channelGroup,
                 isTcpNoDelay = request.isTcpNoDelay,
@@ -93,7 +93,7 @@ internal class NioTransportApi(private val dispatcher: CoroutineDispatcher) : Tr
     private suspend fun secured(io: SocketIo, request: TransportRequest): TransportOpen {
         val context = request.tls.context ?: return TransportOpen.Opened(PlainChannel(io, BUFFER_SIZE))
         val name = request.tls.serverName ?: request.address.host.toString()
-        val engine = contained { context.createEngine(name, request.address.port.value) }
+        val engine = isolated { context.createEngine(name, request.address.port.value) }
         return engine.fold(
             onSuccess = { created -> handshaken(io, request, TlsChannel(io, created, dispatcher)) },
             onFailure = { thrown -> tlsFailed(io, request, thrown.toString()) },

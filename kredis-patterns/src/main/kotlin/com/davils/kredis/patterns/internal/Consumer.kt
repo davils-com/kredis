@@ -16,7 +16,7 @@
 
 package com.davils.kredis.patterns.internal
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.flatMap
@@ -169,7 +169,7 @@ internal class Consumer<V>(
 
     private fun decodedOf(entry: StreamEntry): DecodeResult<V> {
         val payload = entry.fields[QueueKeys.PAYLOAD] ?: return MISSING
-        val decoded = contained { payload.decode(codec) }
+        val decoded = isolated { payload.decode(codec) }
         return decoded.getOrElse { UNDECODABLE }
     }
 

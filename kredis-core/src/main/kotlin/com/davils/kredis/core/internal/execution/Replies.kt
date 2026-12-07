@@ -16,7 +16,7 @@
 
 package com.davils.kredis.core.internal.execution
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.failure.ClientFailure
@@ -47,7 +47,7 @@ internal object Replies {
 
     fun <R> decoded(command: Command<R>, reply: Reply, diagnostics: Diagnostics): Outcome<R, ClientFailure> {
         if (reply is Reply.Error) return Outcome.Failure(serverFailure(reply, diagnostics))
-        val decoded = contained { command.decoder.decode(reply) }
+        val decoded = isolated { command.decoder.decode(reply) }
         return decoded.fold(
             onSuccess = { result -> settled(command, result, diagnostics) },
             onFailure = { thrown -> failed(command, thrown.toString(), diagnostics) },

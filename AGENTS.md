@@ -108,8 +108,8 @@ not analyse them.
   `ClientFailure`; exceptions are left to programming errors and to failures of the code a caller hands in. `require`,
   `check` and `error` never guard input a caller cannot validate beforehand.
 - **Foreign code is contained.** Every call into code a caller hands in, such as a codec, a decoder, a credentials
-  provider or a loader, runs inside `contained` or `attempted` of Kore or calls `rethrowIfFatal()` first in its
-  `catch`.
+  provider or a loader, runs inside `isolated` (when it does not suspend) or `attempted` (when it suspends) of Kore
+  or calls `rethrowIfFatal()` first in its `catch`.
 - **Nothing blocks.** Every operation that waits is a suspend function or a `Flow`. No `runBlocking`, no
   `Thread.sleep`, no blocking socket. The one blocking call of the JDK that remains, the resolution of a host name,
   runs only through the `Resolver` on the dispatcher the caller hands in.

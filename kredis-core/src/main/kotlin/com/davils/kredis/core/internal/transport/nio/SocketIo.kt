@@ -20,7 +20,7 @@ package com.davils.kredis.core.internal.transport.nio
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.annotation.DavilsPlatformBinding
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.net.InetSocketAddress
@@ -53,7 +53,7 @@ internal class SocketIo(private val channel: AsynchronousSocketChannel) {
     }
 
     fun close() {
-        contained { channel.close() }
+        isolated { channel.close() }
     }
 
     private suspend fun write(buffer: ByteBuffer): SocketOutcome = suspendCancellableCoroutine { continuation ->

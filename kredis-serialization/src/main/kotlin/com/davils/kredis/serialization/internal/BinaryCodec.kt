@@ -16,7 +16,7 @@
 
 package com.davils.kredis.serialization.internal
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kredis.core.codec.Codec
 import com.davils.kredis.core.reply.DecodeResult
 import com.davils.kredis.serialization.DecodeLimits
@@ -47,7 +47,7 @@ internal class BinaryCodec<T> private constructor(
     }
 
     private fun decoded(array: ByteArray): DecodeResult<T> {
-        val decoded = contained { format.decodeFromByteArray(serializer, array) }
+        val decoded = isolated { format.decodeFromByteArray(serializer, array) }
         return decoded.fold(
             onSuccess = { value -> DecodeResult.Decoded(value) },
             onFailure = { DecodeResult.Rejected(UNREADABLE) },

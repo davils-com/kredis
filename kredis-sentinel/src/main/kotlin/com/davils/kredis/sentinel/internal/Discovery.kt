@@ -18,7 +18,7 @@
 
 package com.davils.kredis.sentinel.internal
 
-import com.davils.kore.core.failure.contained
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.flatMap
@@ -157,13 +157,13 @@ internal class Discovery(
     }
 
     private fun built(primary: ServerAddress, replicas: List<ServerAddress>): DataPeer? =
-        contained { connector.data(primary, replicas) }.getOrNull()
+        isolated { connector.data(primary, replicas) }.getOrNull()
 
     private suspend fun replicasConfirmed(replicas: List<ServerAddress>): List<ServerAddress> =
         replicas.filter { replica -> isReplica(replica) }
 
     private suspend fun isReplica(address: ServerAddress): Boolean {
-        val probe = contained { connector.probe(address) }.getOrNull() ?: return false
+        val probe = isolated { connector.probe(address) }.getOrNull() ?: return false
         val role = probe.execute(SentinelCommands.role).getOrNull()
         probe.close()
         return role in SentinelCommands.REPLICAS
@@ -171,7 +171,7 @@ internal class Discovery(
 
     private fun isAccepted(address: ServerAddress): Boolean {
         val accepts = configuration.acceptance
-        return contained { accepts(address) }.getOrNull() == true
+        return isolated { accepts(address) }.getOrNull() == true
     }
 
     private suspend fun replicasOf(sentinel: SentinelPeer, primary: ServerAddress): List<ServerAddress> {
@@ -245,7 +245,7 @@ internal class Discovery(
 
     private fun mapped(address: ServerAddress): ServerAddress {
         val map = configuration.addressMap
-        return contained { map.map(address) }.getOrNull() ?: address
+        return isolated { map.map(address) }.getOrNull() ?: address
     }
 
     companion object {
