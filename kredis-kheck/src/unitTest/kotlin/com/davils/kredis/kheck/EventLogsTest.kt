@@ -16,14 +16,14 @@
 
 package com.davils.kredis.kheck
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.testing.RecordingLogger
+import com.davils.kore.kheck.LogLevel
 import com.davils.konfetti.core.publish.Emitter
 import com.davils.konfetti.testing.testEventBus
 import com.davils.kredis.core.Protocol
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.telemetry.ClientEvent
+import com.davils.kredis.fixture.fake.RecordingLogger
 import com.davils.kredis.pubsub.PubSubEvent
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.coroutines.backgroundScope

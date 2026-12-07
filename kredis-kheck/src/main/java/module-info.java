@@ -15,13 +15,13 @@
  */
 
 /**
- * Writes the events of Kredis as structured logs through kheck.
+ * Writes the events of Kredis as structured logs through kore-kheck, the logging API that kheck implements.
  */
 @SuppressWarnings({"module", "requires-automatic", "requires-transitive-automatic"})
 module com.davils.kredis.kheck {
     requires transitive com.davils.kredis.core;
     requires transitive com.davils.kredis.pubsub;
-    requires transitive com.davils.kheck.api;
+    requires transitive com.davils.kore.kheck;
 
     exports com.davils.kredis.kheck;
 }

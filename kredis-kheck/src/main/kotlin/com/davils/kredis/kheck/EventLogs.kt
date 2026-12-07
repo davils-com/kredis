@@ -16,10 +16,10 @@
 
 package com.davils.kredis.kheck
 
-import com.davils.kheck.api.LogLevel
-import com.davils.kheck.api.Logger
-import com.davils.kheck.api.log
-import com.davils.kheck.api.record.LogEventBuilder
+import com.davils.kore.kheck.LogLevel
+import com.davils.kore.kheck.Logger
+import com.davils.kore.kheck.log
+import com.davils.kore.kheck.record.LogEventBuilder
 import com.davils.kredis.core.telemetry.ClientEvent
 import com.davils.kredis.pubsub.PubSubEvent
 

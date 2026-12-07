@@ -16,7 +16,7 @@
 
 package com.davils.kredis.kheck
 
-import com.davils.kheck.api.Logger
+import com.davils.kore.kheck.Logger
 import com.davils.konfetti.core.EventBus
 import com.davils.kredis.core.telemetry.ClientEvent
 import com.davils.kredis.pubsub.PubSubEvent

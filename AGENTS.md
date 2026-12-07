@@ -26,7 +26,7 @@ published under the Apache License 2.0 and is built for critical infrastructure,
 | `kredis-cache` | `com.davils:kredis-cache` | The shared cache: namespaces, expiry, single-flight loading, invalidation, a near cache through client tracking and an in-memory backend |
 | `kredis-patterns` | `com.davils:kredis-patterns` | Distributed locks with fencing tokens, leader election, rate limiters, an idempotency store and a work queue on streams |
 | `kredis-shutdown` | `com.davils:kredis-shutdown` | Optional binding of clients, subscriptions and consumers to the coordinated shutdown of Knot |
-| `kredis-kheck` | `com.davils:kredis-kheck` | Optional logging of the events of Kredis through kheck |
+| `kredis-kheck` | `com.davils:kredis-kheck` | Optional logging of the events of Kredis through `kore-kheck`, the logging API of Kore that kheck implements |
 | `kredis-environment` | `com.davils:kredis-environment` | Optional configuration of a client from the `REDIS_*` variables through the environment of Knot |
 | `kredis-fixture` | - | The one test harness of this repository: a scripted server for the unit tests and Redis, TLS, replicas, Cluster and Sentinel through Testcontainers with certificates issued in memory for the integration tests; never published |
 | `kredis-benchmark` | - | Throughput benchmarks with JMH; never published |
@@ -37,8 +37,8 @@ published under the Apache License 2.0 and is built for critical infrastructure,
 `kontinuity-bulkhead`, `kontinuity-rate-limiter`, `kontinuity-time-limiter`, `konnect-core`,
 `konnect-internet-protocol`, `kollect-core`, `konfetti-core`, `kotlinx-coroutines-core` and `kotlinx-io`. Every
 other module builds on `kredis-core`. Knot is reached only through the optional `kredis-shutdown` and
-`kredis-environment`, kheck only through `kredis-kheck`. Kredis has no integration with kontext. The code is ported
-from the Redis client of an internal Davils project and hardened on the way.
+`kredis-environment`, and the logging API `kore-kheck` is called only in `kredis-kheck`. Kredis has no integration
+with kontext. The code is ported from the Redis client of an internal Davils project and hardened on the way.
 
 The root package of a module is `com.davils.kredis.<module without kredis- and without hyphens>`, such as
 `com.davils.kredis.core` or `com.davils.kredis.pubsub`. Its Java module, declared in `src/main/java/module-info.java`,

@@ -26,7 +26,7 @@ have happened. It is published under the [Apache License 2.0](LICENSE).
 | `kredis-cache` | `com.davils:kredis-cache` | A shared cache with namespaces, tenants, single-flight loading, invalidation and a near cache through client tracking |
 | `kredis-patterns` | `com.davils:kredis-patterns` | Locks with fencing tokens, leader election, rate limiters, an idempotency store and a work queue on streams |
 | `kredis-shutdown` | `com.davils:kredis-shutdown` | Clients and subscriptions in the orderly shutdown of [Knot](https://github.com/davils-com/knot) |
-| `kredis-kheck` | `com.davils:kredis-kheck` | The events of Kredis as structured logs of [kheck](https://github.com/davils-com/kheck) |
+| `kredis-kheck` | `com.davils:kredis-kheck` | The events of Kredis as structured logs through `kore-kheck`, the logging API of Kore that [kheck](https://github.com/davils-com/kheck) implements |
 | `kredis-environment` | `com.davils:kredis-environment` | A client described from the `REDIS_*` variables through the environment of Knot |
 | `kredis-bom` | `com.davils:kredis-bom` | The bill of materials of every module |
 
@@ -280,7 +280,8 @@ logEvents(bus, logger, scope)
 `environment()` reads `REDIS_URL` or `REDIS_HOST`, `REDIS_PORT`, `REDIS_DATABASE`, `REDIS_USERNAME`,
 `REDIS_PASSWORD`, `REDIS_PROTOCOL` and `REDIS_CLIENT_NAME`; no variable names a file. The shutdown lets the calls of a
 client, a cluster or a sentinel finish before it closes and stops a Pub/Sub and the coroutine of a queue consumer first. `logEvents` writes the events of clients and Pub/Subs to a
-kheck logger without keys, values or secrets.
+`Logger` of `com.davils:kore-kheck`, the logging API of Kore that a kheck 3.0.0 engine or later implements, without
+keys, values or secrets.
 
 ## Telemetry
 

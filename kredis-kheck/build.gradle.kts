@@ -20,15 +20,16 @@ plugins {
 
 kreate {
     project {
-        description = "Writes the events of Kredis as structured logs through kheck: connections, failures, " +
-            "replicas, reauthentication and subscriptions, without keys, values or secrets."
+        description = "Writes the events of Kredis as structured logs through kore-kheck, the logging API that " +
+            "kheck implements: connections, failures, replicas, reauthentication and subscriptions, without keys, " +
+            "values or secrets."
     }
 }
 
 dependencies {
     api(project(":kredis-core"))
     api(project(":kredis-pubsub"))
-    api(libs.kheck.api)
+    api(libs.kore.kheck)
 }
 
 val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrationTestImplementation")
@@ -36,6 +37,5 @@ val testConfigurations: Set<String> = setOf("unitTestImplementation", "integrati
 configurations.matching { configuration -> configuration.name in testConfigurations }.configureEach {
     dependencies.add(project.dependencies.project(mapOf("path" to ":kredis-fixture")))
     dependencies.add(project.dependencies.create(libs.kotlinx.coroutines.test.get()))
-    dependencies.add(project.dependencies.create(libs.kheck.testing.get()))
     dependencies.add(project.dependencies.create(libs.konfetti.testing.get()))
 }

@@ -28,6 +28,7 @@ kreate {
 
 dependencies {
     api(project(":kredis-core"))
+    api(libs.kore.kheck)
     api(libs.krypt.authority)
     api(libs.krypt.keystore)
     api(libs.krypt.x509)
