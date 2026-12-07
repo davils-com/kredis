@@ -53,8 +53,8 @@ jobs:
   pipeline:
     name: Pipeline
     if: github.repository == 'davils-com/kredis'
-    # The commit of davils-com/kotlin-workflow's main branch. Dependabot moves it forward.
-    uses: davils-com/kotlin-workflow/.github/workflows/pipeline.yml@bce29800e7acaea0076ccdb9a818979160bab64a # v1.1.4
+    # A released commit of davils-com/kotlin-workflow. Dependabot moves it forward.
+    uses: davils-com/kotlin-workflow/.github/workflows/pipeline.yml@b6ae92e7f0d4411b963b966f374ac6a230a1a260 # v1.2.3
     permissions:
       contents: write
       actions: write
