@@ -26,7 +26,7 @@ import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.cache.CacheFailure
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 
 @OptIn(ExperimentalAtomicApi::class)
 internal class CacheTelemetry(private val name: String, private val kind: String, registry: MeterRegistry?) {
@@ -60,7 +60,7 @@ internal class CacheTelemetry(private val name: String, private val kind: String
         val result = block()
         val failure = (result as? Outcome.Failure)?.failure
         operations?.run { with(name, kind, operation, outcomeOf(failure)).increment() }
-        if (failure is CacheFailure.Unavailable) streak.incrementAndFetch()
+        if (failure is CacheFailure.Unavailable) streak += 1
         if (failure !is CacheFailure.Unavailable) streak.store(0)
         return result
     }

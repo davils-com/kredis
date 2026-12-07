@@ -31,7 +31,7 @@ import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.decodeToString
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration
 import com.davils.kontinuity.cache.Cache as Store
 
@@ -92,12 +92,12 @@ internal class NearBackend(
     }
 
     private fun forget(key: String) {
-        epoch.incrementAndFetch()
+        epoch += 1
         near.remove(key)
     }
 
     private fun forgetEverything() {
-        epoch.incrementAndFetch()
+        epoch += 1
         near.clear()
     }
 
@@ -109,7 +109,7 @@ internal class NearBackend(
     }
 
     private fun forget(invalidation: Invalidation) {
-        epoch.incrementAndFetch()
+        epoch += 1
         when (invalidation) {
             Invalidation.Everything -> near.clear()
             is Invalidation.Changed -> invalidation.keys.forEach { key -> near.remove(entryOf(key.bytes)) }

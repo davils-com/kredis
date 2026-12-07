@@ -21,5 +21,7 @@ import kotlinx.io.readAtMostTo
 import java.nio.ByteBuffer
 
 internal fun Buffer.drainInto(target: ByteBuffer) {
-    while (!exhausted() && target.hasRemaining()) readAtMostTo(target)
+    while (!exhausted() && target.hasRemaining()) {
+        val _ = readAtMostTo(target)
+    }
 }

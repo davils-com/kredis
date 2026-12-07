@@ -210,7 +210,7 @@ internal class Discovery(
     }
 
     private fun abandoned(peer: DataPeer, previous: DataPeer?) {
-        current.compareAndSet(expectedValue = peer, newValue = null)
+        val _ = current.compareAndSet(expectedValue = peer, newValue = null)
         listOfNotNull(peer, previous).forEach(DataPeer::close)
     }
 

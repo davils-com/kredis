@@ -40,7 +40,7 @@ internal fun ShutdownPlanBuilder<*>.drainedAndClosed(
             timeout = drainTimeout + margin
             action {
                 val budget = minOf(a = drainTimeout, b = remaining - margin)
-                drain(budget.coerceAtLeast(Duration.ZERO))
+                val _ = drain(budget.coerceAtLeast(Duration.ZERO))
             }
         }
     }

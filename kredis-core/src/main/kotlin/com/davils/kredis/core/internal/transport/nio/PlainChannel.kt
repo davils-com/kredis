@@ -55,7 +55,7 @@ internal class PlainChannel(private val io: SocketIo, bufferSize: Int) : Transpo
     private fun received(buffer: Buffer, count: Int): TransportRead {
         if (count < 0) return TransportRead.Ended(PEER_CLOSED)
         inbound.flip()
-        buffer.write(inbound)
+        val _ = buffer.write(inbound)
         return TransportRead.Read(count)
     }
 

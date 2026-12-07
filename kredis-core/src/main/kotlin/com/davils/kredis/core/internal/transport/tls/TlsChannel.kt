@@ -118,7 +118,7 @@ internal class TlsChannel(
     private fun delivered(buffer: Buffer): TransportRead {
         appIn.flip()
         val count = appIn.remaining()
-        buffer.write(appIn)
+        val _ = buffer.write(appIn)
         appIn.clear()
         return TransportRead.Read(count)
     }

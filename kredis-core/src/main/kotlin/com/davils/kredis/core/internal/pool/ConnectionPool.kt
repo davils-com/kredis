@@ -35,8 +35,8 @@ import java.util.concurrent.ConcurrentLinkedDeque
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.decrementAndFetch
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.minusAssign
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.TimeSource
 
 @OptIn(ExperimentalAtomicApi::class)
@@ -163,7 +163,7 @@ internal class ConnectionPool(
             is Outcome.Success -> result.value
             is Outcome.Failure -> return result
         }
-        total.incrementAndFetch()
+        total += 1
         return Outcome.Success(PooledConnection(opened, timeSource.markNow()))
     }
 
@@ -184,7 +184,7 @@ internal class ConnectionPool(
     }
 
     private fun discard(pooled: PooledConnection) {
-        total.decrementAndFetch()
+        total -= 1
         pooled.connection.close()
     }
 

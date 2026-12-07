@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.minusAssign
+import kotlin.concurrent.atomics.plusAssign
 
 @OptIn(ExperimentalAtomicApi::class)
 internal class PushBuffer(capacity: Int, private val maxBytes: Long, private val dropped: () -> Unit) {
@@ -43,7 +45,7 @@ internal class PushBuffer(capacity: Int, private val maxBytes: Long, private val
     fun offer(push: Reply.Push, size: Long) {
         if (size > maxBytes) return dropped()
         madeRoom(size)
-        buffered.addAndFetch(size)
+        buffered += size
         channel.trySend(SizedPush(push, size))
     }
 
@@ -59,7 +61,7 @@ internal class PushBuffer(capacity: Int, private val maxBytes: Long, private val
     }
 
     private fun taken(sized: SizedPush): Reply.Push {
-        buffered.addAndFetch(-sized.size)
+        buffered -= sized.size
         return sized.push
     }
 

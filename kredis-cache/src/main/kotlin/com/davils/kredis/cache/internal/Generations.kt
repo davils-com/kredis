@@ -19,7 +19,7 @@ package com.davils.kredis.cache.internal
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicLongArray
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 
 @OptIn(ExperimentalAtomicApi::class)
 internal class Generations {
@@ -30,11 +30,11 @@ internal class Generations {
     fun of(key: String): Long = everything.load() + stripes.loadAt(indexOf(key))
 
     fun changed(key: String) {
-        stripes.addAndFetchAt(indexOf(key), 1L)
+        val _ = stripes.addAndFetchAt(indexOf(key), 1L)
     }
 
     fun changedEverything() {
-        everything.incrementAndFetch()
+        everything += 1
     }
 
     private fun indexOf(key: String): Int = key.hashCode() and STRIPES - 1
