@@ -46,8 +46,8 @@ import kotlinx.coroutines.delay
 import java.util.UUID
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.decrementAndFetch
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.minusAssign
 import kotlin.concurrent.atomics.update
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -83,7 +83,7 @@ class LocksIntegrationTest : FunSpec({
                                     val now = inside.incrementAndFetch()
                                     most.update { previous -> maxOf(a = previous, b = now) }
                                     delay(5.milliseconds)
-                                    inside.decrementAndFetch()
+                                    inside -= 1
                                     lease.fence
                                 }
                                 done.shouldBeInstanceOf<Outcome.Success<Long>>().value

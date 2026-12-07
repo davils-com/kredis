@@ -444,14 +444,14 @@ class PubSubTest : FunSpec({
 
         test("closes a connection that opens while it closes") {
             val connection = ScriptedConnection()
-            var target: PubSub? = null
+            val targets = mutableListOf<PubSub>()
             val pubSub = pubSubOf(
                 PushConnector {
-                    target?.close()
+                    targets.forEach { target -> target.close() }
                     Outcome.Success(connection)
                 },
             )
-            target = pubSub
+            targets += pubSub
 
             pubSub.subscribe(listOf(NEWS_KEY)).toList() shouldBe emptyList()
 

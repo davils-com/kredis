@@ -40,7 +40,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration
 
 internal class FakePeer(
@@ -82,17 +82,17 @@ internal class FakePeer(
     }
 
     override suspend fun <R> asking(command: Command<R>): Outcome<R, ClientFailure> {
-        askings.incrementAndFetch()
+        askings += 1
         return answered(command, isAsking = true, isReplica = false)
     }
 
     override suspend fun <R> read(command: Command<R>): Outcome<R, ClientFailure> {
-        readings.incrementAndFetch()
+        readings += 1
         return answered(command, isAsking = false, isReplica = true)
     }
 
     override suspend fun pipeline(entries: List<Queued<*>>): Outcome<Unit, ClientFailure> {
-        batches.incrementAndFetch()
+        batches += 1
         val failure = pipelineFailure ?: DOWN.takeIf { cluster.isDown(address) }
         if (failure != null) {
             entries.forEach { entry -> entry.settleFailed(failure) }

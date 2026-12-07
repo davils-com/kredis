@@ -27,7 +27,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration.Companion.seconds
 
 private const val RUNS: Int = 3
@@ -38,7 +38,7 @@ class TickerTest : FunSpec({
         test("runs again after a run that failed") {
             val runs = AtomicInt(0)
             Ticker.start(backgroundScope, interval = 1.seconds) {
-                runs.incrementAndFetch()
+                runs += 1
                 error("a failing run")
             }
             testScheduler.advanceTimeBy(RUNS.seconds + 1.seconds / 2)
@@ -49,7 +49,7 @@ class TickerTest : FunSpec({
             val scope = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext[Job]))
             val runs = AtomicInt(0)
             val job = Ticker.start(scope, interval = 1.seconds, initialDelay = 0.seconds) {
-                runs.incrementAndFetch()
+                runs += 1
                 scope.cancel()
             }
             testScheduler.advanceTimeBy(RUNS.seconds)

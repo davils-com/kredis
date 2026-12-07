@@ -62,6 +62,15 @@ private fun nearOf(remote: RedisBackend, invalidations: Flow<Invalidation>, scop
     )
 }
 
+private fun overwrittenServer(): FakeCommands {
+    var stored: Reply = Reply.Bulk(STORED.encodeToByteString())
+    return FakeCommands { command ->
+        val isWrite = command.name == SET
+        if (isWrite) stored = Reply.Bulk(BOB_STORED.encodeToByteString())
+        FakeCommands.OK.takeIf { isWrite } ?: stored
+    }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class NearCacheTest : FunSpec({
     context("the near cache").config(coroutineTestScope = true) {
@@ -121,12 +130,7 @@ class NearCacheTest : FunSpec({
         }
 
         test("never keeps a value read while its own write was under way") {
-            var stored: Reply = Reply.Bulk(STORED.encodeToByteString())
-            val fake = FakeCommands { command ->
-                val isWrite = command.name == SET
-                if (isWrite) stored = Reply.Bulk(BOB_STORED.encodeToByteString())
-                FakeCommands.OK.takeIf { isWrite } ?: stored
-            }
+            val fake = overwrittenServer()
             val reading = CompletableDeferred<Unit>()
             val written = CompletableDeferred<Unit>()
             val gated = object : Commands {

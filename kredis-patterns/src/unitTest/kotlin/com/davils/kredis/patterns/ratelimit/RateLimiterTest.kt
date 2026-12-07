@@ -40,6 +40,9 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -67,6 +70,7 @@ private fun decision(isAllowed: Boolean, remaining: Long, wait: Long): Reply {
     return integers(flag, remaining, wait)
 }
 
+@OptIn(ExperimentalAtomicApi::class)
 class RateLimiterTest : FunSpec({
     context("a token bucket").config(coroutineTestScope = true) {
         test("allows a request and reports what is left") {
@@ -268,11 +272,11 @@ class RateLimiterTest : FunSpec({
         test("refuses a denied call without running it") {
             val scripted = Scripted()
             scripted.on(RateScripts.tokenBucket) { decision(isAllowed = false, remaining = 0, wait = 1_000_000) }
-            var runs = 0
+            val runs = AtomicInt(0)
 
             val refused = shouldThrow<RateLimitedException> {
                 val stage = rateLimiter(scripted.commands, BUCKET).stage(STAGE, USER)
-                stage.execute { runs++ }
+                stage.execute { runs += 1 }
             }
 
             refused.retryAfter shouldBe 1.seconds
@@ -280,7 +284,7 @@ class RateLimiterTest : FunSpec({
             refused.instance shouldBe STAGE
             refused.kind shouldBe ResilienceKind.RateLimiter
             refused.message.orEmpty() shouldNotContain USER
-            runs shouldBe 0
+            runs.load() shouldBe 0
         }
 
         test("fails closed when Redis cannot decide") {

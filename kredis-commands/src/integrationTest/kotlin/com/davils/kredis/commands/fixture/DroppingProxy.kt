@@ -25,7 +25,7 @@ import java.net.Socket
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 
 internal class DroppingProxy(private val upstream: RedisServer, private val trigger: String) : AutoCloseable {
     private val listener = ServerSocket(0, BACKLOG, InetAddress.getLoopbackAddress())
@@ -62,12 +62,12 @@ internal class DroppingProxy(private val upstream: RedisServer, private val trig
             isOpen = read >= 0
             val chunk = buffer.copyOf(read.coerceAtLeast(0))
             val isTrigger = chunk.decodeToString().contains(trigger)
-            if (isTrigger) triggered.incrementAndFetch()
+            if (isTrigger) triggered += 1
             val isDropping = isTrigger && dropped.compareAndSet(expectedValue = false, newValue = true)
             if (isDropping) silenced.store(true)
-            if (isOpen) runCatching { output.write(chunk) }
+            if (isOpen) ignoringFailure { output.write(chunk) }
         }
-        runCatching { server.close() }
+        ignoringFailure { server.close() }
     }
 
     private fun pipe(server: Socket, client: Socket, silenced: AtomicBoolean) {
@@ -78,13 +78,17 @@ internal class DroppingProxy(private val upstream: RedisServer, private val trig
         while (read >= 0) {
             val isSilenced = silenced.load()
             if (isSilenced) client.close()
-            if (!isSilenced) runCatching { output.write(buffer, 0, read) }
+            if (!isSilenced) ignoringFailure { output.write(buffer, 0, read) }
             read = runCatching { input.read(buffer) }.getOrDefault(-1)
         }
     }
 
     override fun close() {
         listener.close()
+    }
+
+    private fun ignoringFailure(block: () -> Unit) {
+        val _ = runCatching(block)
     }
 
     private companion object {

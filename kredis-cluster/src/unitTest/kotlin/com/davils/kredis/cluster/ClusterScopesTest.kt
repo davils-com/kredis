@@ -58,36 +58,36 @@ class ClusterScopesTest : FunSpec({
         test("runs on the primary of the slot of its key and commits the commands of that slot") {
             val connector = connectorOf(FakeCluster(HALVES))
             val cluster = clusterOf(connector)
-            var written: Queued<String>? = null
+            val written = mutableListOf<Queued<String>>()
 
             val result = cluster.transaction(HIGH) {
                 watch(listOf(HIGH, TAGGED)) shouldBe Outcome.Success(Unit)
                 execute(get(HIGH_KEY)) shouldBe served(B)
                 execute(ping) shouldBe served(B)
-                commit { written = queue(set("{$HIGH_KEY}.copy")) }
+                commit { written += queue(set("{$HIGH_KEY}.copy")) }
             }
 
             result shouldBe Outcome.Success(TransactionResult.Committed(Unit))
-            written?.result shouldBe served(B)
+            written.single().result shouldBe served(B)
             connector.last(B).commands shouldBe listOf("WATCH", "GET", "PING", "MULTI", "SET")
         }
 
         test("refuses commands and keys of other slots before anything is sent") {
             val connector = connectorOf(FakeCluster(HALVES))
             val cluster = clusterOf(connector)
-            var refused: Queued<String>? = null
+            val refused = mutableListOf<Queued<String>>()
 
             val result = cluster.transaction(HIGH) {
                 execute(get(LOW_KEY)) shouldBe Outcome.Failure(CROSS_SLOT)
                 watch(listOf(LOW)) shouldBe Outcome.Failure(CROSS_SLOT)
                 commit {
                     queue(set(HIGH_KEY))
-                    refused = queue(set(LOW_KEY))
+                    refused += queue(set(LOW_KEY))
                 }
             }
 
             result shouldBe Outcome.Success(TransactionResult.Failed(CROSS_SLOT))
-            refused?.result shouldBe Outcome.Failure(CROSS_SLOT)
+            refused.single().result shouldBe Outcome.Failure(CROSS_SLOT)
             connector.last(B).commands shouldBe emptyList()
         }
 

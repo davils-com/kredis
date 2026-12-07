@@ -81,16 +81,16 @@ class AddressMapTest : FunSpec({
         }
 
         test("cannot be changed once it was built") {
-            var origin: AddressMapBuilder.Origin? = null
+            val origins = mutableListOf<AddressMapBuilder.Origin>()
             val builder = tableOf {
                 val started = from(INNER)
                 started.to(HOST)
-                origin = started
+                origins += started
             }
             builder.build()
-            shouldThrow<IllegalStateException> { origin?.to(HOST) }
+            shouldThrow<IllegalStateException> { origins.single().to(HOST) }
             shouldThrow<IllegalStateException> { builder.from(SECOND) }
-            origin?.toString() shouldBe "Origin"
+            origins.single().toString() shouldBe "Origin"
         }
     }
 })

@@ -62,6 +62,16 @@ private val LISTED = entries(
     FUNCTIONS_FIELD to elements(entries("name" to bulk(GREET), "flags" to elements())),
 )
 
+private fun forgettingServer(): FakeCommands {
+    var isLoaded = false
+    return FakeCommands { command ->
+        val isFunction = command.name == FUNCTION
+        val reply = OK.takeIf { isFunction } ?: integer(1).takeIf { isLoaded } ?: error(MISSING)
+        if (isFunction) isLoaded = true
+        reply
+    }
+}
+
 class FunctionsTest : FunSpec({
     context("libraries").config(coroutineTestScope = true) {
         test("are loaded, listed, deleted, flushed, dumped, restored and killed") {
@@ -188,13 +198,7 @@ class FunctionsTest : FunSpec({
         }
 
         test("loads the library again when the server lost it") {
-            var isLoaded = false
-            val fake = FakeCommands { command ->
-                val isFunction = command.name == FUNCTION
-                val reply = OK.takeIf { isFunction } ?: integer(1).takeIf { isLoaded } ?: error(MISSING)
-                if (isFunction) isLoaded = true
-                reply
-            }
+            val fake = forgettingServer()
 
             fake.call(LIBRARY, GREET, Decoders.integer) shouldBe succeeded(1L)
             fake.names shouldBe listOf(FCALL, FUNCTION, FCALL)

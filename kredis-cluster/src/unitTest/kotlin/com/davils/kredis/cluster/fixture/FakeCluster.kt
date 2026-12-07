@@ -27,7 +27,7 @@ import kotlinx.io.bytestring.encodeToByteString
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration
 
 internal class FakeCluster(
@@ -137,7 +137,7 @@ internal class FakeCluster(
     private fun primaries(): List<ServerAddress> = shards.map(FakeShard::primary) + announced.values.distinct()
 
     private fun shards(): Reply {
-        discoveries.incrementAndFetch()
+        discoveries += 1
         val owners = primaries().distinct()
         return shardsReply ?: Reply.Elements(owners.map(::shardOf))
     }

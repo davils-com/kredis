@@ -40,6 +40,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -54,7 +57,7 @@ private fun violationCodesOf(failure: LockFailure): List<String> {
     return cause.report.violations.map { violation -> violation.code.value }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalAtomicApi::class)
 class LocksTest : FunSpec({
     context("acquire").config(coroutineTestScope = true) {
         test("grants a lease with a growing fence under hash-tagged keys") {
@@ -195,12 +198,12 @@ class LocksTest : FunSpec({
         test("does not run the block for a busy lock or a failure") {
             val store = LockStore(testScheduler.timeSource).installed()
             store.hold(ORDERS, 10.seconds)
-            var runs = 0
+            val runs = AtomicInt(0)
 
-            store.locks().withLock(ORDERS) { runs++ } shouldBe Outcome.Failure(LockFailure.Busy)
+            store.locks().withLock(ORDERS) { runs += 1 } shouldBe Outcome.Failure(LockFailure.Busy)
             store.acquisitions = LOADING
-            store.locks().withLock(ORDERS) { runs++ } shouldBe Outcome.Failure(LockFailure.Failed(LOADING_FAILURE))
-            runs shouldBe 0
+            store.locks().withLock(ORDERS) { runs += 1 } shouldBe Outcome.Failure(LockFailure.Failed(LOADING_FAILURE))
+            runs.load() shouldBe 0
         }
 
         test("renews the lease while the block runs") {

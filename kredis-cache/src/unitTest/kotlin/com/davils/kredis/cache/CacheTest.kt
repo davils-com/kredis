@@ -47,6 +47,7 @@ import kotlinx.io.bytestring.encodeToByteString
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -113,7 +114,7 @@ class CacheTest : FunSpec({
                 List(CALLERS) {
                     async {
                         cache.getOrLoad(key, LIFETIME) {
-                            loads.incrementAndFetch()
+                            loads += 1
                             delay(10.milliseconds)
                             ALICE
                         }
@@ -320,7 +321,7 @@ class CacheTest : FunSpec({
 
         test("forgets its value again when an invalidation lands while it is written") {
             val memory = MemoryBackend(CacheBuilder().build())
-            var racer: suspend () -> Unit = {}
+            val racers = mutableListOf<suspend () -> Unit>()
             val racing = object : Backend by memory {
                 override suspend fun putAbsent(
                     key: String,
@@ -328,13 +329,13 @@ class CacheTest : FunSpec({
                     lifetime: Duration,
                 ): Outcome<Unit, CacheFailure> {
                     val written = memory.putAbsent(key, value, lifetime)
-                    racer()
+                    racers.forEach { racer -> racer() }
                     return written
                 }
             }
             val cache = cacheOf(racing)
             val key = PROFILES.key("1")
-            racer = { cache.invalidate(key) }
+            racers += { val _ = cache.invalidate(key) }
 
             cache.getOrLoad(key, LIFETIME) { ALICE } shouldBe Outcome.Success(ALICE)
 

@@ -217,16 +217,16 @@ class ClusterBuilderTest : FunSpec({
         test("cannot be changed once it was built") {
             val builder = ClusterBuilder()
             builder.seed(HOST)
-            var origin: AddressMapBuilder.Origin? = null
+            val origins = mutableListOf<AddressMapBuilder.Origin>()
             builder.addressMap {
                 val started = from(FIRST)
                 started.to(HOST)
-                origin = started
+                origins += started
             }
             builder.build()
 
-            shouldThrow<IllegalStateException> { origin?.to(HOST) }
-            origin?.toString() shouldBe "Origin"
+            shouldThrow<IllegalStateException> { origins.single().to(HOST) }
+            origins.single().toString() shouldBe "Origin"
         }
     }
 

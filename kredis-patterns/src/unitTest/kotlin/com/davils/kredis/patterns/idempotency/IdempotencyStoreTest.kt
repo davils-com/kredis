@@ -39,6 +39,9 @@ import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
@@ -64,6 +67,7 @@ private fun codesOf(configure: IdempotencyBuilder.() -> Unit): List<String> {
     return builder.validate().violations.map { violation -> violation.code.value }
 }
 
+@OptIn(ExperimentalAtomicApi::class)
 class IdempotencyStoreTest : FunSpec({
     context("claim").config(coroutineTestScope = true) {
         test("hands out a ticket for a new request") {
@@ -158,22 +162,22 @@ class IdempotencyStoreTest : FunSpec({
     context("once").config(coroutineTestScope = true) {
         test("computes a new request and stores it without abandoning the claim") {
             val scripted = scriptedStore(bulks("0", ""))
-            var runs = 0
+            val runs = AtomicInt(0)
 
             val done = idempotencyStore(scripted.commands).once(REQUEST) {
-                runs++
+                runs += 1
                 RESULT_VALUE
             }
 
             done shouldBe Outcome.Success(OnceResult.Computed(RESULT_VALUE))
-            runs shouldBe 1
+            runs.load() shouldBe 1
             scripted.calls(IdempotencyScripts.abandon).size shouldBe 0
         }
 
         test("replays a completed request and reports the others") {
-            var runs = 0
+            val runs = AtomicInt(0)
             val block: suspend () -> Value = {
-                runs++
+                runs += 1
                 RESULT_VALUE
             }
 
@@ -183,7 +187,7 @@ class IdempotencyStoreTest : FunSpec({
                 Outcome.Success(OnceResult.InProgress)
             idempotencyStore(scriptedStore(LOADING).commands).once(REQUEST, block) shouldBe
                 Outcome.Failure(LOADING_FAILURE)
-            runs shouldBe 0
+            runs.load() shouldBe 0
         }
 
         test("abandons and reports a result that could not be stored") {

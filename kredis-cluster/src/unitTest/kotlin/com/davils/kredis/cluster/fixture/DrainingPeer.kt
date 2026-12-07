@@ -31,7 +31,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration
 
 internal class DrainingPeer(override val address: ServerAddress, override val client: Client) : Peer {
@@ -60,7 +60,7 @@ internal class DrainingPeer(override val address: ServerAddress, override val cl
     override suspend fun drain(timeout: Duration): Boolean = withTimeoutOrNull(timeout) { idle.await() } != null
 
     override fun close() {
-        closings.incrementAndFetch()
+        closings += 1
     }
 
     private companion object {

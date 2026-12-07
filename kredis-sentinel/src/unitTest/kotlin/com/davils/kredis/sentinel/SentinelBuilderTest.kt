@@ -139,11 +139,11 @@ class SentinelBuilderTest : FunSpec({
         test("cannot be changed once it was built") {
             val builder = SentinelBuilder()
             builder.sentinel(HOST)
-            var origin: AddressMapBuilder.Origin? = null
+            val origins = mutableListOf<AddressMapBuilder.Origin>()
             builder.addressMap {
                 val started = from(OTHER)
                 started.to(HOST)
-                origin = started
+                origins += started
             }
             builder.build()
 
@@ -157,8 +157,8 @@ class SentinelBuilderTest : FunSpec({
             shouldThrow<IllegalStateException> { builder.addressMap = AddressMap.Identity }
             shouldThrow<IllegalStateException> { builder.meters = null }
             shouldThrow<IllegalStateException> { builder.events = null }
-            shouldThrow<IllegalStateException> { origin?.to(HOST) }
-            origin?.toString() shouldBe "Origin"
+            shouldThrow<IllegalStateException> { origins.single().to(HOST) }
+            origins.single().toString() shouldBe "Origin"
         }
     }
 

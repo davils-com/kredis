@@ -125,13 +125,13 @@ class ClusterIntegrationTest : FunSpec({
                 val first = "{account}.balance"
                 val second = "{account}.history"
                 val name = second
-                var written: Queued<Unit>? = null
+                val written = mutableListOf<Queued<Unit>>()
 
                 val committed = cluster.transaction(Key.of(first)) {
                     watch(listOf(Key.of(first), Key.of(second)))
                     execute(set(key = "elsewhere", value = VALUE)) shouldBe Outcome.Failure(CROSS_SLOT)
                     commit {
-                        written = queue(set(key = first, value = VALUE))
+                        written += queue(set(key = first, value = VALUE))
                         queue(set(key = second, value = VALUE))
                         name
                     }
@@ -139,7 +139,7 @@ class ClusterIntegrationTest : FunSpec({
                 val popped = cluster.exclusive(Key.of(first)) { block(popped("{account}.queue", 1.seconds)) }
 
                 committed shouldBe Outcome.Success(TransactionResult.Committed(second))
-                written?.result shouldBe Outcome.Success(Unit)
+                written.single().result shouldBe Outcome.Success(Unit)
                 cluster.execute(get(second)) shouldBe Outcome.Success(VALUE)
                 popped shouldBe Outcome.Success(Outcome.Success(null))
                 cluster.block(popped("{account}.queue", 1.seconds)) shouldBe Outcome.Success(null)

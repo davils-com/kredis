@@ -82,6 +82,12 @@ private fun isWellFormed(text: String): Boolean = text.encodeToByteArray().decod
 
 private suspend fun textOf(query: Query): String = wordsOf(Search.query(INDEX, query))[QUERY_POSITION]
 
+private fun negated(query: Query, times: Int): Query {
+    var negated = query
+    repeat(times) { negated = !negated }
+    return negated
+}
+
 class QueryTest : FunSpec({
     context("a query") {
         test("renders its words with the syntax escaped") {
@@ -169,8 +175,7 @@ class QueryTest : FunSpec({
         }
 
         test("is refused when it nests too deep or has too many parts") {
-            var deep: Query = term("a")
-            repeat(Limits.MAX_QUERY_DEPTH - 1) { deep = !deep }
+            val deep = negated(term("a"), times = Limits.MAX_QUERY_DEPTH - 1)
             val tooDeep = !deep
             val most = Query.And(List(Limits.MAX_QUERY_PARTS - 1) { term("a") })
             val tooMany = Query.And(List(Limits.MAX_QUERY_PARTS) { term("a") })

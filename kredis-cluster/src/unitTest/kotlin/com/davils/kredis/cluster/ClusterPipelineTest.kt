@@ -93,17 +93,15 @@ class ClusterPipelineTest : FunSpec({
             cluster.execute(get(HIGH_KEY))
             val broken = ClientFailure.Unsupported(UnsupportedReason.StatefulCommand)
             connector.last(B).pipelineFailure = broken
-            var low: Queued<String>? = null
-            var high: Queued<String>? = null
+            val queued = mutableListOf<Queued<String>>()
 
             val result = cluster.pipeline {
-                low = queue(get(LOW_KEY))
-                high = queue(get(HIGH_KEY))
+                queued += queue(get(LOW_KEY))
+                queued += queue(get(HIGH_KEY))
             }
 
             result shouldBe Outcome.Failure(broken)
-            low?.result shouldBe served(A)
-            high?.result shouldBe Outcome.Failure(broken)
+            queued.map { handle -> handle.result } shouldBe listOf(served(A), Outcome.Failure(broken))
         }
 
         test("passes a malformed redirect through as the result of its command") {
@@ -118,12 +116,12 @@ class ClusterPipelineTest : FunSpec({
 
         test("refuses more commands than one pipeline may hold") {
             val cluster = clusterOf(connectorOf(FakeCluster(HALVES)))
-            var last: Queued<String>? = null
+            val queued = mutableListOf<Queued<String>>()
 
-            val result = cluster.pipeline { repeat(Limits.MAX_PIPELINE_COMMANDS + 1) { last = queue(ping) } }
+            val result = cluster.pipeline { repeat(Limits.MAX_PIPELINE_COMMANDS + 1) { queued += queue(ping) } }
 
             result shouldBe Outcome.Failure(TOO_LARGE)
-            last?.result shouldBe Outcome.Failure(TOO_LARGE)
+            queued.last().result shouldBe Outcome.Failure(TOO_LARGE)
         }
 
         test("does nothing for an empty batch") {

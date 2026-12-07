@@ -48,6 +48,15 @@ private fun answer(command: RecordedCommand): Reply {
     return cursor?.let(::page) ?: FakeCommands.OK
 }
 
+private fun pagingServer(): FakeCommands {
+    var read = 0
+    return FakeCommands { command ->
+        read += 1
+        val next = CURSOR.takeIf { read < PAGES } ?: 0L
+        page(next).takeUnless { command.subcommand == DELETE } ?: FakeCommands.OK
+    }
+}
+
 class CursorsTest : FunSpec({
     context("aggregate pages") {
         test("are read until the cursor is exhausted") {
@@ -114,12 +123,7 @@ class CursorsTest : FunSpec({
         }
 
         test("read every page at their page limit") {
-            var read = 0
-            val fake = FakeCommands { command ->
-                read += 1
-                val next = CURSOR.takeIf { read < PAGES } ?: 0L
-                page(next).takeUnless { command.subcommand == DELETE } ?: FakeCommands.OK
-            }
+            val fake = pagingServer()
 
             val pages = fake.aggregatePages(INDEX, Query.All, maxPages = PAGES) { cursor(1) }.toList()
 

@@ -33,7 +33,7 @@ import kotlinx.coroutines.delay
 import java.util.UUID
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val CALLERS: Int = 20
@@ -54,7 +54,7 @@ class IdempotencyIntegrationTest : FunSpec({
                 val calls = List(CALLERS) { index ->
                     async {
                         stores[index % stores.size].once(key) {
-                            runs.incrementAndFetch()
+                            runs += 1
                             delay(200.milliseconds)
                             RESULT
                         }
