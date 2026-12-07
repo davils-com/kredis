@@ -201,7 +201,8 @@ redirects. Kredis is built so that a mistake of a caller fails closed.
   want, such as Knot or kheck, is an optional module of its own.
 - Only `repo.davils.com` serves `com.davils` and its subgroups, through `exclusiveContent`. Everything else comes from
   Maven Central, except the Gradle plugins only the Gradle Plugin Portal has. Nothing is ever resolved from
-  `mavenLocal()`.
+  `mavenLocal()`; a local build installed by `kreateLocalPublish` comes only through the repository the Kreate
+  settings plugin declares, and only while local mode is on, never in CI.
 - After a dependency changes, refresh the locks and the verification metadata and review what changed:
 
   ```bash
@@ -214,7 +215,9 @@ redirects. Kredis is built so that a mistake of a caller fails closed.
 
 - Kredis builds only with released versions of Kreate and the Davils libraries. `gradle/verification-metadata.xml`
   trusts `com.davils` artifacts only by the signature of the Davils release key
-  `36F578E8AD2D4391E0FA6C18154C625FAD370063`.
+  `36F578E8AD2D4391E0FA6C18154C625FAD370063`. The one exception for unsigned builds is the exact trust rule of Kreate
+  for `-local-SNAPSHOT` builds, which the pipeline removes before every CI build; no other trust rule for unsigned or
+  snapshot artifacts is ever added.
 - A finding of the assurance gate that is a known, harmless property of a dependency gets an `ignore` rule in
   `build-logic/src/main/kotlin/kredis.assurance.gradle.kts`, with a reason, the exact module and an expiry date no
   more than six months ahead. CRITICAL and HIGH findings can never be ignored.
