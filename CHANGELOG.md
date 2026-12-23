@@ -5,7 +5,72 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 2.0.0 - 2026-12-23
+
+### Added
+
+- **Every client logs.** `logger` in the builders of a client, a cluster, a client of a sentinel, a Pub/Sub, locks, the
+  idempotency store and a queue takes a `Logger` of `com.davils:kore-kheck`, `Logger.None` by default. The records go to
+  the child loggers `kredis.client`, `kredis.cluster`, `kredis.sentinel`, `kredis.pubsub` and `kredis.patterns`, need no
+  event bus and carry no key, value, payload, channel name or text of the server. A logger that throws never breaks
+  Kredis.
+- **Unexpected failures of the background work are reported.** `failures` in the builders of a client, a cluster, a
+  client of a sentinel, a Pub/Sub and a queue takes a `FailureHandler` of `com.davils:knot-failure`. It receives,
+  besides the log, what eviction, heartbeats, probes of the replicas, reauthentication, the reader, the loop of the
+  subscriptions, the discovery and a consumer throw, with a `FailureOrigin.Component` such as
+  `redis-client-heartbeat`. The log names only the class of the exception. The application closes the handler.
+- **The nodes inherit both.** The clients a cluster or a client of a sentinel opens use its logger and its handler
+  unless `node { }` or `sentinelNode { }` sets others.
+
+### Changed
+
+- **Breaking: `kredis-shutdown` is gone.** `ShutdownPlanBuilder.redis` and `consumer` moved next to what they close: for
+  a client and a consumer to `com.davils.kredis.core`, for a cluster to `com.davils.kredis.cluster`, for a client of a
+  sentinel to `com.davils.kredis.sentinel` and for a Pub/Sub to `com.davils.kredis.pubsub`. `kredis-core` now brings
+  `knot-shutdown`.
+- **Breaking: `kredis-kheck` is gone.** `logEvents` and `EventLogs` are replaced by `logger` in the builders, with the
+  same messages, levels and fields for clients and Pub/Subs, and records of clusters, sentinels and patterns as well.
+  Kredis needs only the logging API `com.davils:kore-kheck`, which `kredis-core` brings, and no engine.
+- **Breaking: krypt 2.0.0 offers only hybrid post-quantum groups for TLS.** A server that knows neither
+  `X25519MLKEM768` nor `SecP256r1MLKEM768` nor `SecP384r1MLKEM1024` refuses the handshake. Kredis weakens nothing on
+  its own; see the migration.
+- **Kredis builds on Kore 3.4.1, konfetti 2.1.1, kollect 3.0.0, kontinuity 3.0.0, Konnect 2.1.0, Knot 4.0.0 and krypt
+  2.0.0**, the newest releases.
+- **Built with Kotlin 2.5.0, Kreate 5.12.0 and Gradle 9.9.4**, with language version 2.5 and API version 2.4; the
+  pipeline runs kotlin-workflow 2.2.0.
+- **Kredis takes part in local development with Kreate.** A build of an upstream Davils library installed with
+  `kreateLocalPublish` on the same machine replaces the release; the pipeline removes the trust rule for local
+  builds before every CI build.
+- **The entries of the version catalog are grouped and commented** after the layout of Kore.
+
+### Fixed
+
+- **A cancellation thrown by foreign code that does not suspend no longer ends the caller.** Kore 3.0.0 removed
+  `contained`; codecs, decoders, the address map, the acceptance of a sentinel, the connectors of a sentinel, the
+  creation of a TLS engine and the resolution of a host name now run through `isolated`, so a
+  `CancellationException` they throw is a failure of that code, as every other exception is, instead of silently
+  ending the calling coroutine.
+- **An unexpected exception no longer ends the subscriptions of a Pub/Sub for good.** It is reported, and the
+  subscriptions are opened again after a second.
+
+### Migration
+
+- Remove the dependencies `com.davils:kredis-shutdown` and `com.davils:kredis-kheck`; the BOM no longer lists them.
+- Replace the import `com.davils.kredis.shutdown.redis` with `com.davils.kredis.core.redis`,
+  `com.davils.kredis.cluster.redis`, `com.davils.kredis.sentinel.redis` or `com.davils.kredis.pubsub.redis`, depending
+  on what it closes, and `com.davils.kredis.shutdown.consumer` with `com.davils.kredis.core.consumer`. The calls stay
+  the same.
+- Replace `logEvents(bus, logger, scope)` with `logger = …` in every builder. The event bus is needed only for listeners
+  of the application.
+- Replace the logging API `com.davils:kheck-api` with `com.davils:kore-kheck` and the imports `com.davils.kheck.api` →
+  `com.davils.kore.kheck`.
+- Check that the server offers a hybrid group before the update. Redis has no setting of its own for the groups and
+  takes them from its OpenSSL, which offers `X25519MLKEM768` by default since 3.5. Otherwise update OpenSSL or extend
+  `Groups` in the OpenSSL configuration of the server, which is the better way, or name classical groups in the
+  `TlsContext` of the application, such as
+  `namedGroups = listOf(NamedGroup.X25519MlKem768, NamedGroup.X25519, NamedGroup.Secp256r1)`, which gives up the
+  protection against an attacker who records traffic today and decrypts it later.
+- An application that uses Kredis moves to konfetti 2, kollect 3, kontinuity 3, Konnect 2, Knot 4 and krypt 2 as well.
 
 ## 1.0.0 - 2026-11-28
 
