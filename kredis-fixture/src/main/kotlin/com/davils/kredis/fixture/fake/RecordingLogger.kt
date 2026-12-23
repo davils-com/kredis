@@ -24,19 +24,24 @@ import java.util.concurrent.ConcurrentLinkedQueue
 
 public class RecordingLogger private constructor(
     override val name: LoggerName,
-    private val journal: ConcurrentLinkedQueue<Pair<LogLevel, LogEvent>>,
+    private val journal: ConcurrentLinkedQueue<LoggedRecord>,
 ) : Logger {
-    public val levels: List<LogLevel> get() = journal.map { record -> record.first }
+    public val records: List<LoggedRecord> get() = journal.toList()
 
-    public val messages: List<String> get() = journal.map { record -> record.second.message }
+    public val messages: List<String> get() = records.map(LoggedRecord::message)
+
+    public val text: String get() = records.joinToString(separator = "\n")
 
     public constructor() : this(name = LoggerName.ROOT, journal = ConcurrentLinkedQueue())
 
     override fun isEnabled(level: LogLevel): Boolean = true
 
     override fun emit(level: LogLevel, event: LogEvent) {
-        journal += level to event
+        journal += LoggedRecord(logger = name.value, level = level, event = event)
     }
 
     override fun child(name: String): Logger = RecordingLogger(name = this.name.child(name), journal = journal)
+
+    public fun failuresIn(loop: String): List<LoggedRecord> =
+        records.filter { record -> record.level == LogLevel.Error && record.fields["loop"] == loop }
 }

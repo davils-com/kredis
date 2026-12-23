@@ -16,11 +16,10 @@
 
 package com.davils.kredis.pubsub
 
+import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.command.Key
-import com.davils.kredis.core.command.command
 import com.davils.kredis.core.failure.ClientFailure
-import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.core.reply.Reply
 import com.davils.kredis.pubsub.internal.Pacer
 import com.davils.kredis.pubsub.internal.PushConnection
@@ -33,6 +32,7 @@ import com.davils.kredis.pubsub.internal.Subscription
 import com.davils.kredis.pubsub.internal.Telemetry
 import com.davils.kredis.pubsub.internal.Topic
 import com.davils.kredis.pubsub.internal.TopicKind
+import com.davils.kredis.pubsub.internal.posted
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -40,6 +40,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,6 +57,8 @@ import kotlinx.io.bytestring.ByteString
 import kotlinx.io.bytestring.encodeToByteString
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The Pub/Sub of a client: subscriptions to channels, patterns and shard channels as cold flows. Every flow
@@ -72,8 +75,8 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * opened is opened again ever more slowly.
  *
  * A Pub/Sub is safe to use from many coroutines at once. It runs its one coroutine in a child of the scope it was
- * built with; closing it, closing its client or cancelling that scope ends it. It never logs and never shows a
- * channel, a pattern or a payload in its telemetry.
+ * built with; closing it, closing its client or cancelling that scope ends it. It never shows a channel, a pattern or
+ * a payload in its telemetry and its logs.
  *
  * @property configuration the configuration.
  * @param connector opens the subscriber connection.
@@ -195,7 +198,7 @@ public class PubSub internal constructor(
         val added = registry.register(sink)
         if (state.value in finished) return refused(sink)
         telemetry.joined()
-        current.load()?.let { connection -> posted(connection, added, isSubscribing = true) }
+        current.load()?.posted(added, isSubscribing = true)
     }
 
     private fun refused(sink: Sink) {
@@ -211,15 +214,21 @@ public class PubSub internal constructor(
     private suspend fun released(sink: Sink) {
         val removed = registry.unregister(sink) ?: return
         telemetry.left()
-        current.load()?.let { connection -> posted(connection, removed, isSubscribing = false) }
+        current.load()?.posted(removed, isSubscribing = false)
     }
 
     private suspend fun run() {
         var hasServed = false
         while (state.value !in finished) {
             moved(PubSubState.Reconnecting.takeIf { hasServed } ?: PubSubState.Connecting)
-            hasServed = cycle(hasServed)
+            hasServed = attempted { cycle(hasServed) }.getOrElse { cause -> interrupted(cause) }
         }
+    }
+
+    private suspend fun interrupted(cause: Throwable): Boolean {
+        telemetry.unexpected(Telemetry.SUBSCRIPTIONS, cause)
+        delay(PAUSE)
+        return state.value != PubSubState.Connecting
     }
 
     private fun moved(next: PubSubState) {
@@ -274,7 +283,7 @@ public class PubSub internal constructor(
             val removed = registry.unregister(sink) ?: return@forEach
             telemetry.left()
             sink.fail(refusal.failure)
-            posted(connection, removed - refusal.topics, isSubscribing = false)
+            connection.posted(removed - refusal.topics, isSubscribing = false)
         }
     }
 
@@ -285,7 +294,7 @@ public class PubSub internal constructor(
         registry.all.forEach { sink ->
             val fresh = sink.topics - topics
             topics += fresh
-            posted(connection, fresh, isSubscribing = true)
+            connection.posted(fresh, isSubscribing = true)
         }
         return topics.size
     }
@@ -311,15 +320,6 @@ public class PubSub internal constructor(
         }
     }
 
-    private suspend fun posted(connection: PushConnection, topics: Set<Topic>, isSubscribing: Boolean) {
-        topics.groupBy(Topic::kind).forEach { (kind, grouped) ->
-            val name = kind.subscribe.takeIf { isSubscribing } ?: kind.unsubscribe
-            grouped.chunked(BATCH).forEach { batch ->
-                connection.post(command(name, Decoders.unit) { batch.forEach { topic -> bytes(topic.name) } })
-            }
-        }
-    }
-
     /**
      * The limits of a subscription.
      *
@@ -333,7 +333,7 @@ public class PubSub internal constructor(
          */
         public const val MAX_TOPICS: Int = 4_096
 
-        private const val BATCH: Int = 1_024
+        private val PAUSE: Duration = 1.seconds
 
         private val finished: Set<PubSubState> = setOf(PubSubState.Closed, PubSubState.Unsupported)
 

@@ -22,32 +22,51 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kredis.core.internal.connection.Connection
 import com.davils.kredis.core.internal.pool.ConnectionPool
 import com.davils.kredis.core.internal.replica.Router
+import com.davils.kredis.core.internal.telemetry.Telemetry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 
 internal class Maintenance(
     private val scope: CoroutineScope,
     private val configuration: ClientConfiguration,
     private val pool: ConnectionPool,
     private val router: Router,
+    private val telemetry: Telemetry,
     private val connections: () -> List<Connection>,
     private val reauthenticate: suspend () -> Unit,
 ) {
     fun start() {
-        Ticker.start(scope, configuration.pool.evictionInterval) { pool.maintain() }
+        tick(EVICTION, configuration.pool.evictionInterval) { pool.maintain() }
         val heartbeat = configuration.connection.heartbeat
         if (heartbeat.isEnabled) {
-            Ticker.start(scope, heartbeat.interval) { beat() }
-            if (router.replicas.isNotEmpty()) Ticker.start(scope, heartbeat.interval) { router.probe() }
+            tick(HEARTBEAT, heartbeat.interval) { beat() }
+            if (router.replicas.isNotEmpty()) tick(REPLICAS, heartbeat.interval) { router.probe() }
         }
         val interval = configuration.reauthentication ?: return
-        Ticker.start(scope, interval) { reauthenticate() }
+        tick(REAUTHENTICATION, interval) { reauthenticate() }
+    }
+
+    private fun tick(loop: String, interval: Duration, action: suspend () -> Unit) {
+        Ticker.start(
+            scope = scope,
+            interval = interval,
+            onFailure = { cause -> telemetry.unexpected(loop, cause) },
+            action = action,
+        )
     }
 
     private suspend fun beat() = coroutineScope {
         val heartbeat = configuration.connection.heartbeat
         connections().forEach { connection -> launch { connection.beat(heartbeat) } }
         launch { pool.maintained { connection -> connection.beat(heartbeat) } }
+    }
+
+    private companion object {
+        private const val EVICTION: String = "eviction"
+        private const val HEARTBEAT: String = "heartbeat"
+        private const val REPLICAS: String = "replicas"
+        private const val REAUTHENTICATION: String = "reauthentication"
     }
 }

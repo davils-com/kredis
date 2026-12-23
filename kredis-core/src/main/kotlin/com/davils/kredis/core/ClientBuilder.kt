@@ -16,9 +16,11 @@
 
 package com.davils.kredis.core
 
+import com.davils.knot.failure.FailureHandler
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.dsl.ValidatingBuilder
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.connection.ConnectionBuilder
 import com.davils.kredis.core.connection.ConnectionConfiguration
@@ -45,7 +47,8 @@ import kotlin.time.Duration
 
 /**
  * Describes a client: its name, its server, TLS, credentials, connections, pool, resilience, limits, replicas, client
- * tracking and telemetry. Every problem of the description is reported at once when the client is built.
+ * tracking, telemetry, logger and failure handler. Every problem of the description is reported at once when the client
+ * is built.
  *
  * @since 1.0.0
  */
@@ -126,6 +129,37 @@ public class ClientBuilder internal constructor() : ValidatingBuilder<ClientConf
      * @since 1.0.0
      */
     public var reauthentication: Duration? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The logger the client writes to, [Logger.None] by default, which writes nothing. The records go to its child
+     * `kredis.client`: connections, replicas and reauthentication at `Info` and `Debug`, their failures at `Warn` and
+     * unexpected failures of the background work at `Error`. A record names the client, the node, the connection and
+     * the kind of the failure, never a key, a value, a payload or a secret, and needs no event bus. A logger must not
+     * block; one that throws never breaks the client.
+     *
+     * @since 2.0.0
+     */
+    public var logger: Logger = Logger.None
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The failure handler of Knot that receives the unexpected failures of the background work of the client, or
+     * `null` to only log them, the default. The eviction of the pool, the heartbeat, the probe of the replicas, the
+     * reauthentication and the reader of a connection report from the origins `redis-client-eviction`,
+     * `redis-client-heartbeat`, `redis-client-replicas`, `redis-client-reauthentication` and `redis-client-reader`.
+     * An expected failure stays an `Outcome` and never goes there. The handler gets the exception as it was thrown,
+     * whose message may hold what foreign code put into it. The client never closes the handler.
+     *
+     * @since 2.0.0
+     */
+    public var failures: FailureHandler? = null
         set(value) {
             checkOpen()
             field = value

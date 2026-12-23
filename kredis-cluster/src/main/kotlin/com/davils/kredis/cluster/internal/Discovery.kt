@@ -95,14 +95,7 @@ internal class Discovery(
     fun requestRefresh() {
         pending.store(true)
         if (cooling.load() || !refreshing.compareAndSet(expectedValue = false, newValue = true)) return
-        scope.launch {
-            try {
-                pending.store(false)
-                refresh()
-            } finally {
-                refreshing.store(false)
-            }
-        }
+        scope.launch { telemetry.guarded(Telemetry.DISCOVERY) { requested() } }
     }
 
     fun moved(slot: Int, owner: ServerAddress) {
@@ -122,6 +115,15 @@ internal class Discovery(
 
     private fun isAdmitted(target: ServerAddress, mapped: ServerAddress): Boolean =
         mapped != target || mapped in known.load()
+
+    private suspend fun requested() {
+        try {
+            pending.store(false)
+            refresh()
+        } finally {
+            refreshing.store(false)
+        }
+    }
 
     private suspend fun refreshOnce() {
         val seen = generation.load()
@@ -187,7 +189,12 @@ internal class Discovery(
 
     private fun mapped(address: ServerAddress): ServerAddress {
         val map = configuration.addressMap
-        return isolated { map.map(address) }.getOrNull() ?: address
+        val mapped = isolated { map.map(address) }.onFailure(::unexpected)
+        return mapped.getOrNull() ?: address
+    }
+
+    private fun unexpected(cause: Throwable) {
+        telemetry.unexpected(Telemetry.DISCOVERY, cause)
     }
 
     private fun applied(topology: Topology) {

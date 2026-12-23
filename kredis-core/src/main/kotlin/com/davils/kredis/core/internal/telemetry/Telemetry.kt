@@ -14,14 +14,18 @@
  * limitations under the License.
  */
 
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.kredis.core.internal.telemetry
 
 import com.davils.kollect.core.trace.Span
 import com.davils.kollect.core.trace.SpanKind
 import com.davils.kollect.core.trace.SpanOutcome
 import com.davils.konfetti.core.publish.Emitter
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.ClientConfiguration
+import com.davils.kredis.core.Reporter
 import com.davils.kredis.core.ServerInfo
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.FailureClass
@@ -41,6 +45,15 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
     private val meters: Meters? = settings.meters?.let(::Meters)
 
     private val emitter: Emitter<ClientEvent>? = settings.events?.let { bus -> Emitter(bus, ClientEvent.TOPIC) }
+
+    private val reporter = Reporter(
+        root = configuration.logger,
+        failures = configuration.failures,
+        component = COMPONENT,
+        name = client,
+    )
+
+    private val log = ClientLog(reporter)
 
     private val address = configuration.endpoint.address
 
@@ -101,6 +114,10 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
         onDropped.load().invoke()
     }
 
+    override fun unreadable(cause: Throwable) {
+        unexpected(READER, cause)
+    }
+
     override fun opened(node: String, connection: Long, info: ServerInfo, duration: Duration) {
         if (node == primary) lastOpen.store(null)
         meters?.run { connects.with(client, node, OPENED).record(duration) }
@@ -136,6 +153,10 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
         emit { ClientEvent.ReplicaChanged(client, node, isServing) }
     }
 
+    fun unexpected(loop: String, cause: Throwable) {
+        reporter.unexpected(loop, cause)
+    }
+
     fun closed() {
         emit { ClientEvent.Closed(client) }
     }
@@ -162,7 +183,9 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
     }
 
     private fun emit(event: () -> ClientEvent) {
-        emitter?.emit(event)
+        val published = event()
+        log.write(published)
+        emitter?.emit { published }
     }
 
     private fun outcomeOf(result: Outcome<*, ClientFailure>?): String = when (result) {
@@ -177,6 +200,8 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
     }
 
     private companion object {
+        private const val COMPONENT: String = "client"
+        private const val READER: String = "reader"
         private const val SYSTEM: String = "db.system.name"
         private const val REDIS: String = "redis"
         private const val OPERATION_NAME: String = "db.operation.name"

@@ -58,7 +58,7 @@ pluginManagement {
 }
 
 plugins {
-    id("com.davils.kreate.settings") version "5.7.2"
+    id("com.davils.kreate.settings") version "5.12.0"
 }
 
 pluginManagement.repositories {
@@ -105,8 +105,6 @@ include(":kredis-serialization")
 include(":kredis-cache")
 include(":kredis-scripting")
 include(":kredis-pubsub")
-include(":kredis-shutdown")
-include(":kredis-kheck")
 include(":kredis-environment")
 include(":kredis-probabilistic")
 include(":kredis-timeseries")

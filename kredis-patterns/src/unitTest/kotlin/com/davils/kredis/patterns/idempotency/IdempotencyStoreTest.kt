@@ -18,6 +18,7 @@ package com.davils.kredis.patterns.idempotency
 
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.validation.report.ValidationException
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.core.command.Value
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Reply
@@ -255,6 +256,7 @@ class IdempotencyStoreTest : FunSpec({
             shouldThrow<IllegalStateException> { builder.retention = 1.seconds }
             shouldThrow<IllegalStateException> { builder.meters = null }
             shouldThrow<IllegalStateException> { builder.events = null }
+            shouldThrow<IllegalStateException> { builder.logger = Logger.None }
         }
     }
 

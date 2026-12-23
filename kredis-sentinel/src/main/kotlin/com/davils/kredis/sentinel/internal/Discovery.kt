@@ -96,13 +96,7 @@ internal class Discovery(
 
     fun requestRefresh() {
         if (!refreshing.compareAndSet(expectedValue = false, newValue = true)) return
-        scope.launch {
-            try {
-                resolve()
-            } finally {
-                refreshing.store(false)
-            }
-        }
+        scope.launch { telemetry.guarded(Telemetry.DISCOVERY) { requested() } }
     }
 
     fun close() {
@@ -110,6 +104,14 @@ internal class Discovery(
         sentinels.values.forEach(SentinelPeer::close)
         sentinels.clear()
         current.exchange(null)?.close()
+    }
+
+    private suspend fun requested() {
+        try {
+            resolve()
+        } finally {
+            refreshing.store(false)
+        }
     }
 
     private suspend fun located(): Outcome<DataPeer, ClientFailure> {
@@ -156,14 +158,17 @@ internal class Discovery(
         return peer.primary == primary && isListed
     }
 
-    private fun built(primary: ServerAddress, replicas: List<ServerAddress>): DataPeer? =
-        isolated { connector.data(primary, replicas) }.getOrNull()
+    private fun built(primary: ServerAddress, replicas: List<ServerAddress>): DataPeer? {
+        val connected = isolated { connector.data(primary, replicas) }.onFailure(::unexpected)
+        return connected.getOrNull()
+    }
 
     private suspend fun replicasConfirmed(replicas: List<ServerAddress>): List<ServerAddress> =
         replicas.filter { replica -> isReplica(replica) }
 
     private suspend fun isReplica(address: ServerAddress): Boolean {
-        val probe = isolated { connector.probe(address) }.getOrNull() ?: return false
+        val probed = isolated { connector.probe(address) }.onFailure(::unexpected)
+        val probe = probed.getOrNull() ?: return false
         val role = probe.execute(SentinelCommands.role).getOrNull()
         probe.close()
         return role in SentinelCommands.REPLICAS
@@ -171,7 +176,8 @@ internal class Discovery(
 
     private fun isAccepted(address: ServerAddress): Boolean {
         val accepts = configuration.acceptance
-        return isolated { accepts(address) }.getOrNull() == true
+        val accepted = isolated { accepts(address) }.onFailure(::unexpected)
+        return accepted.getOrNull() == true
     }
 
     private suspend fun replicasOf(sentinel: SentinelPeer, primary: ServerAddress): List<ServerAddress> {
@@ -214,6 +220,10 @@ internal class Discovery(
         listOfNotNull(peer, previous).forEach(DataPeer::close)
     }
 
+    private fun unexpected(cause: Throwable) {
+        telemetry.unexpected(Telemetry.DISCOVERY, cause)
+    }
+
     private fun unresolved(failure: ClientFailure) {
         failed.store(true)
         telemetry.unresolved(failure)
@@ -222,7 +232,7 @@ internal class Discovery(
     private fun sentinelAt(address: ServerAddress): SentinelPeer {
         val peer = sentinels.computeIfAbsent(address) { missing ->
             val built = connector.sentinel(missing)
-            scope.launch { watched(built) }
+            scope.launch { telemetry.guarded(Telemetry.SWITCHES) { watched(built) } }
             built
         }
         if (closed.load()) closedLate(address, peer)
@@ -245,7 +255,8 @@ internal class Discovery(
 
     private fun mapped(address: ServerAddress): ServerAddress {
         val map = configuration.addressMap
-        return isolated { map.map(address) }.getOrNull() ?: address
+        val mapped = isolated { map.map(address) }.onFailure(::unexpected)
+        return mapped.getOrNull() ?: address
     }
 
     companion object {

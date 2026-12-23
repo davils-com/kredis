@@ -16,6 +16,7 @@
 
 package com.davils.kredis.patterns.queue
 
+import com.davils.knot.failure.FailureHandler
 import com.davils.kollect.core.MeterRegistry
 import com.davils.konfetti.core.EventBus
 import com.davils.kontinuity.core.backoff.Backoff
@@ -24,6 +25,7 @@ import com.davils.kontinuity.core.backoff.exponential
 import com.davils.kontinuity.core.backoff.jittered
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
+import com.davils.kore.kheck.Logger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -31,8 +33,8 @@ import kotlin.time.TimeSource
 
 /**
  * Describes a [Queue]: its name, the consumer group and the consumer that reads it, how it reads, when an entry is
- * delivered again and when it becomes a dead letter. A [name] and a [consumer] are required. Kredis never logs; no
- * report carries a payload.
+ * delivered again and when it becomes a dead letter. A [name] and a [consumer] are required. No report
+ * carries a payload.
  *
  * @since 1.0.0
  */
@@ -191,6 +193,35 @@ public class QueueBuilder internal constructor() : ValidatingBuilder<QueueConfig
      * @since 1.0.0
      */
     public var events: EventBus? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The logger the queue writes to, [Logger.None] by default, which writes nothing. The records go to its child
+     * `kredis.patterns`: an interrupted consumer and a dead letter at `Warn` and unexpected failures of a consumer at
+     * `Error`. A record names the queue, never a payload, and needs no event bus. A logger must not block; one that
+     * throws never breaks the queue.
+     *
+     * @since 2.0.0
+     */
+    public var logger: Logger = Logger.None
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The failure handler of Knot that receives the unexpected failures of a consumer, from the origin
+     * `redis-patterns-consumer`, or `null` to only log them, the default. A codec that throws counts as one, besides
+     * the dead letter; a failure that ends the consumer reaches its collector as well. An expected failure, such as a
+     * broken connection, never goes there. The handler gets the exception as it was thrown, whose message may hold a
+     * part of the payload. The queue never closes the handler.
+     *
+     * @since 2.0.0
+     */
+    public var failures: FailureHandler? = null
         set(value) {
             checkOpen()
             field = value

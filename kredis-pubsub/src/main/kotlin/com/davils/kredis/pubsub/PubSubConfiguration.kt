@@ -16,11 +16,13 @@
 
 package com.davils.kredis.pubsub
 
+import com.davils.knot.failure.FailureHandler
 import com.davils.kollect.core.MeterRegistry
 import com.davils.konfetti.core.EventBus
 import com.davils.kontinuity.core.backoff.Backoff
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kore.kheck.Logger
 
 /**
  * The configuration of a [PubSub] as [PubSubBuilder] describes it.
@@ -62,6 +64,20 @@ public class PubSubConfiguration internal constructor(builder: PubSubBuilder) : 
      * @since 1.0.0
      */
     public val events: EventBus? = builder.events
+
+    /**
+     * The logger the Pub/Sub writes to.
+     *
+     * @since 2.0.0
+     */
+    public val logger: Logger = builder.logger
+
+    /**
+     * The handler of the unexpected failures of the background work, or `null`.
+     *
+     * @since 2.0.0
+     */
+    public val failures: FailureHandler? = builder.failures
 
     override fun ValidationScope.validate() {
         if (bufferCapacity !in 1..PubSubBuilder.MAX_BUFFER_CAPACITY) {

@@ -26,7 +26,8 @@ import kotlin.time.TimeSource
 
 /**
  * Decides where a client reports what it does: the meters of kollect, the spans of a tracer and the events of a
- * konfetti bus. Kredis never logs; every report is free of keys, values, payloads and secrets.
+ * konfetti bus. Every report is free of keys, values, payloads and secrets. Logging needs none of them; it is set with
+ * `ClientBuilder.logger`.
  *
  * @since 1.0.0
  */

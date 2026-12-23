@@ -20,6 +20,7 @@ import com.davils.kollect.core.MeterRegistry
 import com.davils.konfetti.core.EventBus
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.patterns.ViolationCodes
 import com.davils.kredis.patterns.internal.Rules.lasting
 import com.davils.kredis.patterns.internal.Rules.prefixed
@@ -65,6 +66,13 @@ public class IdempotencyConfiguration internal constructor(builder: IdempotencyB
      * @since 1.0.0
      */
     public val events: EventBus? = builder.events
+
+    /**
+     * The logger the store writes to.
+     *
+     * @since 2.0.0
+     */
+    public val logger: Logger = builder.logger
 
     override fun ValidationScope.validate() {
         prefixed(::prefix, prefix)

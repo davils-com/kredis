@@ -183,6 +183,7 @@ public class Client internal constructor(
             configuration = configuration,
             pool = pool,
             router = router,
+            telemetry = telemetry,
             connections = ::living,
             reauthenticate = ::reauthenticate,
         ).start()

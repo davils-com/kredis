@@ -13,18 +13,30 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(DavilsInternal::class)
 
 package com.davils.kredis.pubsub.internal
 
 import com.davils.kollect.core.meter.Counter
 import com.davils.kollect.core.meter.UpDownCounter
 import com.davils.konfetti.core.publish.Emitter
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kredis.core.Protocol
+import com.davils.kredis.core.Reporter
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.pubsub.PubSubConfiguration
 import com.davils.kredis.pubsub.PubSubEvent
 
 internal class Telemetry(configuration: PubSubConfiguration, private val client: String) {
+    private val reporter = Reporter(
+        root = configuration.logger,
+        failures = configuration.failures,
+        component = COMPONENT,
+        name = client,
+    )
+
+    private val log = PubSubLog(reporter)
+
     private val meters: Meters? = configuration.meters?.let(::Meters)
 
     private val deliveries: Counter? = meters?.run { messages.with(client) }
@@ -71,11 +83,23 @@ internal class Telemetry(configuration: PubSubConfiguration, private val client:
         emit { PubSubEvent.Unsupported(client, protocol) }
     }
 
+    fun unexpected(loop: String, cause: Throwable) {
+        reporter.unexpected(loop, cause)
+    }
+
     fun closed() {
         emit { PubSubEvent.Closed(client) }
     }
 
     private fun emit(event: () -> PubSubEvent) {
-        emitter?.emit(event)
+        val published = event()
+        log.write(published)
+        emitter?.emit { published }
+    }
+
+    companion object {
+        const val SUBSCRIPTIONS: String = "subscriptions"
+
+        private const val COMPONENT: String = "pubsub"
     }
 }

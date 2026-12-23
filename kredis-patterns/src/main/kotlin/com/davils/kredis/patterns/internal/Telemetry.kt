@@ -13,9 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(DavilsInternal::class)
 
 package com.davils.kredis.patterns.internal
 
+import com.davils.knot.failure.FailureHandler
 import com.davils.kollect.core.Family
 import com.davils.kollect.core.MeterRegistry
 import com.davils.kollect.core.meter.Counter
@@ -23,6 +25,9 @@ import com.davils.kollect.core.meter.UpDownCounter
 import com.davils.kollect.core.orThrow
 import com.davils.konfetti.core.EventBus
 import com.davils.konfetti.core.publish.Emitter
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.kheck.Logger
+import com.davils.kredis.core.Reporter
 import com.davils.kredis.patterns.PatternEvent
 
 internal class Telemetry(
@@ -30,6 +35,8 @@ internal class Telemetry(
     val source: String,
     registry: MeterRegistry?,
     bus: EventBus?,
+    logger: Logger = Logger.None,
+    failures: FailureHandler? = null,
 ) {
     private val operations: Family<Counter>? = registry?.run {
         val registration = counter(OPERATIONS) {
@@ -46,6 +53,10 @@ internal class Telemetry(
         registration.orThrow()
     }
 
+    private val reporter = Reporter(root = logger, failures = failures, component = COMPONENT, name = source)
+
+    private val log = PatternLog(reporter)
+
     private val emitter: Emitter<PatternEvent>? = bus?.let { present -> Emitter(present, PatternEvent.TOPIC) }
 
     fun counted(outcome: String) {
@@ -60,7 +71,13 @@ internal class Telemetry(
     }
 
     fun emit(event: () -> PatternEvent) {
-        emitter?.emit(event)
+        val published = event()
+        log.write(published)
+        emitter?.emit { published }
+    }
+
+    fun unexpected(loop: String, cause: Throwable) {
+        reporter.unexpected(loop, cause)
     }
 
     companion object {
@@ -70,6 +87,8 @@ internal class Telemetry(
         const val RATE_LIMIT: String = "rate-limit"
         const val IDEMPOTENCY: String = "idempotency"
         const val QUEUE: String = "queue"
+        const val CONSUMER: String = "consumer"
+        private const val COMPONENT: String = "patterns"
         private const val PATTERN: String = "pattern"
         private const val OUTCOME: String = "outcome"
     }

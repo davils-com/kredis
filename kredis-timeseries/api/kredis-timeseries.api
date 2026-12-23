@@ -200,7 +200,7 @@ public final class com/davils/kredis/timeseries/option/SeriesAggregation : java/
 	public static fun values ()[Lcom/davils/kredis/timeseries/option/SeriesAggregation;
 }
 
-public abstract interface com/davils/kredis/timeseries/option/SeriesBound {
+public abstract interface class com/davils/kredis/timeseries/option/SeriesBound {
 }
 
 public final class com/davils/kredis/timeseries/option/SeriesBound$At : com/davils/kredis/timeseries/option/SeriesBound {
@@ -241,7 +241,7 @@ public final class com/davils/kredis/timeseries/option/SeriesEncoding : java/lan
 	public static fun values ()[Lcom/davils/kredis/timeseries/option/SeriesEncoding;
 }
 
-public abstract interface com/davils/kredis/timeseries/option/SeriesLabels {
+public abstract interface class com/davils/kredis/timeseries/option/SeriesLabels {
 }
 
 public final class com/davils/kredis/timeseries/option/SeriesLabels$All : com/davils/kredis/timeseries/option/SeriesLabels {
@@ -319,7 +319,7 @@ public final class com/davils/kredis/timeseries/option/SeriesRangeBuilder : com/
 	public final fun values (Lkotlin/ranges/ClosedFloatingPointRange;)V
 }
 
-public abstract interface com/davils/kredis/timeseries/option/SeriesTimestamp {
+public abstract interface class com/davils/kredis/timeseries/option/SeriesTimestamp {
 }
 
 public final class com/davils/kredis/timeseries/option/SeriesTimestamp$At : com/davils/kredis/timeseries/option/SeriesTimestamp {

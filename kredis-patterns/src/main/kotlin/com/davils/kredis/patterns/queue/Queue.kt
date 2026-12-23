@@ -67,6 +67,8 @@ public class Queue<V> internal constructor(
         source = configuration.name,
         registry = configuration.meters,
         bus = configuration.events,
+        logger = configuration.logger,
+        failures = configuration.failures,
     )
 
     private val graveyard = Graveyard(

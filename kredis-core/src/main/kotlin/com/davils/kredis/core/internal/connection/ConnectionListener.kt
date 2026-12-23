@@ -24,4 +24,6 @@ internal interface ConnectionListener {
     fun lost(node: String, connection: Long, failure: ClientFailure)
 
     fun pushDropped(connection: Long)
+
+    fun unreadable(cause: Throwable)
 }

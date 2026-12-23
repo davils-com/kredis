@@ -17,6 +17,7 @@
 package com.davils.kredis.patterns.lock
 
 import com.davils.kore.core.validation.report.ValidationException
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.fixture.fake.FakeCommands
 import com.davils.kredis.patterns.Limits
 import com.davils.kredis.patterns.ViolationCodes
@@ -117,6 +118,7 @@ class LocksBuilderTest : FunSpec({
             shouldThrow<IllegalStateException> { builder.timeSource = kotlin.time.TimeSource.Monotonic }
             shouldThrow<IllegalStateException> { builder.meters = null }
             shouldThrow<IllegalStateException> { builder.events = null }
+            shouldThrow<IllegalStateException> { builder.logger = Logger.None }
         }
 
         test("closes the options of an election once they are built") {

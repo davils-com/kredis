@@ -145,9 +145,12 @@ public class Cluster internal constructor(
 
     init {
         configuration.seeds.forEach(peers::at)
-        Ticker.start(scope = scope, interval = configuration.refreshInterval, initialDelay = Duration.ZERO) {
-            discovery.refresh()
-        }
+        Ticker.start(
+            scope = scope,
+            interval = configuration.refreshInterval,
+            initialDelay = Duration.ZERO,
+            onFailure = { cause -> telemetry.unexpected(Telemetry.DISCOVERY, cause) },
+        ) { discovery.refresh() }
     }
 
     /**

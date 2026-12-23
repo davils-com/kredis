@@ -35,26 +35,39 @@ private const val RUNS: Int = 3
 @OptIn(DavilsInternal::class, ExperimentalAtomicApi::class, ExperimentalCoroutinesApi::class)
 class TickerTest : FunSpec({
     context("a ticker").config(coroutineTestScope = true) {
-        test("runs again after a run that failed") {
+        test("reports a run that failed and runs again") {
             val runs = AtomicInt(0)
-            Ticker.start(backgroundScope, interval = 1.seconds) {
+            val causes = mutableListOf<String?>()
+            Ticker.start(
+                scope = backgroundScope,
+                interval = 1.seconds,
+                onFailure = { cause -> causes += cause.message },
+            ) {
                 runs += 1
                 error("a failing run")
             }
             testScheduler.advanceTimeBy(RUNS.seconds + 1.seconds / 2)
             runs.load() shouldBe RUNS
+            causes shouldBe List(RUNS) { "a failing run" }
         }
 
         test("stops once a run cancelled its scope") {
             val scope = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext[Job]))
             val runs = AtomicInt(0)
-            val job = Ticker.start(scope, interval = 1.seconds, initialDelay = 0.seconds) {
+            val causes = mutableListOf<Throwable>()
+            val job = Ticker.start(
+                scope = scope,
+                interval = 1.seconds,
+                initialDelay = 0.seconds,
+                onFailure = causes::add,
+            ) {
                 runs += 1
                 scope.cancel()
             }
             testScheduler.advanceTimeBy(RUNS.seconds)
             runs.load() shouldBe 1
             job.isCancelled shouldBe true
+            causes shouldBe emptyList()
         }
     }
 })

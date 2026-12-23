@@ -18,6 +18,7 @@
 
 package com.davils.kredis.cluster
 
+import com.davils.knot.failure.FailureHandler
 import com.davils.kollect.core.MeterRegistry
 import com.davils.konfetti.core.EventBus
 import com.davils.konnect.core.port.Port
@@ -26,6 +27,7 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.core.ClientBuilder
 import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.endpoint.Host
@@ -115,6 +117,20 @@ public class ClusterConfiguration internal constructor(builder: ClusterBuilder) 
      * @since 1.0.0
      */
     public val events: EventBus? = builder.events
+
+    /**
+     * The logger the cluster writes to.
+     *
+     * @since 2.0.0
+     */
+    public val logger: Logger = builder.logger
+
+    /**
+     * The handler of the unexpected failures of the background work, or `null`.
+     *
+     * @since 2.0.0
+     */
+    public val failures: FailureHandler? = builder.failures
 
     override fun ValidationScope.validate() {
         if (name.length > ClusterBuilder.MAX_NAME_LENGTH || InstanceName.ofOrNull(name) == null) {

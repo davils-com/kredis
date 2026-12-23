@@ -18,6 +18,7 @@ package com.davils.kredis.patterns.queue
 
 import com.davils.kontinuity.core.backoff.fixed
 import com.davils.kore.core.validation.report.ValidationException
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.patterns.Limits
 import com.davils.kredis.patterns.ViolationCodes
 import io.kotest.assertions.throwables.shouldThrow
@@ -152,6 +153,8 @@ class QueueBuilderTest : FunSpec({
                 { builder.timeSource = TimeSource.Monotonic },
                 { builder.meters = null },
                 { builder.events = null },
+                { builder.logger = Logger.None },
+                { builder.failures = null },
             ).forEach { change -> shouldThrow<IllegalStateException> { change() } }
         }
 

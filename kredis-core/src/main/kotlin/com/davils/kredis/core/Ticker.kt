@@ -26,7 +26,7 @@ import kotlin.time.Duration
 
 /**
  * Runs an action again and again in a scope of the caller: after [initialDelay] and then [interval] after the end of
- * the previous run. A run that fails is contained, so the next one still runs; nothing outlives the scope.
+ * the previous run. A run that fails is reported and contained, so the next one still runs; nothing outlives the scope.
  *
  * @since 1.0.0
  */
@@ -38,6 +38,7 @@ public object Ticker {
      * @param scope the scope the ticker runs in; cancelling it stops the ticker.
      * @param interval the pause after every run.
      * @param initialDelay the pause before the first run; [interval] by default.
+     * @param onFailure is told what a run threw; it must not throw itself.
      * @param action the action.
      * @return the job of the ticker.
      * @since 1.0.0
@@ -46,11 +47,12 @@ public object Ticker {
         scope: CoroutineScope,
         interval: Duration,
         initialDelay: Duration = interval,
+        onFailure: (Throwable) -> Unit,
         action: suspend () -> Unit,
     ): Job = scope.launch {
         delay(initialDelay)
         while (true) {
-            attempted { action() }
+            attempted { action() }.onFailure(onFailure)
             delay(interval)
         }
     }

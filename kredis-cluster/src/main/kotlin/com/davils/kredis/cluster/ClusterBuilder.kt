@@ -18,12 +18,14 @@
 
 package com.davils.kredis.cluster
 
+import com.davils.knot.failure.FailureHandler
 import com.davils.kollect.core.MeterRegistry
 import com.davils.konfetti.core.EventBus
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.dsl.ValidatingBuilder
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.core.ClientBuilder
 import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.endpoint.AddressMapBuilder
@@ -153,6 +155,36 @@ public class ClusterBuilder internal constructor() : ValidatingBuilder<ClusterCo
      * @since 1.0.0
      */
     public var events: EventBus? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The logger the cluster writes to, [Logger.None] by default, which writes nothing. The records go to its child
+     * `kredis.cluster`: the close at `Info`, topologies and redirects at `Debug`, refused redirects and failed
+     * refreshes at `Warn` and unexpected failures of the background work at `Error`. A record never names a key and
+     * needs no event bus. The client of every node uses it as well unless [node] sets another one. A logger must not
+     * block; one that throws never breaks the cluster.
+     *
+     * @since 2.0.0
+     */
+    public var logger: Logger = Logger.None
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The failure handler of Knot that receives the unexpected failures of the discovery of the topology, from the
+     * origin `redis-cluster-discovery`, or `null` to only log them, the default. An address map that throws counts as
+     * one. An expected failure stays an `Outcome` and never goes there. The handler gets the exception as it was
+     * thrown, whose message may hold what foreign code put into it. The client of every node uses it as well unless
+     * [node] sets another one. The cluster never closes the handler.
+     *
+     * @since 2.0.0
+     */
+    public var failures: FailureHandler? = null
         set(value) {
             checkOpen()
             field = value

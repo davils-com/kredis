@@ -21,6 +21,7 @@ import com.davils.konfetti.testing.testEventBus
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kore.core.validation.violation.ViolationCode
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.core.endpoint.AddressMap
 import com.davils.kredis.core.endpoint.AddressMapBuilder
 import com.davils.kredis.core.endpoint.AddressTable
@@ -157,6 +158,8 @@ class SentinelBuilderTest : FunSpec({
             shouldThrow<IllegalStateException> { builder.addressMap = AddressMap.Identity }
             shouldThrow<IllegalStateException> { builder.meters = null }
             shouldThrow<IllegalStateException> { builder.events = null }
+            shouldThrow<IllegalStateException> { builder.logger = Logger.None }
+            shouldThrow<IllegalStateException> { builder.failures = null }
             shouldThrow<IllegalStateException> { origins.single().to(HOST) }
             origins.single().toString() shouldBe "Origin"
         }

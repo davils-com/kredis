@@ -22,12 +22,16 @@ kreate {
     project {
         description = "The Redis client of Kredis: its own RESP2 and RESP3 protocol over a non-blocking socket with " +
             "TLS through krypt, coroutine-native commands with typed failures, pipelines, transactions, pools, " +
-            "replicas, client-side caching, resilience through kontinuity and telemetry through kollect."
+            "replicas, client-side caching, resilience through kontinuity, telemetry through kollect, logging through " +
+            "kore-kheck and failure handling and coordinated shutdown through Knot."
     }
 }
 
 dependencies {
     api(libs.kore.core)
+    api(libs.kore.kheck)
+    api(libs.knot.failure)
+    api(libs.knot.shutdown)
     api(libs.krypt.core)
     api(libs.krypt.tls)
     api(libs.krypt.keystore)

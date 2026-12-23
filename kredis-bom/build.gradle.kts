@@ -38,8 +38,6 @@ dependencies {
         api(project(":kredis-serialization"))
         api(project(":kredis-cache"))
         api(project(":kredis-patterns"))
-        api(project(":kredis-shutdown"))
-        api(project(":kredis-kheck"))
         api(project(":kredis-environment"))
     }
 }

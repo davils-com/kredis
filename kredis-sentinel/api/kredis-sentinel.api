@@ -28,6 +28,8 @@ public final class com/davils/kredis/sentinel/SentinelBuilder : com/davils/kore/
 	protected fun assemble ()Lcom/davils/kredis/sentinel/SentinelConfiguration;
 	public final fun getAddressMap ()Lcom/davils/kredis/core/endpoint/AddressMap;
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getFailures ()Lcom/davils/knot/failure/FailureHandler;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
 	public final fun getMaster ()Ljava/lang/String;
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
 	public final fun getName ()Ljava/lang/String;
@@ -40,6 +42,8 @@ public final class com/davils/kredis/sentinel/SentinelBuilder : com/davils/kore/
 	public final fun sentinelNode (Lkotlin/jvm/functions/Function1;)V
 	public final fun setAddressMap (Lcom/davils/kredis/core/endpoint/AddressMap;)V
 	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
+	public final fun setFailures (Lcom/davils/knot/failure/FailureHandler;)V
+	public final fun setLogger (Lcom/davils/kore/kheck/Logger;)V
 	public final fun setMaster (Ljava/lang/String;)V
 	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
 	public final fun setName (Ljava/lang/String;)V
@@ -55,6 +59,8 @@ public final class com/davils/kredis/sentinel/SentinelBuilder$Companion {
 public final class com/davils/kredis/sentinel/SentinelConfiguration : com/davils/kore/core/validation/Validatable {
 	public final fun getAddressMap ()Lcom/davils/kredis/core/endpoint/AddressMap;
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getFailures ()Lcom/davils/knot/failure/FailureHandler;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
 	public final fun getMaster ()Ljava/lang/String;
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
 	public final fun getName ()Ljava/lang/String;
@@ -65,7 +71,7 @@ public final class com/davils/kredis/sentinel/SentinelConfiguration : com/davils
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kredis/sentinel/SentinelEvent : com/davils/konfetti/core/Event {
+public abstract interface class com/davils/kredis/sentinel/SentinelEvent : com/davils/konfetti/core/Event {
 	public static final field Companion Lcom/davils/kredis/sentinel/SentinelEvent$Companion;
 	public abstract fun getSentinel ()Ljava/lang/String;
 }
@@ -117,6 +123,11 @@ public final class com/davils/kredis/sentinel/SentinelEvent$Unresolved : com/dav
 	public fun getSentinel ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/sentinel/SentinelShutdownsKt {
+	public static final fun redis-exY8QGI (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/sentinel/Sentinel;JLjava/lang/String;)V
+	public static synthetic fun redis-exY8QGI$default (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/sentinel/Sentinel;JLjava/lang/String;ILjava/lang/Object;)V
 }
 
 public final class com/davils/kredis/sentinel/SentinelsKt {

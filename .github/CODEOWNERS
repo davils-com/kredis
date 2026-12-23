@@ -16,8 +16,6 @@
 /kredis-serialization/api/              @davils-com/maintainers
 /kredis-cache/api/                      @davils-com/maintainers
 /kredis-patterns/api/                   @davils-com/maintainers
-/kredis-shutdown/api/                   @davils-com/maintainers
-/kredis-kheck/api/                      @davils-com/maintainers
 /kredis-environment/api/                @davils-com/maintainers
 
 # Anything that decides what CI trusts or what leaves the build.

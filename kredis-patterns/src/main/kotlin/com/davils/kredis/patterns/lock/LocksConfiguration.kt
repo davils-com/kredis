@@ -20,6 +20,7 @@ import com.davils.kollect.core.MeterRegistry
 import com.davils.konfetti.core.EventBus
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.patterns.ViolationCodes
 import com.davils.kredis.patterns.internal.Rules
 import com.davils.kredis.patterns.internal.Rules.lasting
@@ -99,6 +100,13 @@ public class LocksConfiguration internal constructor(builder: LocksBuilder) : Va
      * @since 1.0.0
      */
     public val events: EventBus? = builder.events
+
+    /**
+     * The logger the locks writes to.
+     *
+     * @since 2.0.0
+     */
+    public val logger: Logger = builder.logger
 
     override fun ValidationScope.validate() {
         prefixed(::prefix, prefix)

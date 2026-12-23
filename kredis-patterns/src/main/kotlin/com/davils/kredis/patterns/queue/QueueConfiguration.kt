@@ -16,11 +16,13 @@
 
 package com.davils.kredis.patterns.queue
 
+import com.davils.knot.failure.FailureHandler
 import com.davils.kollect.core.MeterRegistry
 import com.davils.konfetti.core.EventBus
 import com.davils.kontinuity.core.backoff.Backoff
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.patterns.Limits
 import com.davils.kredis.patterns.ViolationCodes
 import com.davils.kredis.patterns.internal.Rules.counted
@@ -128,6 +130,20 @@ public class QueueConfiguration internal constructor(builder: QueueBuilder) : Va
      * @since 1.0.0
      */
     public val events: EventBus? = builder.events
+
+    /**
+     * The logger the queue writes to.
+     *
+     * @since 2.0.0
+     */
+    public val logger: Logger = builder.logger
+
+    /**
+     * The handler of the unexpected failures of the background work, or `null`.
+     *
+     * @since 2.0.0
+     */
+    public val failures: FailureHandler? = builder.failures
 
     override fun ValidationScope.validate() {
         prefixed(::prefix, prefix)

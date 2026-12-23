@@ -29,6 +29,8 @@ public final class com/davils/kredis/cluster/ClusterBuilder : com/davils/kore/co
 	protected fun assemble ()Lcom/davils/kredis/cluster/ClusterConfiguration;
 	public final fun getAddressMap ()Lcom/davils/kredis/core/endpoint/AddressMap;
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getFailures ()Lcom/davils/knot/failure/FailureHandler;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
 	public final fun getMaxRedirects ()I
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
 	public final fun getMinRefreshInterval-UwyO8pc ()J
@@ -42,6 +44,8 @@ public final class com/davils/kredis/cluster/ClusterBuilder : com/davils/kore/co
 	public static synthetic fun seed-CRs6AN8$default (Lcom/davils/kredis/cluster/ClusterBuilder;Ljava/lang/String;IILjava/lang/Object;)V
 	public final fun setAddressMap (Lcom/davils/kredis/core/endpoint/AddressMap;)V
 	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
+	public final fun setFailures (Lcom/davils/knot/failure/FailureHandler;)V
+	public final fun setLogger (Lcom/davils/kore/kheck/Logger;)V
 	public final fun setMaxRedirects (I)V
 	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
 	public final fun setMinRefreshInterval-LRDsOJo (J)V
@@ -60,6 +64,8 @@ public final class com/davils/kredis/cluster/ClusterBuilder$Companion {
 public final class com/davils/kredis/cluster/ClusterConfiguration : com/davils/kore/core/validation/Validatable {
 	public final fun getAddressMap ()Lcom/davils/kredis/core/endpoint/AddressMap;
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getFailures ()Lcom/davils/knot/failure/FailureHandler;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
 	public final fun getMaxRedirects ()I
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
 	public final fun getMinRefreshInterval-UwyO8pc ()J
@@ -72,7 +78,7 @@ public final class com/davils/kredis/cluster/ClusterConfiguration : com/davils/k
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kredis/cluster/ClusterEvent : com/davils/konfetti/core/Event {
+public abstract interface class com/davils/kredis/cluster/ClusterEvent : com/davils/konfetti/core/Event {
 	public static final field Companion Lcom/davils/kredis/cluster/ClusterEvent$Companion;
 	public abstract fun getCluster ()Ljava/lang/String;
 }
@@ -134,6 +140,11 @@ public final class com/davils/kredis/cluster/ClusterEvent$Refreshed : com/davils
 	public final fun getShards ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/cluster/ClusterShutdownsKt {
+	public static final fun redis-exY8QGI (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/cluster/Cluster;JLjava/lang/String;)V
+	public static synthetic fun redis-exY8QGI$default (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/cluster/Cluster;JLjava/lang/String;ILjava/lang/Object;)V
 }
 
 public final class com/davils/kredis/cluster/ClustersKt {

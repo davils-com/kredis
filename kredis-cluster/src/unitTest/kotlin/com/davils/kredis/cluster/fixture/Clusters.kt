@@ -24,6 +24,7 @@ import com.davils.kore.core.outcome.failureOrNull
 import com.davils.kore.core.outcome.getOrNull
 import com.davils.kredis.cluster.Cluster
 import com.davils.kredis.cluster.ClusterBuilder
+import com.davils.kredis.cluster.internal.PeerConnector
 import com.davils.kredis.cluster.topology.Topology
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.command.Key
@@ -50,7 +51,7 @@ internal fun TestScope.connectorOf(cluster: FakeCluster, isTls: Boolean = false)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun TestScope.clusterOf(
-    connector: FakeConnector,
+    connector: PeerConnector,
     configure: ClusterBuilder.() -> Unit = { seed(HOST, A.port) },
 ): Cluster {
     val builder = ClusterBuilder()

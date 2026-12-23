@@ -27,6 +27,8 @@ public final class com/davils/kredis/core/ClientBuilder : com/davils/kore/core/d
 	public final fun credentials (Ljava/lang/String;Lcom/davils/krypt/core/SecretText;)V
 	public final fun endpoint (Lkotlin/jvm/functions/Function1;)V
 	public final fun getCredentials ()Lcom/davils/kredis/core/credentials/CredentialsProvider;
+	public final fun getFailures ()Lcom/davils/knot/failure/FailureHandler;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getProtocol ()Lcom/davils/kredis/core/Protocol;
 	public final fun getReauthentication-FghU774 ()Lkotlin/time/Duration;
@@ -37,6 +39,8 @@ public final class com/davils/kredis/core/ClientBuilder : com/davils/kore/core/d
 	public final fun replicas (Lkotlin/jvm/functions/Function1;)V
 	public final fun resilience (Lkotlin/jvm/functions/Function1;)V
 	public final fun setCredentials (Lcom/davils/kredis/core/credentials/CredentialsProvider;)V
+	public final fun setFailures (Lcom/davils/knot/failure/FailureHandler;)V
+	public final fun setLogger (Lcom/davils/kore/kheck/Logger;)V
 	public final fun setName (Ljava/lang/String;)V
 	public final fun setPlaintextCredentialsAllowed (Z)V
 	public final fun setProtocol (Lcom/davils/kredis/core/Protocol;)V
@@ -54,7 +58,9 @@ public final class com/davils/kredis/core/ClientConfiguration : com/davils/kore/
 	public final fun getConnection ()Lcom/davils/kredis/core/connection/ConnectionConfiguration;
 	public final fun getCredentials ()Lcom/davils/kredis/core/credentials/CredentialsProvider;
 	public final fun getEndpoint ()Lcom/davils/kredis/core/endpoint/Endpoint;
+	public final fun getFailures ()Lcom/davils/knot/failure/FailureHandler;
 	public final fun getLimits ()Lcom/davils/kredis/core/reply/ReplyLimits;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getPool ()Lcom/davils/kredis/core/pool/PoolConfiguration;
 	public final fun getProtocol ()Lcom/davils/kredis/core/Protocol;
@@ -69,6 +75,11 @@ public final class com/davils/kredis/core/ClientConfiguration : com/davils/kore/
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
+public final class com/davils/kredis/core/ClientShutdownsKt {
+	public static final fun redis-exY8QGI (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/core/Client;JLjava/lang/String;)V
+	public static synthetic fun redis-exY8QGI$default (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/core/Client;JLjava/lang/String;ILjava/lang/Object;)V
+}
+
 public final class com/davils/kredis/core/ClientState : java/lang/Enum {
 	public static final field Closed Lcom/davils/kredis/core/ClientState;
 	public static final field Created Lcom/davils/kredis/core/ClientState;
@@ -80,6 +91,15 @@ public final class com/davils/kredis/core/ClientState : java/lang/Enum {
 
 public final class com/davils/kredis/core/ClientsKt {
 	public static final fun redis (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function1;)Lcom/davils/kredis/core/Client;
+}
+
+public final class com/davils/kredis/core/ConsumerShutdownsKt {
+	public static final fun consumer-exY8QGI (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lkotlinx/coroutines/Job;JLjava/lang/String;)V
+	public static synthetic fun consumer-exY8QGI$default (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lkotlinx/coroutines/Job;JLjava/lang/String;ILjava/lang/Object;)V
+}
+
+public final class com/davils/kredis/core/DrainsKt {
+	public static final fun drainedAndClosed-1Y68eR8 (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Ljava/lang/String;JLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)V
 }
 
 public final class com/davils/kredis/core/Limits {
@@ -112,6 +132,13 @@ public final class com/davils/kredis/core/Protocol : java/lang/Enum {
 	public static fun values ()[Lcom/davils/kredis/core/Protocol;
 }
 
+public final class com/davils/kredis/core/Reporter {
+	public fun <init> (Lcom/davils/kore/kheck/Logger;Lcom/davils/knot/failure/FailureHandler;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun guarded (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun unexpected (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public final fun write (Lcom/davils/kore/kheck/LogLevel;Lkotlin/jvm/functions/Function1;)V
+}
+
 public final class com/davils/kredis/core/ServerInfo {
 	public static final field Companion Lcom/davils/kredis/core/ServerInfo$Companion;
 	public static final field MAX_FIELD_LENGTH I
@@ -131,8 +158,8 @@ public final class com/davils/kredis/core/ServerInfo$Companion {
 
 public final class com/davils/kredis/core/Ticker {
 	public static final field INSTANCE Lcom/davils/kredis/core/Ticker;
-	public final fun start-vLdBGDU (Lkotlinx/coroutines/CoroutineScope;JJLkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/Job;
-	public static synthetic fun start-vLdBGDU$default (Lcom/davils/kredis/core/Ticker;Lkotlinx/coroutines/CoroutineScope;JJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/Job;
+	public final fun start-jKevqZI (Lkotlinx/coroutines/CoroutineScope;JJLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/Job;
+	public static synthetic fun start-jKevqZI$default (Lcom/davils/kredis/core/Ticker;Lkotlinx/coroutines/CoroutineScope;JJLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lkotlinx/coroutines/Job;
 }
 
 public final class com/davils/kredis/core/ViolationCodes {
@@ -158,7 +185,7 @@ public final class com/davils/kredis/core/ViolationCodes {
 	public final fun getTLS_UNVERIFIED-J_S2PC0 ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/core/codec/Codec {
+public abstract interface class com/davils/kredis/core/codec/Codec {
 	public abstract fun decode (Lkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/reply/DecodeResult;
 	public abstract fun encode (Ljava/lang/Object;)Lkotlinx/io/bytestring/ByteString;
 }
@@ -179,7 +206,7 @@ public final class com/davils/kredis/core/codec/Numbers {
 	public final fun text (D)Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/core/command/Argument {
+public abstract interface class com/davils/kredis/core/command/Argument {
 	public abstract fun getBytes ()Lkotlinx/io/bytestring/ByteString;
 }
 
@@ -209,7 +236,7 @@ public final class com/davils/kredis/core/command/BlockingCommand {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/core/command/BlockingCommands : com/davils/kredis/core/command/Commands {
+public abstract interface class com/davils/kredis/core/command/BlockingCommands : com/davils/kredis/core/command/Commands {
 	public abstract fun block (Lcom/davils/kredis/core/command/BlockingCommand;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -243,7 +270,7 @@ public final class com/davils/kredis/core/command/CommandFactoryKt {
 	public static synthetic fun command$default (Ljava/lang/String;Lcom/davils/kredis/core/reply/Decoder;Lcom/davils/kredis/core/command/Safety;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/kredis/core/command/Command;
 }
 
-public abstract interface com/davils/kredis/core/command/Commands {
+public abstract interface class com/davils/kredis/core/command/Commands {
 	public abstract fun execute (Lcom/davils/kredis/core/command/Command;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -399,7 +426,7 @@ public final class com/davils/kredis/core/connection/HeartbeatBuilder$Companion 
 	public final fun getDEFAULT_TIMEOUT-UwyO8pc ()J
 }
 
-public abstract interface com/davils/kredis/core/connection/Resolver {
+public abstract interface class com/davils/kredis/core/connection/Resolver {
 	public abstract fun resolve (Lcom/davils/kredis/core/endpoint/Host$Named;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -412,7 +439,7 @@ public final class com/davils/kredis/core/credentials/Credentials {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/core/credentials/CredentialsProvider {
+public abstract interface class com/davils/kredis/core/credentials/CredentialsProvider {
 	public static final field Companion Lcom/davils/kredis/core/credentials/CredentialsProvider$Companion;
 	public abstract fun credentials (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
@@ -421,7 +448,7 @@ public final class com/davils/kredis/core/credentials/CredentialsProvider$Compan
 	public final fun of (Lcom/davils/kredis/core/credentials/Credentials;)Lcom/davils/kredis/core/credentials/CredentialsProvider;
 }
 
-public abstract interface com/davils/kredis/core/endpoint/AddressMap {
+public abstract interface class com/davils/kredis/core/endpoint/AddressMap {
 	public static final field Companion Lcom/davils/kredis/core/endpoint/AddressMap$Companion;
 	public abstract fun map (Lcom/davils/kredis/core/endpoint/ServerAddress;)Lcom/davils/kredis/core/endpoint/ServerAddress;
 }
@@ -477,7 +504,7 @@ public final class com/davils/kredis/core/endpoint/EndpointBuilder : com/davils/
 public final class com/davils/kredis/core/endpoint/EndpointBuilder$Companion {
 }
 
-public abstract interface com/davils/kredis/core/endpoint/Host {
+public abstract interface class com/davils/kredis/core/endpoint/Host {
 	public static final field Companion Lcom/davils/kredis/core/endpoint/Host$Companion;
 	public abstract fun getAuthority ()Ljava/lang/String;
 }
@@ -544,7 +571,7 @@ public final class com/davils/kredis/core/execution/Transaction : com/davils/kre
 	public final fun watch (Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
-public abstract interface com/davils/kredis/core/execution/TransactionResult {
+public abstract interface class com/davils/kredis/core/execution/TransactionResult {
 }
 
 public final class com/davils/kredis/core/execution/TransactionResult$Aborted : com/davils/kredis/core/execution/TransactionResult {
@@ -568,7 +595,7 @@ public final class com/davils/kredis/core/execution/TransactionResult$Failed : c
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/core/failure/ClientFailure {
+public abstract interface class com/davils/kredis/core/failure/ClientFailure {
 	public abstract fun getClassification ()Lcom/davils/kredis/core/failure/FailureClass;
 	public abstract fun getMessage ()Ljava/lang/String;
 }
@@ -864,7 +891,7 @@ public final class com/davils/kredis/core/replica/ReplicasConfiguration : com/da
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kredis/core/reply/DecodeResult {
+public abstract interface class com/davils/kredis/core/reply/DecodeResult {
 }
 
 public final class com/davils/kredis/core/reply/DecodeResult$Decoded : com/davils/kredis/core/reply/DecodeResult {
@@ -883,7 +910,7 @@ public final class com/davils/kredis/core/reply/DecodeResult$Rejected : com/davi
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/core/reply/Decoder {
+public abstract interface class com/davils/kredis/core/reply/Decoder {
 	public abstract fun decode (Lcom/davils/kredis/core/reply/Reply;)Lcom/davils/kredis/core/reply/DecodeResult;
 }
 
@@ -915,7 +942,7 @@ public final class com/davils/kredis/core/reply/Fields {
 	public final fun textOf (Lcom/davils/kredis/core/reply/Reply;)Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/core/reply/Reply {
+public abstract interface class com/davils/kredis/core/reply/Reply {
 	public static final synthetic field Companion Lcom/davils/kredis/core/reply/Reply$Companion;
 }
 
@@ -1108,7 +1135,7 @@ public final class com/davils/kredis/core/resilience/ResilienceConfiguration : c
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kredis/core/telemetry/ClientEvent : com/davils/konfetti/core/Event {
+public abstract interface class com/davils/kredis/core/telemetry/ClientEvent : com/davils/konfetti/core/Event {
 	public static final field Companion Lcom/davils/kredis/core/telemetry/ClientEvent$Companion;
 	public abstract fun getClient ()Ljava/lang/String;
 }
@@ -1246,7 +1273,7 @@ public final class com/davils/kredis/core/tls/TlsConfiguration : com/davils/kore
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kredis/core/tracking/Invalidation {
+public abstract interface class com/davils/kredis/core/tracking/Invalidation {
 }
 
 public final class com/davils/kredis/core/tracking/Invalidation$Changed : com/davils/kredis/core/tracking/Invalidation {

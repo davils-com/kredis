@@ -7,7 +7,7 @@ public final class com/davils/kredis/pubsub/Keyspace {
 	public final fun literal (Ljava/lang/String;)Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/pubsub/Message {
+public abstract interface class com/davils/kredis/pubsub/Message {
 	public abstract fun getChannel-t-J1mTY ()Lkotlinx/io/bytestring/ByteString;
 	public abstract fun getPayload-eGLolGU ()Lkotlinx/io/bytestring/ByteString;
 }
@@ -72,12 +72,16 @@ public final class com/davils/kredis/pubsub/PubSubBuilder : com/davils/kore/core
 	public final fun getBackoff ()Lcom/davils/kontinuity/core/backoff/Backoff;
 	public final fun getBufferCapacity ()I
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getFailures ()Lcom/davils/knot/failure/FailureHandler;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
 	public final fun getOverflow ()Lcom/davils/kredis/pubsub/Overflow;
 	protected fun getSubject ()Ljava/lang/String;
 	public final fun setBackoff (Lcom/davils/kontinuity/core/backoff/Backoff;)V
 	public final fun setBufferCapacity (I)V
 	public final fun setEvents (Lcom/davils/konfetti/core/EventBus;)V
+	public final fun setFailures (Lcom/davils/knot/failure/FailureHandler;)V
+	public final fun setLogger (Lcom/davils/kore/kheck/Logger;)V
 	public final fun setMeters (Lcom/davils/kollect/core/MeterRegistry;)V
 	public final fun setOverflow (Lcom/davils/kredis/pubsub/Overflow;)V
 }
@@ -90,13 +94,15 @@ public final class com/davils/kredis/pubsub/PubSubConfiguration : com/davils/kor
 	public final fun getBackoff ()Lcom/davils/kontinuity/core/backoff/Backoff;
 	public final fun getBufferCapacity ()I
 	public final fun getEvents ()Lcom/davils/konfetti/core/EventBus;
+	public final fun getFailures ()Lcom/davils/knot/failure/FailureHandler;
+	public final fun getLogger ()Lcom/davils/kore/kheck/Logger;
 	public final fun getMeters ()Lcom/davils/kollect/core/MeterRegistry;
 	public final fun getOverflow ()Lcom/davils/kredis/pubsub/Overflow;
 	public fun toString ()Ljava/lang/String;
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kredis/pubsub/PubSubEvent : com/davils/konfetti/core/Event {
+public abstract interface class com/davils/kredis/pubsub/PubSubEvent : com/davils/konfetti/core/Event {
 	public static final field Companion Lcom/davils/kredis/pubsub/PubSubEvent$Companion;
 	public abstract fun getClient ()Ljava/lang/String;
 }
@@ -148,6 +154,11 @@ public final class com/davils/kredis/pubsub/PubSubEvent$Unsupported : com/davils
 	public final fun getProtocol ()Lcom/davils/kredis/core/Protocol;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/kredis/pubsub/PubSubShutdownsKt {
+	public static final fun redis (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/pubsub/PubSub;Ljava/lang/String;)V
+	public static synthetic fun redis$default (Lcom/davils/knot/shutdown/ShutdownPlanBuilder;Lcom/davils/kredis/pubsub/PubSub;Ljava/lang/String;ILjava/lang/Object;)V
 }
 
 public final class com/davils/kredis/pubsub/PubSubState : java/lang/Enum {

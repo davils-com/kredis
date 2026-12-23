@@ -18,10 +18,12 @@
 
 package com.davils.kredis.core
 
+import com.davils.knot.failure.FailureHandler
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.validation.Validatable
 import com.davils.kore.core.validation.ValidationScope
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.core.command.Command
 import com.davils.kredis.core.connection.ConnectionConfiguration
 import com.davils.kredis.core.credentials.CredentialsProvider
@@ -144,6 +146,20 @@ public class ClientConfiguration internal constructor(builder: ClientBuilder) : 
      * @since 1.0.0
      */
     public val tracking: TrackingConfiguration = builder.tracking
+
+    /**
+     * The logger the client writes to.
+     *
+     * @since 2.0.0
+     */
+    public val logger: Logger = builder.logger
+
+    /**
+     * The handler of the unexpected failures of the background work, or `null`.
+     *
+     * @since 2.0.0
+     */
+    public val failures: FailureHandler? = builder.failures
 
     private val setup: List<Command<*>> = builder.setups.immutableList()
 

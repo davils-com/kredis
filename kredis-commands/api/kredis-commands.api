@@ -18,7 +18,7 @@ public final class com/davils/kredis/commands/ExpireCondition : java/lang/Enum {
 	public static fun values ()[Lcom/davils/kredis/commands/ExpireCondition;
 }
 
-public abstract interface com/davils/kredis/commands/Expiry : com/davils/kredis/commands/Lifetime {
+public abstract interface class com/davils/kredis/commands/Expiry : com/davils/kredis/commands/Lifetime {
 }
 
 public final class com/davils/kredis/commands/Expiry$At : com/davils/kredis/commands/Expiry {
@@ -67,7 +67,7 @@ public final class com/davils/kredis/commands/HyperLogLogs {
 	public final fun merge-cxr4Y3g (Lkotlinx/io/bytestring/ByteString;Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
 }
 
-public abstract interface com/davils/kredis/commands/Lifetime {
+public abstract interface class com/davils/kredis/commands/Lifetime {
 }
 
 public final class com/davils/kredis/commands/Lifetime$Kept : com/davils/kredis/commands/Lifetime {
@@ -138,7 +138,7 @@ public final class com/davils/kredis/commands/Strings {
 	public final fun setRange-_xyi7AI (Lkotlinx/io/bytestring/ByteString;JLkotlinx/io/bytestring/ByteString;)Lcom/davils/kredis/core/command/Command;
 }
 
-public abstract interface com/davils/kredis/commands/bitmap/BitFieldOperation {
+public abstract interface class com/davils/kredis/commands/bitmap/BitFieldOperation {
 	public static final synthetic field Companion Lcom/davils/kredis/commands/bitmap/BitFieldOperation$Companion;
 }
 
@@ -272,7 +272,7 @@ public final class com/davils/kredis/commands/geo/GeoOrder : java/lang/Enum {
 	public static fun values ()[Lcom/davils/kredis/commands/geo/GeoOrder;
 }
 
-public abstract interface com/davils/kredis/commands/geo/GeoOrigin {
+public abstract interface class com/davils/kredis/commands/geo/GeoOrigin {
 }
 
 public final class com/davils/kredis/commands/geo/GeoOrigin$Member : com/davils/kredis/commands/geo/GeoOrigin {
@@ -300,7 +300,7 @@ public final class com/davils/kredis/commands/geo/GeoPosition {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/commands/geo/GeoShape {
+public abstract interface class com/davils/kredis/commands/geo/GeoShape {
 	public static final synthetic field Companion Lcom/davils/kredis/commands/geo/GeoShape$Companion;
 	public abstract fun getUnit ()Lcom/davils/kredis/commands/geo/GeoUnit;
 }
@@ -334,7 +334,7 @@ public final class com/davils/kredis/commands/geo/GeoUnit : java/lang/Enum {
 	public static fun values ()[Lcom/davils/kredis/commands/geo/GeoUnit;
 }
 
-public abstract interface com/davils/kredis/commands/key/ExpireTime {
+public abstract interface class com/davils/kredis/commands/key/ExpireTime {
 }
 
 public final class com/davils/kredis/commands/key/ExpireTime$At : com/davils/kredis/commands/key/ExpireTime {
@@ -394,7 +394,7 @@ public final class com/davils/kredis/commands/key/Keys {
 	public final fun unlink (Ljava/util/List;)Lcom/davils/kredis/core/command/Command;
 }
 
-public abstract interface com/davils/kredis/commands/key/TimeToLive {
+public abstract interface class com/davils/kredis/commands/key/TimeToLive {
 }
 
 public final class com/davils/kredis/commands/key/TimeToLive$Expiring : com/davils/kredis/commands/key/TimeToLive {
@@ -539,7 +539,7 @@ public final class com/davils/kredis/commands/sortedset/KeyedScored {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/commands/sortedset/LexBound {
+public abstract interface class com/davils/kredis/commands/sortedset/LexBound {
 }
 
 public final class com/davils/kredis/commands/sortedset/LexBound$Exclusive : com/davils/kredis/commands/sortedset/LexBound {
@@ -577,7 +577,7 @@ public final class com/davils/kredis/commands/sortedset/Limit {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/commands/sortedset/Range {
+public abstract interface class com/davils/kredis/commands/sortedset/Range {
 	public static final synthetic field Companion Lcom/davils/kredis/commands/sortedset/Range$Companion;
 }
 
@@ -612,7 +612,7 @@ public final class com/davils/kredis/commands/sortedset/Range$ByScore : com/davi
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/commands/sortedset/ScoreBound {
+public abstract interface class com/davils/kredis/commands/sortedset/ScoreBound {
 }
 
 public final class com/davils/kredis/commands/sortedset/ScoreBound$Exclusive : com/davils/kredis/commands/sortedset/ScoreBound {
@@ -650,7 +650,7 @@ public final class com/davils/kredis/commands/sortedset/Scored {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/commands/sortedset/ScoredRange : com/davils/kredis/commands/sortedset/Range {
+public abstract interface class com/davils/kredis/commands/sortedset/ScoredRange : com/davils/kredis/commands/sortedset/Range {
 }
 
 public final class com/davils/kredis/commands/sortedset/SortedSets {
@@ -762,7 +762,7 @@ public final class com/davils/kredis/commands/stream/StreamMessages {
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface com/davils/kredis/commands/stream/StreamTrim {
+public abstract interface class com/davils/kredis/commands/stream/StreamTrim {
 	public static final synthetic field Companion Lcom/davils/kredis/commands/stream/StreamTrim$Companion;
 	public abstract fun isApproximate ()Z
 }

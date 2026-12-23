@@ -31,6 +31,7 @@ import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.reply.Decoders
 import com.davils.kredis.sentinel.Sentinel
 import com.davils.kredis.sentinel.SentinelBuilder
+import com.davils.kredis.sentinel.internal.PeerConnector
 import io.kotest.core.test.TestScope
 import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.engine.coroutines.testScheduler
@@ -62,7 +63,7 @@ internal fun TestScope.connectorOf(world: FakeWorld): FakeConnector =
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun TestScope.sentinelOf(
-    connector: FakeConnector,
+    connector: PeerConnector,
     configure: SentinelBuilder.() -> Unit = { sentinel(HOST, S1.port) },
 ): Sentinel {
     val builder = SentinelBuilder()

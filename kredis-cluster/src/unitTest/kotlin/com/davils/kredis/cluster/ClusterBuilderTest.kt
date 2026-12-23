@@ -21,6 +21,7 @@ import com.davils.konfetti.testing.testEventBus
 import com.davils.konnect.core.port.Port
 import com.davils.kore.core.validation.report.ValidationException
 import com.davils.kore.core.validation.violation.ViolationCode
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.cluster.fixture.A
 import com.davils.kredis.cluster.fixture.B
 import com.davils.kredis.cluster.fixture.HOST
@@ -170,6 +171,8 @@ class ClusterBuilderTest : FunSpec({
             shouldThrow<IllegalStateException> { builder.addressMap = AddressMap.Identity }
             shouldThrow<IllegalStateException> { builder.meters = null }
             shouldThrow<IllegalStateException> { builder.events = null }
+            shouldThrow<IllegalStateException> { builder.logger = Logger.None }
+            shouldThrow<IllegalStateException> { builder.failures = null }
         }
     }
 

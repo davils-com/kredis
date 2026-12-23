@@ -20,6 +20,7 @@ import com.davils.kollect.core.meterRegistry
 import com.davils.konfetti.testing.testEventBus
 import com.davils.kontinuity.core.backoff.fixed
 import com.davils.kore.core.validation.report.ValidationException
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.core.Client
 import com.davils.kredis.core.command.Key
 import com.davils.kredis.core.redis
@@ -93,6 +94,8 @@ class PubSubBuilderTest : FunSpec({
             shouldThrow<IllegalStateException> { builder.backoff = fixed(1.seconds) }
             shouldThrow<IllegalStateException> { builder.meters = null }
             shouldThrow<IllegalStateException> { builder.events = null }
+            shouldThrow<IllegalStateException> { builder.logger = Logger.None }
+            shouldThrow<IllegalStateException> { builder.failures = null }
         }
     }
 

@@ -16,6 +16,7 @@
 
 package com.davils.kredis.patterns.internal
 
+import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kore.core.outcome.failureOrNull
@@ -50,7 +51,15 @@ internal class Consumer<V>(
 ) {
     private val pacer = Pacer(configuration.backoff)
 
-    suspend fun run(): Nothing {
+    suspend fun run() {
+        val consumed = attempted { consumed() }
+        consumed.onFailure { cause ->
+            telemetry.unexpected(Telemetry.CONSUMER, cause)
+            throw cause
+        }
+    }
+
+    private suspend fun consumed() {
         while (true) {
             val interruption = session()
             if (!interruption.isFruitless) pacer.reset()
@@ -170,6 +179,7 @@ internal class Consumer<V>(
     private fun decodedOf(entry: StreamEntry): DecodeResult<V> {
         val payload = entry.fields[QueueKeys.PAYLOAD] ?: return MISSING
         val decoded = isolated { payload.decode(codec) }
+        decoded.onFailure { cause -> telemetry.unexpected(Telemetry.CONSUMER, cause) }
         return decoded.getOrElse { UNDECODABLE }
     }
 

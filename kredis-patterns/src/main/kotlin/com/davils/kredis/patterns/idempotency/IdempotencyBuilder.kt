@@ -20,13 +20,14 @@ import com.davils.kollect.core.MeterRegistry
 import com.davils.konfetti.core.EventBus
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
+import com.davils.kore.kheck.Logger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 
 /**
  * Describes an [IdempotencyStore]: where its keys live, how long a claim and a result last and where it reports what
- * it does. Kredis never logs; no report carries a key or a value.
+ * it does. No report carries a key or a value.
  *
  * @since 1.0.0
  */
@@ -86,6 +87,19 @@ public class IdempotencyBuilder internal constructor() : ValidatingBuilder<Idemp
      * @since 1.0.0
      */
     public var events: EventBus? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The logger the store writes to, [Logger.None] by default, which writes nothing. The records go to its child
+     * `kredis.patterns`: a result that could not be stored at `Warn`. A record names [prefix], never a key or a value,
+     * and needs no event bus. A logger must not block; one that throws never breaks the store.
+     *
+     * @since 2.0.0
+     */
+    public var logger: Logger = Logger.None
         set(value) {
             checkOpen()
             field = value

@@ -56,6 +56,8 @@ internal class ClientConnector(
     private fun clientOf(address: ServerAddress, name: String, isReadOnly: Boolean): Client {
         val template = configuration.node
         return redis(scope, dispatcher) {
+            logger = configuration.logger
+            failures = configuration.failures
             template()
             this.name = name
             endpoint {

@@ -41,7 +41,11 @@ internal class ClientConnector(
     @Suppress("MissingUseCall")
     override fun sentinel(address: ServerAddress): SentinelPeer {
         val client = clientOf(address, SENTINEL, configuration.sentinelNode) { }
-        return ClientSentinelPeer(address = address, client = client, pubSub = pubSub(client, scope))
+        val notifications = pubSub(client, scope) {
+            logger = client.configuration.logger
+            failures = client.configuration.failures
+        }
+        return ClientSentinelPeer(address = address, client = client, pubSub = notifications)
     }
 
     @Suppress("MissingUseCall")
@@ -71,6 +75,8 @@ internal class ClientConnector(
     ): Client {
         val index = created.incrementAndFetch()
         return redis(scope, dispatcher) {
+            logger = configuration.logger
+            failures = configuration.failures
             template()
             name = "${configuration.name}.$role$index"
             endpoint {

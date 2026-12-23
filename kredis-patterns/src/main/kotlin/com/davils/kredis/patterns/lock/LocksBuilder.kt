@@ -20,6 +20,7 @@ import com.davils.kollect.core.MeterRegistry
 import com.davils.konfetti.core.EventBus
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
+import com.davils.kore.kheck.Logger
 import com.davils.kredis.pubsub.PubSub
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -27,7 +28,7 @@ import kotlin.time.TimeSource
 
 /**
  * Describes [Locks]: where their keys live, how long a lease lasts, how often it is renewed, how a waiting caller
- * asks again and where they report what they do. Kredis never logs; no report carries the name of a lock.
+ * asks again and where they report what they do. No report carries the name of a lock.
  *
  * @since 1.0.0
  */
@@ -128,6 +129,20 @@ public class LocksBuilder internal constructor() : ValidatingBuilder<LocksConfig
      * @since 1.0.0
      */
     public var events: EventBus? = null
+        set(value) {
+            checkOpen()
+            field = value
+        }
+
+    /**
+     * The logger the locks write to, [Logger.None] by default, which writes nothing. The records go to its child
+     * `kredis.patterns`: a change of the leadership at `Info`, a lost lease and a failed renewal at `Warn`. A record
+     * names [prefix], never a lock, and needs no event bus. A logger must not block; one that throws never breaks a
+     * lock.
+     *
+     * @since 2.0.0
+     */
+    public var logger: Logger = Logger.None
         set(value) {
             checkOpen()
             field = value

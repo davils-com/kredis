@@ -16,28 +16,21 @@
 
 package com.davils.kredis.core.internal.pool
 
-import com.davils.kontinuity.core.environment
 import com.davils.kore.core.outcome.Outcome
 import com.davils.kredis.core.ClientBuilder
-import com.davils.kredis.core.ServerInfo
 import com.davils.kredis.core.failure.ClientFailure
 import com.davils.kredis.core.failure.Phase
 import com.davils.kredis.core.fixture.ScriptedServer
 import com.davils.kredis.core.fixture.ScriptedTransport
 import com.davils.kredis.core.fixture.configurationOf
+import com.davils.kredis.core.fixture.factoryOf
 import com.davils.kredis.core.fixture.value
 import com.davils.kredis.core.internal.connection.Connection
-import com.davils.kredis.core.internal.connection.ConnectionFactory
-import com.davils.kredis.core.internal.connection.ConnectionObserver
-import com.davils.kredis.core.internal.connection.ConnectionWiring
-import com.davils.kredis.core.internal.connection.Recorder
 import com.davils.kredis.core.internal.protocol.Frame
-import com.davils.kredis.core.internal.resilience.Guards
 import com.davils.kredis.core.pool.HealthCheck
 import com.davils.kredis.core.reply.Reply
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.TestScope
-import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -46,17 +39,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-
-private fun silent(): ConnectionObserver = object : ConnectionObserver {
-    override fun opened(node: String, connection: Long, info: ServerInfo, duration: Duration) = Unit
-
-    override fun failed(node: String, failure: ClientFailure, duration: Duration) = Unit
-
-    override fun reauthenticationFailed(node: String, connection: Long, failure: ClientFailure) = Unit
-}
 
 private suspend fun ConnectionPool.lent(): PooledConnection {
     val outcome = borrow()
@@ -69,18 +53,7 @@ private fun TestScope.poolOf(transport: ScriptedTransport, configure: ClientBuil
         resilience { attempts = 1 }
         configure()
     }
-    val resilience = environment {
-        timeSource = testScheduler.timeSource
-        scope(backgroundScope)
-    }
-    val factory = ConnectionFactory(
-        configuration = configuration,
-        address = configuration.endpoint.address,
-        transport = transport,
-        scope = backgroundScope,
-        guard = Guards(configuration, resilience).connect,
-        wiring = ConnectionWiring(resolver = { emptyList() }, listener = Recorder(), observer = silent()),
-    )
+    val factory = factoryOf(configuration, transport)
     return ConnectionPool(configuration.pool, factory, testScheduler.timeSource)
 }
 

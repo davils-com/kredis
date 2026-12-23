@@ -42,7 +42,7 @@ public final class com/davils/kredis/cache/CacheConfiguration : com/davils/kore/
 	public fun validate (Lcom/davils/kore/core/validation/ValidationScope;)V
 }
 
-public abstract interface com/davils/kredis/cache/CacheFailure {
+public abstract interface class com/davils/kredis/cache/CacheFailure {
 	public abstract fun getMessage ()Ljava/lang/String;
 }
 

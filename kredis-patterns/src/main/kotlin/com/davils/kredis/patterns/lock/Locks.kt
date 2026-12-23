@@ -73,6 +73,7 @@ public class Locks internal constructor(
         source = configuration.prefix,
         registry = configuration.meters,
         bus = configuration.events,
+        logger = configuration.logger,
     )
 
     /**

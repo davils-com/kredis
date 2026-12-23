@@ -114,9 +114,12 @@ public class Sentinel internal constructor(
     public val isClosed: Boolean get() = closed.load()
 
     init {
-        Ticker.start(scope = scope, interval = configuration.refreshInterval, initialDelay = Duration.ZERO) {
-            discovery.resolve()
-        }
+        Ticker.start(
+            scope = scope,
+            interval = configuration.refreshInterval,
+            initialDelay = Duration.ZERO,
+            onFailure = { cause -> telemetry.unexpected(Telemetry.DISCOVERY, cause) },
+        ) { discovery.resolve() }
     }
 
     /**

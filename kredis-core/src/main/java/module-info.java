@@ -17,7 +17,8 @@
 /**
  * The Redis client of Kredis: its own RESP2 and RESP3 protocol over a non-blocking socket with TLS through krypt,
  * coroutine-native commands with typed failures, pipelines, transactions, pools, replicas, client-side caching,
- * resilience through kontinuity and telemetry through kollect.
+ * resilience through kontinuity, telemetry through kollect, logging through kore-kheck and failure handling and
+ * coordinated shutdown through Knot.
  */
 @SuppressWarnings({"module", "requires-automatic", "requires-transitive-automatic"})
 module com.davils.kredis.core {
@@ -26,6 +27,9 @@ module com.davils.kredis.core {
     requires transitive kotlinx.io.core;
     requires transitive kotlinx.io.bytestring;
     requires transitive com.davils.kore.core;
+    requires transitive com.davils.kore.kheck;
+    requires transitive com.davils.knot.failure;
+    requires transitive com.davils.knot.shutdown;
     requires transitive com.davils.krypt.core;
     requires transitive com.davils.krypt.keystore;
     requires transitive com.davils.krypt.x509;

@@ -22,8 +22,8 @@ import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.dsl.ValidatingBuilder
 
 /**
- * Describes a [RateLimiter]: where its keys live and where it reports what it decides. Kredis never logs; no report
- * carries a key.
+ * Describes a [RateLimiter]: where its keys live and where it reports what it decides. No report carries a
+ * key.
  *
  * @property limit the limit of every key.
  * @since 1.0.0

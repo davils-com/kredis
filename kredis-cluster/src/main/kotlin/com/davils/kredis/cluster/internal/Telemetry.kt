@@ -13,18 +13,30 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(DavilsInternal::class)
 
 package com.davils.kredis.cluster.internal
 
 import com.davils.konfetti.core.publish.Emitter
+import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kredis.cluster.ClusterConfiguration
 import com.davils.kredis.cluster.ClusterEvent
 import com.davils.kredis.cluster.topology.Topology
+import com.davils.kredis.core.Reporter
 import com.davils.kredis.core.endpoint.ServerAddress
 import com.davils.kredis.core.failure.ClientFailure
 
 internal class Telemetry(configuration: ClusterConfiguration) {
     private val cluster: String = configuration.name
+
+    private val reporter = Reporter(
+        root = configuration.logger,
+        failures = configuration.failures,
+        component = COMPONENT,
+        name = cluster,
+    )
+
+    private val log = ClusterLog(reporter)
 
     private val meters: Meters? = configuration.meters?.let(::Meters)
 
@@ -70,6 +82,14 @@ internal class Telemetry(configuration: ClusterConfiguration) {
         meters?.run { replicaReads.with(cluster, target).increment() }
     }
 
+    fun unexpected(loop: String, cause: Throwable) {
+        reporter.unexpected(loop, cause)
+    }
+
+    suspend fun guarded(loop: String, block: suspend () -> Unit) {
+        reporter.guarded(loop, block)
+    }
+
     fun closed() {
         emit { ClusterEvent.Closed(cluster) }
     }
@@ -79,10 +99,15 @@ internal class Telemetry(configuration: ClusterConfiguration) {
     }
 
     private fun emit(event: () -> ClusterEvent) {
-        emitter?.emit(event)
+        val published = event()
+        log.write(published)
+        emitter?.emit { published }
     }
 
-    private companion object {
+    companion object {
+        const val DISCOVERY: String = "discovery"
+
+        private const val COMPONENT: String = "cluster"
         private const val REFRESHED: String = "refreshed"
         private const val FAILED: String = "failed"
         private const val MOVED: String = "moved"

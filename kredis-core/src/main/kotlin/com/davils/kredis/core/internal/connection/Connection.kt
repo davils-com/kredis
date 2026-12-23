@@ -165,7 +165,10 @@ internal class Connection(
         var ended: ClientFailure = ClientFailure.Closed
         try {
             val read = attempted { readAll() }
-            read.onFailure { breakWith(unreadable()) }
+            read.onFailure { cause ->
+                listener.unreadable(cause)
+                breakWith(unreadable())
+            }
         } catch (fatal: VirtualMachineError) {
             ended = unreadable()
             throw fatal

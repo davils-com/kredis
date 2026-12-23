@@ -33,4 +33,8 @@ internal class Recorder : ConnectionListener {
     override fun pushDropped(connection: Long) {
         events += "dropped"
     }
+
+    override fun unreadable(cause: Throwable) {
+        events += "unreadable:${cause.message.orEmpty()}"
+    }
 }
