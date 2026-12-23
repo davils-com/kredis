@@ -6,7 +6,8 @@ Security fixes are released for the latest minor version of the current major re
 
 | Version | Supported |
 |---------|-----------|
-| 1.0.x   | Yes       |
+| 2.0.x   | Yes       |
+| < 2.0   | No        |
 
 ## Reporting a Vulnerability
 
@@ -37,7 +38,8 @@ Kredis guarantees:
 - **No connection without TLS 1.3**, unless the application switches TLS off explicitly, and no password over a
   connection without TLS. Trust comes from the krypt `TlsContext` the application hands in; a context that includes
   the trust store of the JDK, offers TLS 1.2, does not verify the name of the server or names the server itself is
-  refused, and a handshake that settles on anything but TLS 1.3 fails.
+  refused, and a handshake that settles on anything but TLS 1.3 fails. The key exchange uses the groups of that
+  context, by default only hybrid ones with ML-KEM; Kredis never adds a classical group when a server refuses them.
 - **Nothing is read from the file system and nothing is written to it.** Kredis reads no file, no key store, no
   system property and no environment variable; only the optional `kredis-environment` reads the `REDIS_*` variables,
   and it never reads a file a variable names.
@@ -51,9 +53,9 @@ Kredis guarantees:
   past a limit closes the connection with a typed failure instead of growing without bound. A reply carries at most
   one attribute, pushes are refused on connections nobody listens to and bounded in bytes where someone does, maps of
   keys and values stay fast when their hashes collide, and a topology that claims a slot twice is refused.
-- **No secret in telemetry.** Passwords are `SecretText`s of krypt; events, spans, meters and failures carry neither
-  keys nor values nor payloads nor the text of server errors, unless the application switches the diagnostics on,
-  and then only escaped through `SafeText`.
+- **No secret in telemetry.** Passwords are `SecretText`s of krypt; events, spans, meters, log records and failures
+  carry neither keys nor values nor payloads nor the text of server errors, unless the application switches the
+  diagnostics on, and then only escaped through `SafeText`. An unexpected failure is logged only with its class.
 - **No repetition of work that left the process.** An unsafe command whose result is unknown is never retried.
 - **Redirects stay inside the topology.** A cluster redirect leads only to an address of the known topology or of
   the address map of the application, and redirects are capped. A sentinel names the primary and its replicas: Kredis
@@ -68,7 +70,8 @@ The following are **in scope**:
 - a way to make Kredis connect without TLS, send a password without TLS or trust a server it should not trust,
 - a way to make Kredis read or write a file, a system property or an environment variable,
 - command injection through any API of Kredis,
-- a secret, a key, a value, a payload or an unescaped server message in an event, span, meter, failure or `toString`,
+- a secret, a key, a value, a payload or an unescaped server message in an event, span, meter, log record, failure or
+  `toString`,
 - a retry that repeats an unsafe command whose result is unknown,
 - replies, push messages or topologies that make Kredis use unbounded memory or CPU, follow a redirect outside the
   topology or crash with an unexpected exception.
@@ -101,6 +104,10 @@ The following are **not** vulnerabilities in Kredis:
 - **The time series of Redis scan their arguments for keywords.** Kredis refuses labels that read as a keyword, but a
   key is opaque bytes: a key named like an option, such as `RETENTION`, can be misread by the server in `TS.CREATE`.
 
+- **The failure handler gets exceptions as they were thrown.** The message of an exception from a codec, an address map
+  or other code of the application may hold a part of a value. Kredis keeps it out of the log but hands the exception
+  to the `FailureHandler` of the application, whose sinks decide where it goes.
+
 ## Verifying a Release
 
 Releases are published to `https://repo.davils.com/releases` and signed with the release key of Davils, fingerprint
@@ -109,7 +116,7 @@ Releases are published to `https://repo.davils.com/releases` and signed with the
 Actions run that built it:
 
 ```bash
-gh attestation verify kredis-core-1.0.0.jar --repo davils-com/kredis --signer-repo davils-com/kotlin-workflow
+gh attestation verify kredis-core-2.0.0.jar --repo davils-com/kredis --signer-repo davils-com/kotlin-workflow
 ```
 
 Snapshots in `https://repo.davils.com/snapshots` are neither signed nor attested and are not meant for production.

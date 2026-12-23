@@ -13,7 +13,7 @@ have happened. It is published under the [Apache License 2.0](LICENSE).
 
 | Module | Artifact | What it holds |
 |---|---|---|
-| `kredis-core` | `com.davils:kredis-core` | The client: configuration, the transport, TLS, credentials, multiplexed connections, pools, pipelines, transactions, replicas, client-side caching, failures, telemetry, health and drain |
+| `kredis-core` | `com.davils:kredis-core` | The client: configuration, the transport, TLS, credentials, multiplexed connections, pools, pipelines, transactions, replicas, client-side caching, failures, telemetry, logs, health, drain and the orderly shutdown |
 | `kredis-commands` | `com.davils:kredis-commands` | Strings, keys, hashes, lists, sets, sorted sets, streams, bitmaps, geo, HyperLogLog, server commands and scans as flows |
 | `kredis-pubsub` | `com.davils:kredis-pubsub` | Channels, patterns and shard channels as flows, resubscribed after a reconnect, and keyspace notifications |
 | `kredis-scripting` | `com.davils:kredis-scripting` | Lua scripts through their digest and Redis functions |
@@ -25,8 +25,6 @@ have happened. It is published under the [Apache License 2.0](LICENSE).
 | `kredis-serialization` | `com.davils:kredis-serialization` | Codecs from kotlinx-serialization for JSON, CBOR and ProtoBuf within limits, and the JSON documents of Redis |
 | `kredis-cache` | `com.davils:kredis-cache` | A shared cache with namespaces, tenants, single-flight loading, invalidation and a near cache through client tracking |
 | `kredis-patterns` | `com.davils:kredis-patterns` | Locks with fencing tokens, leader election, rate limiters, an idempotency store and a work queue on streams |
-| `kredis-shutdown` | `com.davils:kredis-shutdown` | Clients and subscriptions in the orderly shutdown of [Knot](https://github.com/davils-com/knot) |
-| `kredis-kheck` | `com.davils:kredis-kheck` | The events of Kredis as structured logs through `kore-kheck`, the logging API of Kore that [kheck](https://github.com/davils-com/kheck) implements |
 | `kredis-environment` | `com.davils:kredis-environment` | A client described from the `REDIS_*` variables through the environment of Knot |
 | `kredis-bom` | `com.davils:kredis-bom` | The bill of materials of every module |
 
@@ -52,7 +50,7 @@ dependencyResolutionManagement {
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation(platform("com.davils:kredis-bom:1.0.0"))
+    implementation(platform("com.davils:kredis-bom:2.0.0"))
     implementation("com.davils:kredis-core")
     implementation("com.davils:kredis-commands")
 }
@@ -80,6 +78,25 @@ val client = redis(scope, Dispatchers.IO) {
 A password over a connection without TLS is refused unless `isPlaintextCredentialsAllowed` is set, and turning TLS off
 needs `tls { isDisabled = true }`. Credentials can also come from a `CredentialsProvider`; with `reauthentication` set,
 long-lived connections authenticate again with the rotated secret.
+
+### Post-quantum key exchange
+
+krypt 2 offers only hybrid groups with ML-KEM for the key exchange, so a connection recorded today stays closed to an
+attacker with a quantum computer later. A server without such a group refuses the handshake. Redis has no setting of
+its own for the groups and takes them from its OpenSSL, which offers `X25519MLKEM768` by default since 3.5. For an
+older server there are two ways, and Kredis takes neither on its own:
+
+- Update the OpenSSL of the server or extend `Groups` in its configuration. This is the better way.
+- Name classical groups in the `TlsContext` of the application, which gives up that protection for every server that
+  picks one of them:
+
+```kotlin
+val configuration = tls(TlsRole.Client, crypto) {
+    trust { anchors = listOf(anchor) }
+    namedGroups = listOf(NamedGroup.X25519MlKem768, NamedGroup.X25519, NamedGroup.Secp256r1)
+}
+val clientContext = TlsContext(configuration)
+```
 
 ## Commands
 
@@ -259,35 +276,70 @@ rate limiters run as Lua scripts and also serve as a stage of kontinuity. The id
 owner and replays a stored result. The work queue runs on a stream with a consumer group, delivers a message again
 once its visibility timeout ran out and moves it to a dead letter stream after too many deliveries.
 
-## Optional integrations
+## Configuration from the environment
 
 ```kotlin
 val client = redis(scope, Dispatchers.IO) {
     environment()
     tls { context = clientContext }
 }
+```
 
+`environment()` of `kredis-environment` reads `REDIS_URL` or `REDIS_HOST`, `REDIS_PORT`, `REDIS_DATABASE`,
+`REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_PROTOCOL` and `REDIS_CLIENT_NAME`; no variable names a file.
+
+## Orderly shutdown
+
+Clients, subscriptions and consumers take part in the shutdown of [Knot](https://github.com/davils-com/knot):
+
+```kotlin
 shutdown(scope) {
     redis(client)
     redis(cluster)
     redis(messages)
     consumer(worker)
 }
-
-logEvents(bus, logger, scope)
 ```
 
-`environment()` reads `REDIS_URL` or `REDIS_HOST`, `REDIS_PORT`, `REDIS_DATABASE`, `REDIS_USERNAME`,
-`REDIS_PASSWORD`, `REDIS_PROTOCOL` and `REDIS_CLIENT_NAME`; no variable names a file. The shutdown lets the calls of a
-client, a cluster or a sentinel finish before it closes and stops a Pub/Sub and the coroutine of a queue consumer first. `logEvents` writes the events of clients and Pub/Subs to a
-`Logger` of `com.davils:kore-kheck`, the logging API of Kore that a kheck 3.0.0 engine or later implements, without
-keys, values or secrets.
+The shutdown lets the calls of a client, a cluster or a sentinel finish, then closes a Pub/Sub and stops the coroutine
+of a queue consumer, and closes the clients last. Each function is in the package of what it closes:
+`com.davils.kredis.core`, `com.davils.kredis.cluster`, `com.davils.kredis.sentinel` or `com.davils.kredis.pubsub`.
+
+## Logs and unexpected failures
+
+```kotlin
+val client = redis(scope, Dispatchers.IO) {
+    tls { context = clientContext }
+    logger = applicationLogger
+    failures = failureHandler
+}
+```
+
+`logger` takes a `Logger` of `com.davils:kore-kheck`, the logging API of Kore that
+[kheck](https://github.com/davils-com/kheck) implements. The default, `Logger.None`, writes nothing. The logs need no
+event bus, and a logger that throws never breaks Kredis.
+
+| Child logger | Set in the builder of | Writes |
+|---|---|---|
+| `kredis.client` | a client | Connections opened, refused and broken, reauthentication, replicas, orphaned replies and the close |
+| `kredis.pubsub` | a Pub/Sub | Active subscriptions, failures of their connection, an unsupported server and the close |
+| `kredis.cluster` | a cluster | Refreshes of the topology, moved slots, refused and exhausted redirects and the close |
+| `kredis.sentinel` | a client of a sentinel | The followed primary, failovers, unresolved primaries and the close |
+| `kredis.patterns` | locks, the idempotency store and a queue | Lost leases, leadership, results that could not be stored, interrupted consumers and dead letters |
+
+`failures` takes a `FailureHandler` of `com.davils:knot-failure`. It receives what the background work throws
+unexpectedly, such as a heartbeat, the reader of a connection, a discovery or a consumer. A client, a Pub/Sub, a
+cluster, a client of a sentinel and a queue take one. An expected failure stays an `Outcome` and never goes there. The
+handler gets the exception as it was thrown, while the log names only its class. The application closes the handler.
+
+The clients a cluster or a client of a sentinel opens to its nodes use its logger and its handler, unless `node { }`
+or `sentinelNode { }` sets others.
 
 ## Telemetry
 
-Kredis never logs. It publishes events through konfetti, records meters named `kredis.*` and spans with the database
+Kredis publishes events through konfetti, records meters named `kredis.*` and spans with the database
 conventions of OpenTelemetry through kollect, and reports health that an idle client never degrades. No event, span,
-meter or message carries a key, a value or a secret unless the diagnostics are switched on.
+meter, log record or message carries a key, a value or a secret unless the diagnostics are switched on.
 
 ## Security
 

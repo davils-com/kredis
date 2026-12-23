@@ -5,15 +5,16 @@ own RESP2 and RESP3 protocol over a non-blocking socket with TLS through krypt, 
 failures, pipelines, transactions, connection pools, replicas, client-side caching, Pub/Sub, scripts and functions,
 Redis Cluster and Sentinel, the JSON, search, time series and probabilistic modules of Redis 8, a shared cache and
 distributed patterns such as locks, leader election, rate limiters, idempotency and work queues, in Kotlin on the
-JVM. It is built on Kore, krypt, kontinuity, Konnect, kollect and konfetti, follows their rules and never logs: it
-reports through events, meters, spans and health, and the optional `kredis-kheck` turns its events into logs. It is
-published under the Apache License 2.0 and is built for critical infrastructure, with security and correctness first.
+JVM. It is built on Kore, krypt, kontinuity, Konnect, kollect, konfetti and Knot and follows their rules. It reports
+through events, meters, spans and health, through the logger the caller hands in and, for unexpected failures of its
+background work, through the caller's failure handler. It is published under the Apache License 2.0 and is built for
+critical infrastructure, with security and correctness first.
 
 ## Repository
 
 | Module | Artifact | Purpose |
 |---|---|---|
-| `kredis-core` | `com.davils:kredis-core` | The client: configuration, the transport, TLS through krypt, credentials, the handshake, multiplexed connections, pools, commands, replies and codecs, pipelines, transactions, exclusive and dedicated connections, resilience, replicas, client-side caching, failures, telemetry, health and drain |
+| `kredis-core` | `com.davils:kredis-core` | The client: configuration, the transport, TLS through krypt, credentials, the handshake, multiplexed connections, pools, commands, replies and codecs, pipelines, transactions, exclusive and dedicated connections, resilience, replicas, client-side caching, failures, telemetry, logs, health, drain and the shutdown of clients and consumers |
 | `kredis-commands` | `com.davils:kredis-commands` | The commands of Redis as values: strings, keys, hashes, lists, sets, sorted sets, streams, bitmaps, geo, HyperLogLog, server, connections and scans as flows |
 | `kredis-pubsub` | `com.davils:kredis-pubsub` | Subscriptions to channels, patterns and shard channels as flows, with resubscription after a reconnect and keyspace notifications |
 | `kredis-scripting` | `com.davils:kredis-scripting` | Lua scripts through their digest and Redis functions |
@@ -25,8 +26,6 @@ published under the Apache License 2.0 and is built for critical infrastructure,
 | `kredis-serialization` | `com.davils:kredis-serialization` | Codecs from kotlinx-serialization for JSON, CBOR and ProtoBuf, within limits, and the JSON documents of Redis through them |
 | `kredis-cache` | `com.davils:kredis-cache` | The shared cache: namespaces, expiry, single-flight loading, invalidation, a near cache through client tracking and an in-memory backend |
 | `kredis-patterns` | `com.davils:kredis-patterns` | Distributed locks with fencing tokens, leader election, rate limiters, an idempotency store and a work queue on streams |
-| `kredis-shutdown` | `com.davils:kredis-shutdown` | Optional binding of clients, subscriptions and consumers to the coordinated shutdown of Knot |
-| `kredis-kheck` | `com.davils:kredis-kheck` | Optional logging of the events of Kredis through `kore-kheck`, the logging API of Kore that kheck implements |
 | `kredis-environment` | `com.davils:kredis-environment` | Optional configuration of a client from the `REDIS_*` variables through the environment of Knot |
 | `kredis-fixture` | - | The one test harness of this repository: a scripted server for the unit tests and Redis, TLS, replicas, Cluster and Sentinel through Testcontainers with certificates issued in memory for the integration tests; never published |
 | `kredis-benchmark` | - | Throughput benchmarks with JMH; never published |
@@ -35,10 +34,10 @@ published under the Apache License 2.0 and is built for critical infrastructure,
 
 `kredis-core` builds on `kore-core`, `krypt-core`, `krypt-tls`, `kontinuity-retry`, `kontinuity-circuit-breaker`,
 `kontinuity-bulkhead`, `kontinuity-rate-limiter`, `kontinuity-time-limiter`, `konnect-core`,
-`konnect-internet-protocol`, `kollect-core`, `konfetti-core`, `kotlinx-coroutines-core` and `kotlinx-io`. Every
-other module builds on `kredis-core`. Knot is reached only through the optional `kredis-shutdown` and
-`kredis-environment`, and the logging API `kore-kheck` is called only in `kredis-kheck`. Kredis has no integration
-with kontext. The code is ported from the Redis client of an internal Davils project and hardened on the way.
+`konnect-internet-protocol`, `kollect-core`, `konfetti-core`, `kore-kheck`, `knot-failure`, `knot-shutdown`,
+`kotlinx-coroutines-core` and `kotlinx-io`. Every other module builds on `kredis-core`. The environment of Knot is
+reached only through the optional `kredis-environment`. Kredis has no integration with kontext. The code is ported
+from the Redis client of an internal Davils project and hardened on the way.
 
 The root package of a module is `com.davils.kredis.<module without kredis- and without hyphens>`, such as
 `com.davils.kredis.core` or `com.davils.kredis.pubsub`. Its Java module, declared in `src/main/java/module-info.java`,
@@ -116,8 +115,14 @@ not analyse them.
 - **Nothing global.** No mutable singletons, no static configuration, no threads or timers of the library's own:
   every coroutine runs in the scope and on the dispatcher the caller hands in. Recurring work, such as heartbeats,
   eviction and topology refreshes, is a coroutine of that scope.
-- **No logging.** Kredis reports through konfetti events, kollect meters and spans and kollect health. Only
-  `kredis-kheck` writes log records, and only from those events.
+- **Logs go to the logger of the caller.** Kredis writes only to the `Logger` of `kore-kheck` a builder takes,
+  `Logger.None` by default, through a `Reporter` and the log of its module, such as `ClientLog`. A record has a
+  constant message and named fields. It carries no secret, key, value, payload, channel name or text of the server,
+  and of an unexpected failure only the name of its class. A logger that throws never breaks Kredis.
+- **No background failure is lost.** A coroutine nobody waits for reports an unexpected failure through its
+  `Reporter`: to the log and to the `FailureHandler` of `knot-failure` a builder takes, from the origin
+  `redis-<component>-<loop>`. An expected failure stays a return value and never goes there. Kredis never closes the
+  handler of the caller.
 
 ## Security rules
 
@@ -197,8 +202,9 @@ redirects. Kredis is built so that a mistake of a caller fails closed.
 
 - Dependencies are declared in `gradle/libs.versions.toml`. Libraries of JetBrains and of Davils may be added when
   they are needed; every other dependency needs the approval of a maintainer. kontinuity and Konnect are direct
-  dependencies of the core, never optional modules. An integration with another Davils library that a consumer may not
-  want, such as Knot or kheck, is an optional module of its own.
+  dependencies of the core, never optional modules; so are `kore-kheck`, `knot-failure` and `knot-shutdown`. The engine
+  of kheck is no dependency, not even in a test. An integration with another Davils library that a consumer may not
+  want, such as the environment of Knot, is an optional module of its own.
 - Only `repo.davils.com` serves `com.davils` and its subgroups, through `exclusiveContent`. Everything else comes from
   Maven Central, except the Gradle plugins only the Gradle Plugin Portal has. Nothing is ever resolved from
   `mavenLocal()`; a local build installed by `kreateLocalPublish` comes only through the repository the Kreate
