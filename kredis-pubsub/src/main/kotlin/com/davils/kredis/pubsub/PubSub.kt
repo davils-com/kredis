@@ -246,7 +246,7 @@ public class PubSub internal constructor(
         try {
             listened(connection, hasServed)
         } finally {
-            val _ = current.compareAndSet(connection, null)
+            val _ = current.compareAndExchange(connection, null)
             connection.close()
         }
         moved(PubSubState.Reconnecting)

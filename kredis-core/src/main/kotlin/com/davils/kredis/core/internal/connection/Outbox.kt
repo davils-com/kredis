@@ -51,7 +51,7 @@ internal class Outbox(
     val waiting: Int get() = queued.size
 
     fun start(scope: CoroutineScope) {
-        val _ = home.compareAndSet(expectedValue = null, newValue = scope)
+        val _ = home.compareAndExchange(expectedValue = null, newValue = scope)
     }
 
     suspend fun send(submission: Submission) {
