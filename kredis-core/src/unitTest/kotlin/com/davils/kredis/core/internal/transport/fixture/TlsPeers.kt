@@ -22,6 +22,7 @@ import com.davils.kredis.core.internal.transport.tls.TlsChannel
 import com.davils.kredis.fixture.pki.TestPki
 import com.davils.krypt.keystore.Identities
 import com.davils.krypt.primitive.Crypto
+import com.davils.krypt.tls.NamedGroup
 import com.davils.krypt.tls.TlsContext
 import com.davils.krypt.tls.TlsRole
 import com.davils.krypt.x509.Certificates
@@ -43,15 +44,21 @@ internal class TlsPeers private constructor(
             dispatcher: CoroutineDispatcher,
             stranger: TestPki? = null,
             serverProtocols: List<String>? = null,
+            clientGroups: List<NamedGroup>? = null,
+            serverGroups: List<NamedGroup>? = null,
         ): TlsPeers {
             val pki = TestPki.shared()
             val trusted = stranger ?: pki
             val (clientSocket, serverSocket) = MemorySocket.pair()
             val isTls12Enabled = serverProtocols != null
             val identity = trusted.client("app")
-            val clientContext = trusted.context(identity = identity) { this.isTls12Enabled = isTls12Enabled }
+            val clientContext = trusted.context(identity = identity) {
+                this.isTls12Enabled = isTls12Enabled
+                namedGroups = clientGroups
+            }
             val clientEngine = ScriptedEngine(clientContext.createEngine(TestPki.HOST, PORT))
-            val serverEngine = serverContextOf(pki, isTls12Enabled).createEngine(TestPki.HOST, PORT)
+            val serverContext = serverContextOf(pki, isTls12Enabled, serverGroups)
+            val serverEngine = serverContext.createEngine(TestPki.HOST, PORT)
             serverProtocols?.let { protocols -> serverEngine.enabledProtocols = protocols.toTypedArray() }
             return TlsPeers(
                 clientSocket = clientSocket,
@@ -63,7 +70,11 @@ internal class TlsPeers private constructor(
             )
         }
 
-        private suspend fun serverContextOf(pki: TestPki, isTls12Enabled: Boolean): TlsContext {
+        private suspend fun serverContextOf(
+            pki: TestPki,
+            isTls12Enabled: Boolean,
+            groups: List<NamedGroup>?,
+        ): TlsContext {
             val crypto = Crypto()
             val material = pki.server()
             val keys = crypto.keys
@@ -74,6 +85,7 @@ internal class TlsPeers private constructor(
             val identity = identities.of(checkNotNull(key), checkNotNull(chain))
             return pki.context(identity = checkNotNull(identity.getOrNull()), role = TlsRole.Server) {
                 this.isTls12Enabled = isTls12Enabled
+                namedGroups = groups
             }
         }
     }

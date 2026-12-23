@@ -20,6 +20,7 @@ import com.davils.kredis.core.internal.transport.TransportRead
 import com.davils.kredis.core.internal.transport.TransportWrite
 import com.davils.kredis.core.internal.transport.fixture.TlsPeers
 import com.davils.kredis.fixture.pki.TestPki
+import com.davils.krypt.tls.NamedGroup
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.TestScope
 import io.kotest.engine.coroutines.testScheduler
@@ -57,6 +58,8 @@ private const val OVERSIZED: String = "a TLS record exceeds the buffers of the s
 
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.tasks(): CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)
+
+private val CLASSICAL: List<NamedGroup> = listOf(NamedGroup.X25519, NamedGroup.Secp256r1)
 
 private suspend fun handshaken(tasks: CoroutineDispatcher): TlsPeers = coroutineScope {
     val peers = TlsPeers.of(tasks)
@@ -108,8 +111,24 @@ class TlsChannelTest : FunSpec({
             server.cancel()
         }
 
+        test("reaches a server without a hybrid group only when the application names a classical one") {
+            val refused = TlsPeers.of(tasks(), serverGroups = CLASSICAL)
+            val refusing = async { refused.server.handshake() }
+            refused.client.handshake().shouldNotBeNull()
+            refusing.cancel()
+            val named = TlsPeers.of(tasks(), clientGroups = CLASSICAL, serverGroups = CLASSICAL)
+            val server = async { named.server.handshake() }
+            named.client.handshake() shouldBe null
+            server.await() shouldBe null
+        }
+
         test("refuses a handshake that settles on TLS 1.2") {
-            val peers = TlsPeers.of(tasks(), serverProtocols = listOf("TLSv1.2"))
+            val peers = TlsPeers.of(
+                dispatcher = tasks(),
+                serverProtocols = listOf("TLSv1.2"),
+                clientGroups = CLASSICAL,
+                serverGroups = CLASSICAL,
+            )
             val server = async { peers.server.handshake() }
             peers.client.handshake() shouldBe "the handshake settled on TLSv1.2 instead of TLSv1.3"
             server.cancel()
