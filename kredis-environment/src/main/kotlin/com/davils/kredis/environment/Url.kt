@@ -27,8 +27,8 @@ import com.davils.krypt.core.SecretText
  * @property database the database, or `null` for the default.
  * @property username the user of the user information, or `null`.
  * @property password the password of the user information, decoded from percent encoding into a krypt `SecretText`
- *   that the URL hands on, or `null`. Two URLs compare their passwords in constant time, and the hash code leaves the
- *   password out.
+ *   that the URL hands on, or `null`. Two URLs compare their passwords in constant time, and the hash code
+ *   only knows whether there is one.
  * @since 1.0.0
  */
 public class Url internal constructor(
@@ -47,7 +47,7 @@ public class Url internal constructor(
         other.username == username &&
         other.password == password
 
-    override fun hashCode(): Int = listOf(isSecured, host, port, database, username).hashCode()
+    override fun hashCode(): Int = listOf(isSecured, host, port, database, username, password == null).hashCode()
 
     override fun toString(): String =
         "Url(secured=$isSecured, port=${port ?: DEFAULT}, database=${database ?: DEFAULT})"

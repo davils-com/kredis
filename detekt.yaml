@@ -107,7 +107,14 @@ ktlint:
   MultilineExpressionWrapping:
     active: false
 
-potential-bugs:
+coroutines:
+  # The rule asks exceptions with fields to implement StackTraceRecoverable, which would become part of the public types
+  # SubscriptionRefusedException and RateLimitedException. The fields carry the typed failure, which a recovered copy
+  # without them would lose.
+  MissingStackTraceRecoverable:
+    active: false
+
+standard-library:
   # Tests keep clients, connections and servers open on purpose, to inspect them after the act.
   MissingUseCall:
     active: true
@@ -116,6 +123,8 @@ potential-bugs:
   DontDowncastCollectionTypes:
     active: true
     excludes: *testSources
+
+potential-bugs:
   # Tests included: a test never needs lateinit either.
   LateinitUsage:
     active: true

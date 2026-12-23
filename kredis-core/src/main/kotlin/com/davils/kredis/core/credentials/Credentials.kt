@@ -30,7 +30,7 @@ public class Credentials(public val username: String?, public val password: Secr
     override fun equals(other: Any?): Boolean =
         other is Credentials && other.username == username && other.password === password
 
-    override fun hashCode(): Int = username.hashCode()
+    override fun hashCode(): Int = listOf(username, System.identityHashCode(password)).hashCode()
 
     override fun toString(): String = "Credentials(username=${username ?: "default"})"
 }

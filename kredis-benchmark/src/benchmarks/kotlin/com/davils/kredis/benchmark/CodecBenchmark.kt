@@ -52,6 +52,6 @@ class CodecBenchmark {
     @Benchmark
     fun decode(): Any {
         val decoded = codec.decode(encoded) as? DecodeResult.Decoded
-        return checkNotNull(decoded?.value) { "The codec rejected its own encoding" }
+        return checkNotNull(decoded) { "The codec rejected its own encoding" }.value
     }
 }

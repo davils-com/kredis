@@ -59,16 +59,17 @@ internal class Router(
 
     private suspend fun <R> placed(command: Command<R>, placement: Placement): Outcome<R, ClientFailure> =
         when (placement) {
-            Placement.Anywhere -> routed(
-                command = command,
-                address = anyPrimary(),
-                isAsk = false,
-                remaining = maxRedirects,
-            )
+            Placement.Anywhere -> {
+                routed(command = command, address = anyPrimary(), isAsk = false, remaining = maxRedirects)
+            }
 
-            is Placement.At -> at(command, placement.slot)
+            is Placement.At -> {
+                at(command, placement.slot)
+            }
 
-            Placement.Spread -> crossSlot()
+            Placement.Spread -> {
+                crossSlot()
+            }
         }
 
     suspend fun <R> blocked(command: BlockingCommand<R>): Outcome<R, ClientFailure> =
@@ -133,14 +134,13 @@ internal class Router(
         val replica = replicaOf(route) ?: return withoutReplica(command, route)
         val peer = peers.at(replica)
         return when (val result = peer.read(command)) {
-            is Outcome.Success -> result.also { telemetry.replicaRead(isReplica = true) }
+            is Outcome.Success -> {
+                result.also { telemetry.replicaRead(isReplica = true) }
+            }
 
-            is Outcome.Failure -> replicaFailed(
-                command = command,
-                route = route,
-                replica = replica,
-                failure = result.failure,
-            )
+            is Outcome.Failure -> {
+                replicaFailed(command = command, route = route, replica = replica, failure = result.failure)
+            }
         }
     }
 

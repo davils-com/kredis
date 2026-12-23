@@ -59,7 +59,6 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val NODE: String = "node:1"
 private const val INVALIDATE: String = "invalidate"
-private const val BULK: Char = '$'
 private val CRLF: String = charArrayOf('\r', '\n').concatToString()
 private const val SHARED_LENT_DEDICATED: Double = 5.0
 private const val SHARED_POOLED_DEDICATED: Double = 4.0
@@ -73,7 +72,7 @@ private fun MeterRegistry.total(name: String): Double {
 private fun valueOf(point: Point): Double = (point as? SumPoint)?.value ?: (point as? GaugePoint)?.value ?: 0.0
 
 private fun pushes(keys: List<String>): String = keys.joinToString(separator = "") { key ->
-    ">2$CRLF${BULK}10$CRLF$INVALIDATE$CRLF*1$CRLF$BULK${key.length}$CRLF$key$CRLF"
+    ">2$CRLF\$10$CRLF$INVALIDATE$CRLF*1$CRLF\$${key.length}$CRLF$key$CRLF"
 }
 
 private const val PRIMARY: String = "localhost:6379"

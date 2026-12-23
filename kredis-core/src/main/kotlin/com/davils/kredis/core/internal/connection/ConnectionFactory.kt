@@ -64,14 +64,18 @@ internal class ConnectionFactory(
             val started = timeSource.markNow()
             val result = attempt(isTracked, isListened)
             when (result) {
-                is Outcome.Success -> wiring.observer.opened(
-                    node = node,
-                    connection = result.value.id,
-                    info = checkNotNull(result.value.info),
-                    duration = started.elapsedNow(),
-                )
+                is Outcome.Success -> {
+                    wiring.observer.opened(
+                        node = node,
+                        connection = result.value.id,
+                        info = checkNotNull(result.value.info),
+                        duration = started.elapsedNow(),
+                    )
+                }
 
-                is Outcome.Failure -> wiring.observer.failed(node, result.failure, started.elapsedNow())
+                is Outcome.Failure -> {
+                    wiring.observer.failed(node, result.failure, started.elapsedNow())
+                }
             }
             result
         }

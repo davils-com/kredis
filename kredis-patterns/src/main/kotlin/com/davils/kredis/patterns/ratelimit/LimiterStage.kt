@@ -65,12 +65,16 @@ public class LimiterStage internal constructor(
     }
 
     private fun deniedOf(decision: RateDecision): RateLimitedException? = when (decision) {
-        is RateDecision.Allowed -> null
+        is RateDecision.Allowed -> {
+            null
+        }
 
-        is RateDecision.Denied -> RateLimitedException(
-            instance = name,
-            retryAfter = decision.retryAfter,
-            failure = null,
-        )
+        is RateDecision.Denied -> {
+            RateLimitedException(
+                instance = name,
+                retryAfter = decision.retryAfter,
+                failure = null,
+            )
+        }
     }
 }

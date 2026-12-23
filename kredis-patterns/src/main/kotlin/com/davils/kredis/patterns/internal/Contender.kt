@@ -84,18 +84,22 @@ internal class Contender(
     }
 
     private fun attemptOf(grant: LockGrant, sent: ComparableTimeMark): Attempt = when (grant) {
-        is LockGrant.Granted -> Attempt.Won(
-            Lease(
-                name = name,
-                fence = grant.fence,
-                token = token,
-                keys = keys,
-                commands = commands,
-                leaseTime = configuration.leaseTime,
-                acquired = sent,
-            ),
-        )
+        is LockGrant.Granted -> {
+            Attempt.Won(
+                Lease(
+                    name = name,
+                    fence = grant.fence,
+                    token = token,
+                    keys = keys,
+                    commands = commands,
+                    leaseTime = configuration.leaseTime,
+                    acquired = sent,
+                ),
+            )
+        }
 
-        is LockGrant.Held -> Attempt.Held(grant.ttl)
+        is LockGrant.Held -> {
+            Attempt.Held(grant.ttl)
+        }
     }
 }

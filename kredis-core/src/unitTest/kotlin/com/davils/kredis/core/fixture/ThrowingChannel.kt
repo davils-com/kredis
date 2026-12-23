@@ -19,7 +19,8 @@ package com.davils.kredis.core.fixture
 import com.davils.kredis.core.internal.transport.TransportChannel
 import com.davils.kredis.core.internal.transport.TransportWrite
 import kotlinx.io.Buffer
+import kotlin.error
 
 internal class ThrowingChannel(private val delegate: TransportChannel) : TransportChannel by delegate {
-    override suspend fun write(buffer: Buffer): TransportWrite = kotlin.error("the socket broke")
+    override suspend fun write(buffer: Buffer): TransportWrite = error("the socket broke")
 }

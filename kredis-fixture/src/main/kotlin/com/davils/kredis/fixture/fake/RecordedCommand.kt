@@ -29,7 +29,7 @@ public class RecordedCommand(
 
     override fun equals(other: Any?): Boolean = other is RecordedCommand && other.words == words && other.keys == keys
 
-    override fun hashCode(): Int = words.hashCode()
+    override fun hashCode(): Int = listOf(words, keys).hashCode()
 
     override fun toString(): String = "RecordedCommand(${words.joinToString(" ")})"
 }

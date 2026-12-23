@@ -61,6 +61,7 @@ public class IdempotencyStore internal constructor(
         source = configuration.prefix,
         registry = configuration.meters,
         bus = configuration.events,
+        logger = configuration.logger,
     )
 
     /**
@@ -165,12 +166,16 @@ public class IdempotencyStore internal constructor(
     }
 
     private fun outcomeOf(claim: Outcome<Claim, ClientFailure>): String = when (claim) {
-        is Outcome.Failure -> Outcomes.FAILED
+        is Outcome.Failure -> {
+            Outcomes.FAILED
+        }
 
-        is Outcome.Success -> when (claim.value) {
-            is Claim.Claimed -> Outcomes.CLAIMED
-            Claim.InProgress -> Outcomes.IN_PROGRESS
-            is Claim.Completed -> Outcomes.COMPLETED
+        is Outcome.Success -> {
+            when (claim.value) {
+                is Claim.Claimed -> Outcomes.CLAIMED
+                Claim.InProgress -> Outcomes.IN_PROGRESS
+                is Claim.Completed -> Outcomes.COMPLETED
+            }
         }
     }
 

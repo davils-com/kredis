@@ -168,11 +168,13 @@ internal class FakePeer(
                 return Outcome.Failure(ClientFailure.Server(code = reply.code, diagnostic = null, detail = reply.text))
             }
             return when (val result = command.decoder.decode(reply)) {
-                is DecodeResult.Decoded -> Outcome.Success(result.value)
+                is DecodeResult.Decoded -> {
+                    Outcome.Success(result.value)
+                }
 
-                is DecodeResult.Rejected -> Outcome.Failure(
-                    ClientFailure.Decode(command = command.label, diagnostic = result.reason),
-                )
+                is DecodeResult.Rejected -> {
+                    Outcome.Failure(ClientFailure.Decode(command = command.label, diagnostic = result.reason))
+                }
             }
         }
     }
