@@ -20,8 +20,12 @@ version: 1
 gradle:
   args: ["--stacktrace"]
 
+# The integration tests start Redis, its replicas, Cluster and Sentinel in Docker through Testcontainers, which only
+# ubuntu-latest offers with Linux containers, so they run on the first leg. The legs on Windows and macOS run the unit
+# tests, which cover the protocol, the client and the patterns on the threads, timers and line breaks of those hosts.
 check:
-  tasks: [check]
+  tasks: [check, integrationTest]
+  secondary-tasks: [unitTest]
   reproducible:
     clean-tasks:
       - ":kredis-core:clean"
@@ -36,8 +40,6 @@ check:
       - ":kredis-serialization:clean"
       - ":kredis-cache:clean"
       - ":kredis-patterns:clean"
-      - ":kredis-shutdown:clean"
-      - ":kredis-kheck:clean"
       - ":kredis-environment:clean"
     tasks:
       - ":kredis-core:jar"
@@ -52,8 +54,6 @@ check:
       - ":kredis-serialization:jar"
       - ":kredis-cache:jar"
       - ":kredis-patterns:jar"
-      - ":kredis-shutdown:jar"
-      - ":kredis-kheck:jar"
       - ":kredis-environment:jar"
     artifacts:
       - "kredis-core/build/libs/*.jar"
@@ -68,20 +68,24 @@ check:
       - "kredis-serialization/build/libs/*.jar"
       - "kredis-cache/build/libs/*.jar"
       - "kredis-patterns/build/libs/*.jar"
-      - "kredis-shutdown/build/libs/*.jar"
-      - "kredis-kheck/build/libs/*.jar"
       - "kredis-environment/build/libs/*.jar"
 
+# develop, main and a tag check on Linux, Windows and macOS. kotlin-workflow makes macOS an optional runner on develop
+# and main, which holds nothing up; a tag needs every runner.
 policy:
   push-develop:
     stages: [check, snapshot]
+    os: [ubuntu-latest, windows-latest, macos-latest]
     overrides:
       check:
         reproducible: { enabled: true }
   push-main:
+    os: [ubuntu-latest, windows-latest, macos-latest]
     overrides:
       check:
         reproducible: { enabled: true }
+  tag:
+    os: [ubuntu-latest, windows-latest, macos-latest]
 
 security:
   gradle:
@@ -104,8 +108,6 @@ publish:
     - ":kredis-serialization:publishAllPublicationsToDavilsRepository"
     - ":kredis-cache:publishAllPublicationsToDavilsRepository"
     - ":kredis-patterns:publishAllPublicationsToDavilsRepository"
-    - ":kredis-shutdown:publishAllPublicationsToDavilsRepository"
-    - ":kredis-kheck:publishAllPublicationsToDavilsRepository"
     - ":kredis-environment:publishAllPublicationsToDavilsRepository"
     - ":kredis-bom:publishAllPublicationsToDavilsRepository"
 
@@ -116,6 +118,7 @@ snapshot:
 release:
   publications:
     discovery: explicit
+    # In upload order: every library before the bill of materials that names it.
     list:
       - path: com/davils/kredis-core
         artifact: kredis-core
@@ -153,12 +156,6 @@ release:
       - path: com/davils/kredis-patterns
         artifact: kredis-patterns
         task: ":kredis-patterns:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kredis-shutdown
-        artifact: kredis-shutdown
-        task: ":kredis-shutdown:publishMavenPublicationToDavilsRepository"
-      - path: com/davils/kredis-kheck
-        artifact: kredis-kheck
-        task: ":kredis-kheck:publishMavenPublicationToDavilsRepository"
       - path: com/davils/kredis-environment
         artifact: kredis-environment
         task: ":kredis-environment:publishMavenPublicationToDavilsRepository"
@@ -179,8 +176,6 @@ release:
       - "kredis-serialization/build/libs/*.jar"
       - "kredis-cache/build/libs/*.jar"
       - "kredis-patterns/build/libs/*.jar"
-      - "kredis-shutdown/build/libs/*.jar"
-      - "kredis-kheck/build/libs/*.jar"
       - "kredis-environment/build/libs/*.jar"
   github-release:
     enabled: false
