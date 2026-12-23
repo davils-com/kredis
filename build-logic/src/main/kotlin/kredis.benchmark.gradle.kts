@@ -40,6 +40,13 @@ kreate {
                 "benchmarksRuntimeClasspath",
             )
         }
+
+        workspace {
+            configurations = setOf(
+                "benchmarksCompileClasspath",
+                "benchmarksRuntimeClasspath",
+            )
+        }
     }
 
     project {
