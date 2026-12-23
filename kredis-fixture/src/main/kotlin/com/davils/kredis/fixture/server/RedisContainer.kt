@@ -42,7 +42,7 @@ public class RedisContainer(
 
     public companion object {
         public const val IMAGE: String =
-            "redis:8.10.3-trixie@sha256:f245f4c83b84a9e9a0588da1c9456e579455310f0945d5db52cd2ba27f2000cc"
+            "redis:8.10.5-trixie@sha256:94196287a8473df14770b5445be82d24b6ae204cdf0212d09c4339b18b8bf847"
         public const val PORT: Int = 6379
         public const val DATABASES: Int = 256
         public const val READY: String = ".*Ready to accept connections.*"
