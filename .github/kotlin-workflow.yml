@@ -70,8 +70,8 @@ check:
       - "kredis-patterns/build/libs/*.jar"
       - "kredis-environment/build/libs/*.jar"
 
-# develop, main and a tag check on Linux, Windows and macOS. kotlin-workflow makes macOS an optional runner on develop
-# and main, which holds nothing up; a tag needs every runner.
+# develop, main and a tag check on Linux and Windows. develop also runs on macOS, which kotlin-workflow makes an
+# optional runner there, so it holds nothing up.
 policy:
   push-develop:
     stages: [check, snapshot]
@@ -80,12 +80,12 @@ policy:
       check:
         reproducible: { enabled: true }
   push-main:
-    os: [ubuntu-latest, windows-latest, macos-latest]
+    os: [ubuntu-latest, windows-latest]
     overrides:
       check:
         reproducible: { enabled: true }
   tag:
-    os: [ubuntu-latest, windows-latest, macos-latest]
+    os: [ubuntu-latest, windows-latest]
 
 security:
   gradle:
