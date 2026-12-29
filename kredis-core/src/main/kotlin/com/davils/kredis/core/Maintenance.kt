@@ -22,11 +22,13 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kredis.core.internal.connection.Connection
 import com.davils.kredis.core.internal.pool.ConnectionPool
 import com.davils.kredis.core.internal.replica.Router
+import com.davils.kredis.core.internal.telemetry.ConnectionGauges
 import com.davils.kredis.core.internal.telemetry.Telemetry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal class Maintenance(
     private val scope: CoroutineScope,
@@ -35,9 +37,12 @@ internal class Maintenance(
     private val router: Router,
     private val telemetry: Telemetry,
     private val connections: () -> List<Connection>,
+    private val gauges: ConnectionGauges,
     private val reauthenticate: suspend () -> Unit,
 ) {
     fun start() {
+        telemetry.gauges(gauges)
+        if (telemetry.isMetered) tick(GAUGES, SAMPLING) { telemetry.gauges(gauges) }
         tick(EVICTION, configuration.pool.evictionInterval) { pool.maintain() }
         val heartbeat = configuration.connection.heartbeat
         if (heartbeat.isEnabled) {
@@ -64,6 +69,8 @@ internal class Maintenance(
     }
 
     private companion object {
+        private const val GAUGES: String = "gauges"
+        private val SAMPLING: Duration = 5.seconds
         private const val EVICTION: String = "eviction"
         private const val HEARTBEAT: String = "heartbeat"
         private const val REPLICAS: String = "replicas"

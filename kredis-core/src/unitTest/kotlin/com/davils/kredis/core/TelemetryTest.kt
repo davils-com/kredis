@@ -49,14 +49,21 @@ import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
+private val sampling: Duration = 6.seconds
 private const val NODE: String = "node:1"
 private const val INVALIDATE: String = "invalidate"
 private val CRLF: String = charArrayOf('\r', '\n').concatToString()
@@ -161,8 +168,47 @@ class TelemetryTest : FunSpec({
             }
             client.connect()
             client.dedicated()
-            client.exclusive { registry.total(Meters.CONNECTIONS) } shouldBe Outcome.Success(SHARED_LENT_DEDICATED)
+            val lent = client.exclusive {
+                delay(sampling)
+                registry.total(Meters.CONNECTIONS)
+            }
+            lent shouldBe Outcome.Success(SHARED_LENT_DEDICATED)
+            delay(sampling)
             registry.total(Meters.CONNECTIONS) shouldBe SHARED_POOLED_DEDICATED
+        }
+
+        test("counts next to another client on the same registry and is forgotten when it closes") {
+            val registry = meterRegistry()
+            val clients = listOf("orders", "sessions").map { label ->
+                clientOf(ScriptedTransport(ScriptedServer()), isTimed = false) {
+                    name = label
+                    telemetry {
+                        meters = registry
+                        timeSource = testScheduler.timeSource
+                    }
+                }
+            }
+            clients.forEach { client -> client.connect() }
+            delay(sampling)
+            registry.total(Meters.CONNECTIONS) shouldBe clients.size.toDouble()
+            clients.first().close()
+            registry.total(Meters.CONNECTIONS) shouldBe 1.0
+            clients.last().close()
+            registry.total(Meters.CONNECTIONS) shouldBe 0.0
+        }
+
+        test("forgets the connections of a client whose scope is cancelled") {
+            val registry = meterRegistry()
+            val parent = CoroutineScope(backgroundScope.coroutineContext + Job())
+            val client = clientOf(ScriptedTransport(ScriptedServer()), isTimed = false, parent = parent) {
+                telemetry { meters = registry }
+            }
+            client.connect()
+            delay(sampling)
+            registry.total(Meters.CONNECTIONS) shouldBe 1.0
+            parent.cancel()
+            delay(sampling)
+            registry.total(Meters.CONNECTIONS) shouldBe 0.0
         }
 
         test("counts the replies whose caller left and the pushes nobody read") {

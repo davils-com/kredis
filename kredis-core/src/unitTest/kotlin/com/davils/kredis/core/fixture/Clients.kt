@@ -26,6 +26,7 @@ import io.kotest.core.test.TestScope
 import io.kotest.engine.coroutines.backgroundScope
 import io.kotest.engine.coroutines.testScheduler
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.time.TimeSource
@@ -47,6 +48,7 @@ internal fun TestScope.clientOf(
     transport: TransportApi,
     isTimed: Boolean = true,
     isPlain: Boolean = true,
+    parent: CoroutineScope = backgroundScope,
     configure: ClientBuilder.() -> Unit = {},
 ): Client = Client(
     configuration = configurationOf(
@@ -55,7 +57,7 @@ internal fun TestScope.clientOf(
         configure = configure,
     ),
     transport = transport,
-    parent = backgroundScope,
+    parent = parent,
     dispatcher = UnconfinedTestDispatcher(testScheduler),
 )
 

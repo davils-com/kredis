@@ -21,7 +21,7 @@ import com.davils.kollect.core.MeterRegistry
 import com.davils.kollect.core.declare.FamilyBuilder
 import com.davils.kollect.core.declare.HistogramBuilder
 import com.davils.kollect.core.meter.Counter
-import com.davils.kollect.core.meter.ObservationSink
+import com.davils.kollect.core.meter.Gauge
 import com.davils.kollect.core.meter.Timer
 import com.davils.kollect.core.orThrow
 
@@ -61,16 +61,18 @@ internal class Meters(private val registry: MeterRegistry) {
         labelKeys(CLIENT, NODE)
     }
 
-    fun connections(observe: ObservationSink.() -> Unit) {
-        val registration = registry.observedGauge(CONNECTIONS, configure = {
-            description = "The connections of a client, by state."
-            labelKeys(CLIENT, STATE)
-        }, observe = observe)
-        registration.orThrow()
+    val connections: Family<Gauge> = gauged(CONNECTIONS) {
+        description = "The connections of a client, by state."
+        labelKeys(CLIENT, STATE)
     }
 
     private fun counted(name: String, configure: FamilyBuilder.() -> Unit): Family<Counter> {
         val registration = registry.counter(name, configure)
+        return registration.orThrow()
+    }
+
+    private fun gauged(name: String, configure: FamilyBuilder.() -> Unit): Family<Gauge> {
+        val registration = registry.gauge(name, configure)
         return registration.orThrow()
     }
 

@@ -17,6 +17,7 @@
 package com.davils.kredis.core
 
 import com.davils.knot.failure.FailureOrigin
+import com.davils.kredis.core.fixture.FixedGauges
 import com.davils.kredis.core.fixture.ScriptedServer
 import com.davils.kredis.core.fixture.ScriptedTransport
 import com.davils.kredis.core.fixture.configurationOf
@@ -65,6 +66,7 @@ private suspend fun checkReported(scope: TestScope, loop: String, runs: Int, con
         ),
         telemetry = Telemetry(configuration),
         connections = { emptyList() },
+        gauges = FixedGauges,
         reauthenticate = { error(DEFECT) },
     )
     maintenance.start()

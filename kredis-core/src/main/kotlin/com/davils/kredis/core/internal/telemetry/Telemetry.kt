@@ -32,6 +32,7 @@ import com.davils.kredis.core.failure.FailureClass
 import com.davils.kredis.core.internal.connection.ConnectionListener
 import com.davils.kredis.core.internal.connection.ConnectionObserver
 import com.davils.kredis.core.telemetry.ClientEvent
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
@@ -60,6 +61,10 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
     private val primary = address.toString()
 
     private val lastOpen = AtomicReference<ClientFailure?>(null)
+
+    private val closed = AtomicBoolean(false)
+
+    val isMetered: Boolean get() = meters != null
 
     private val onDropped = AtomicReference<() -> Unit> {}
 
@@ -91,12 +96,12 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
     }
 
     fun gauges(gauges: ConnectionGauges) {
-        meters?.connections {
-            observe(gauges.shared.toDouble(), client, SHARED)
-            observe(gauges.pooled.toDouble(), client, POOLED)
-            observe(gauges.inUse.toDouble(), client, IN_USE)
-            observe(gauges.dedicated.toDouble(), client, DEDICATED)
-        }
+        val family = meters?.connections ?: return
+        family.with(client, SHARED).set(gauges.shared.toDouble())
+        family.with(client, POOLED).set(gauges.pooled.toDouble())
+        family.with(client, IN_USE).set(gauges.inUse.toDouble())
+        family.with(client, DEDICATED).set(gauges.dedicated.toDouble())
+        if (closed.load()) forgetGauges()
     }
 
     override fun orphaned(connection: Long) {
@@ -158,7 +163,18 @@ internal class Telemetry(private val configuration: ClientConfiguration) : Conne
     }
 
     fun closed() {
+        released()
         emit { ClientEvent.Closed(client) }
+    }
+
+    fun released() {
+        closed.store(true)
+        forgetGauges()
+    }
+
+    private fun forgetGauges() {
+        val family = meters?.connections ?: return
+        listOf(SHARED, POOLED, IN_USE, DEDICATED).forEach { state -> family.remove(client, state) }
     }
 
     private fun started(operation: String, batch: Int): Span {

@@ -177,7 +177,6 @@ public class Client internal constructor(
 
     init {
         telemetry.whenDropped { tracker?.dropped() }
-        telemetry.gauges(Gauges())
         Maintenance(
             scope = scope,
             configuration = configuration,
@@ -185,8 +184,10 @@ public class Client internal constructor(
             router = router,
             telemetry = telemetry,
             connections = ::living,
+            gauges = Gauges(),
             reauthenticate = ::reauthenticate,
         ).start()
+        job.invokeOnCompletion { telemetry.released() }
     }
 
     /**

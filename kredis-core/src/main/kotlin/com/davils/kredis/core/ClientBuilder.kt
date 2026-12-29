@@ -79,6 +79,8 @@ public class ClientBuilder internal constructor() : ValidatingBuilder<ClientConf
     /**
      * The name of the client in meters, spans and events and the name its connections announce; 1 to
      * `Limits.MAX_NAME_LENGTH` lower case letters, digits, dots and hyphens; `redis` by default.
+     * Clients of one registry need names of their own: under the same name they share their series, and each overwrites
+     * the gauge of the others.
      *
      * @since 1.0.0
      */
