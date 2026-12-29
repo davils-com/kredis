@@ -50,7 +50,7 @@ dependencyResolutionManagement {
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation(platform("com.davils:kredis-bom:2.0.0"))
+    implementation(platform("com.davils:kredis-bom:2.0.1"))
     implementation("com.davils:kredis-core")
     implementation("com.davils:kredis-commands")
 }
@@ -339,7 +339,8 @@ or `sentinelNode { }` sets others.
 
 Kredis publishes events through konfetti, records meters named `kredis.*` and spans with the database
 conventions of OpenTelemetry through kollect, and reports health that an idle client never degrades. No event, span,
-meter, log record or message carries a key, a value or a secret unless the diagnostics are switched on.
+meter, log record or message carries a key, a value or a secret unless the diagnostics are switched on. Clients that
+share a registry need a `name` of their own, because the name tells their series apart.
 
 ## Security
 

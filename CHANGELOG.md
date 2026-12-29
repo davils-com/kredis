@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.0.1 - 2026-12-29
+
+### Changed
+
+- **Kredis builds on Kore 3.5.0, konfetti 2.1.2, kollect 3.1.0, kontinuity 3.1.0, knot 4.0.1, konnect 2.3.0,
+  krypt 2.1.1, Kreate 5.12.2 and the pipeline of kotlin-workflow 2.2.0.** The API of Kredis is unchanged.
+- The integration tests run against Redis 8.12.2. That version repeats members of a sorted set in a `ZSCAN` far more
+  often than earlier ones, which Redis allows: an element of `Scans` may be emitted more than once, as documented.
+- A build of main and a release no longer wait for a macOS runner. develop still runs the unit tests on macOS when a
+  runner is free.
+
+### Fixed
+
+- **The gauge of the connections works for several clients on one registry.** It was read through a callback of which
+  kollect keeps the first per name, so the second client of a process had no gauge and a closed one was read on. A
+  client now writes its gauge itself every five seconds and removes it when it closes or its scope is cancelled. Clients
+  of one registry need names of their own.
+
 ## 2.0.0 - 2026-12-23
 
 ### Added
