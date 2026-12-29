@@ -16,8 +16,10 @@
 
 package com.davils.kredis.fixture.server
 
+import kotlinx.coroutines.withTimeoutOrNull
 import org.testcontainers.containers.Network
 import org.testcontainers.lifecycle.Startables
+import kotlin.time.Duration
 
 public class SentinelServers private constructor(
     public val data: Map<String, RedisServer>,
@@ -37,8 +39,11 @@ public class SentinelServers private constructor(
 
     public suspend fun failover() {
         val previous = primaryAlias
-        sentinels.values.first().cli(SENTINEL, "FAILOVER", MASTER)
-        Readiness.awaitUntil { primaryAlias != previous }
+        val answers = mutableSetOf<String>()
+        val moved = withTimeoutOrNull(Readiness.TIMEOUT) {
+            Readiness.awaitUntil(Duration.INFINITE) { hasMoved(previous, answers) }
+        }
+        checkNotNull(moved) { "The sentinels kept $previous as the primary and answered $answers" }
         awaitHealthy()
     }
 
@@ -51,6 +56,12 @@ public class SentinelServers private constructor(
     }
 
     override fun toString(): String = "SentinelServers(${data.size} nodes, ${sentinels.size} sentinels)"
+
+    private fun hasMoved(previous: String, answers: MutableSet<String>): Boolean {
+        if (primaryAlias != previous) return true
+        answers += sentinels.values.first().cli(SENTINEL, "FAILOVER", MASTER)
+        return false
+    }
 
     private fun isHealthy(): Boolean {
         val replication = replica.cli("INFO", "replication")
