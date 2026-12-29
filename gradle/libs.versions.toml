@@ -1,16 +1,16 @@
 [versions]
 # kotlin and build
 kotlin = "2.5.0"
-kreate = "5.12.0"
+kreate = "5.12.2"
 
 # davils
-kore = "3.4.1"
-konfetti = "2.1.1"
-kollect = "3.0.0"
-kontinuity = "3.0.0"
-konnect = "2.1.0"
-knot = "4.0.0"
-krypt = "2.0.0"
+kore = "3.5.0"
+konfetti = "2.1.2"
+kollect = "3.1.0"
+kontinuity = "3.1.0"
+konnect = "2.3.0"
+knot = "4.0.1"
+krypt = "2.1.1"
 
 # kotlinx
 coroutines = "1.11.0"
@@ -37,7 +37,7 @@ tooling-opentelemetry = "1.69.1"
 #noinspection UnusedVersionCatalogEntry
 tooling-guava = "33.8.0-jre"
 #noinspection UnusedVersionCatalogEntry
-tooling-lz4 = "1.16.0"
+tooling-lz4 = "1.17.1"
 
 [libraries]
 # kore
