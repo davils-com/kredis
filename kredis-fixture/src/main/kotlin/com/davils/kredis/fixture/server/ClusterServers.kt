@@ -67,6 +67,7 @@ public class ClusterServers private constructor(public val nodes: Map<String, Re
             arguments = listOf(
                 PORT_FLAG, "${RedisContainer.PORT}",
                 "--cluster-enabled", "yes",
+                "--cluster-bus-port-protected-mode", "no",
                 "--cluster-node-timeout", "2000",
                 "--cluster-announce-hostname", alias,
                 "--cluster-preferred-endpoint-type", "hostname",

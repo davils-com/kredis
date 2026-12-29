@@ -54,6 +54,11 @@ private suspend fun <T> Flow<Outcome<T, ClientFailure>>.collected(): List<T> {
     return outcomes.map { outcome -> outcome.value() }
 }
 
+private suspend fun <T> Flow<Outcome<T, ClientFailure>>.found(): Set<T> {
+    val elements = collected()
+    return elements.toSet()
+}
+
 class ScansIntegrationTest : FunSpec({
     context("scans as flows").config(enabledIf = { Docker.isAvailable }) {
         protocols.forEach { protocol ->
@@ -67,11 +72,11 @@ class ScansIntegrationTest : FunSpec({
                     client.execute(Sets.add(set, listOf(PAYLOAD))).value()
                     val prefixed = Pattern.prefix("${prefix.text}:")
                     val paged = Scans.keys(client, pattern = prefixed, count = PAGE)
-                    paged.collected() shouldContainExactlyInAnyOrder keys + set
+                    paged.found() shouldContainExactlyInAnyOrder keys + set
                     val typed = Scans.keys(commands = client, pattern = prefixed, count = PAGE, type = ScanType.Set)
                     typed.collected() shouldBe listOf(set)
                     Scans.keys(client, pattern = prefixed, type = ScanType.Stream).collected() shouldBe emptyList()
-                    Scans.keys(client).collected() shouldContainExactlyInAnyOrder keys + set
+                    Scans.keys(client).found() shouldContainExactlyInAnyOrder keys + set
                 }
             }
 
@@ -80,9 +85,9 @@ class ScansIntegrationTest : FunSpec({
                     val key = unique(KEY)
                     val fields = items.associate { index -> memberOf(index) to Value.of("$index") }
                     client.execute(Hashes.set(key, fields)).value()
-                    Scans.hash(client, key, count = PAGE).collected() shouldContainExactlyInAnyOrder fields.toList()
-                    val matched = Scans.hash(client, key, pattern = Pattern.literal(MATCHED)).collected()
-                    matched shouldBe listOf(Value.of(MATCHED) to Value.of("1"))
+                    Scans.hash(client, key, count = PAGE).found() shouldContainExactlyInAnyOrder fields.toList()
+                    val matched = Scans.hash(client, key, pattern = Pattern.literal(MATCHED)).found()
+                    matched shouldBe setOf(Value.of(MATCHED) to Value.of("1"))
                     Scans.hash(client, unique(KEY)).collected() shouldBe emptyList()
                 }
             }
@@ -92,9 +97,9 @@ class ScansIntegrationTest : FunSpec({
                     val key = unique(KEY)
                     val members = items.map(::memberOf)
                     client.execute(Sets.add(key, members)).value()
-                    Scans.set(client, key, count = PAGE).collected() shouldContainExactlyInAnyOrder members
-                    val matched = Scans.set(client, key, pattern = Pattern.literal(MATCHED)).collected()
-                    matched shouldBe listOf(Value.of(MATCHED))
+                    Scans.set(client, key, count = PAGE).found() shouldContainExactlyInAnyOrder members
+                    val matched = Scans.set(client, key, pattern = Pattern.literal(MATCHED)).found()
+                    matched shouldBe setOf(Value.of(MATCHED))
                 }
             }
 
@@ -104,9 +109,9 @@ class ScansIntegrationTest : FunSpec({
                     val scored = items.associate { index -> memberOf(index) to index.toDouble() }
                     client.execute(SortedSets.add(key, scored)).value()
                     val expected = scored.map { (member, score) -> Scored(member, score) }
-                    Scans.sortedSet(client, key, count = PAGE).collected() shouldContainExactlyInAnyOrder expected
-                    val matched = Scans.sortedSet(client, key, pattern = Pattern.literal(MATCHED)).collected()
-                    matched shouldBe listOf(Scored(Value.of(MATCHED), 1.0))
+                    Scans.sortedSet(client, key, count = PAGE).found() shouldContainExactlyInAnyOrder expected
+                    val matched = Scans.sortedSet(client, key, pattern = Pattern.literal(MATCHED)).found()
+                    matched shouldBe setOf(Scored(Value.of(MATCHED), 1.0))
                     val small = unique(KEY)
                     client.execute(SortedSets.add(small, mapOf(PAYLOAD to 1.0))).value()
                     Scans.sortedSet(client, small).collected() shouldBe listOf(Scored(PAYLOAD, 1.0))
