@@ -145,8 +145,8 @@
         },
         {
             "id": "rfc:8949",
-            "reviewedOn": "2026-12-23",
-            "note": "Reviewed for kredis 1.0.0 against the implementation and its tests: RESP2/RESP3 within the reply limits, TLS 1.3 with SNI through krypt, JSON, CBOR, JSONPath and JSON Merge Patch in kredis-serialization, strict redis/rediss URLs in kredis-environment, the cluster specification in kredis-cluster and SafeText for untrusted text. Reviewed again on 2026-12-23: errata 9408 and 9409, reported, clarify the extended generic data models and that a bignum is an integer; kredis-serialization leaves the encoding to kotlinx-serialization and interprets no bignum tag itself.",
+            "reviewedOn": "2026-12-29",
+            "note": "Reviewed for kredis 1.0.0 against the implementation and its tests: RESP2/RESP3 within the reply limits, TLS 1.3 with SNI through krypt, JSON, CBOR, JSONPath and JSON Merge Patch in kredis-serialization, strict redis/rediss URLs in kredis-environment, the cluster specification in kredis-cluster and SafeText for untrusted text. Reviewed again on 2026-12-23: errata 9408 and 9409, reported, clarify the extended generic data models and that a bignum is an integer; kredis-serialization leaves the encoding to kotlinx-serialization and interprets no bignum tag itself. Reviewed again on 2026-12-29: errata 9435 and 9436, reported, say that a bignum and an integer of the same value are the same map key and that an empty byte string is the bignum 0 or -1; kredis-serialization interprets no bignum tag, promises no check for duplicate keys and accepts a byte string of length 0, so nothing changes.",
             "snapshot": {
                 "title": "Concise Binary Object Representation (CBOR)",
                 "status": "INTERNET STANDARD",
@@ -157,7 +157,9 @@
                 "errata": {
                     "8589": "VERIFIED",
                     "9408": "REPORTED",
-                    "9409": "REPORTED"
+                    "9409": "REPORTED",
+                    "9435": "REPORTED",
+                    "9436": "REPORTED"
                 }
             }
         },
